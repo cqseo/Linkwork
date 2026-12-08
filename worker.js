@@ -112,14 +112,66 @@ async function catalogMatches(db,pr,topic,extra,cs,region,language){
  return {tags,rows:(result.results||[]).filter(x=>domain(x.url)!==domain(pr.url))};
 }
 
-export default {async fetch(req,env){const path=new URL(req.url).pathname;try{
+
+function suggestMapping(forms,entry){
+  if(!Array.isArray(forms)||forms.length!==1)return {recipe:null,reason:'需要唯一、无额外验证的 POST 表单'};
+  const form=forms[0];if(form.flags?.length)return {recipe:null,reason:'存在登录、验证码、付款或上传等字段'};
+  const aliases={name:['name','title','company','companyname','businessname','sitename','websitename','productname','appname','名称','网站名称','公司名称','企業名','サイト名','nimi'],website:['website','websiteurl','url','siteurl','homepage','link','domain','网址','网站地址','ウェブサイト','urlosoite','verkkosivu'],description:['description','desc','summary','about','companydescription','productdescription','简介','描述','紹介','kuvaus']};
+  const norm=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const fields=[];for(const [source,keys] of Object.entries(aliases)){
+    const matches=(form.fields||[]).filter(f=>['text','url','search','textarea'].includes(f.type)&&/^[a-zA-Z0-9_.:-]{1,80}$/.test(f.name)&&[f.name,f.label,f.placeholder].some(v=>keys.includes(norm(v))));
+    if(matches.length>1)return {recipe:null,reason:'多个可能的'+source+'字段，请手动选择'};
+    if(matches.length===1)fields.push({source,name:matches[0].name});
+  }
+  if(!fields.some(f=>f.source==='website'))return {recipe:null,reason:'未找到明确的网站网址字段'};
+  const mapped=new Set(fields.map(f=>f.name));
+  if((form.fields||[]).some(f=>f.required&&!mapped.has(f.name)))return {recipe:null,reason:'存在未映射的必填字段'};
+  try{return {recipe:cleanRecipe({action:form.action,fields},entry),reason:'按字段语义匹配；仍需保存资料、预览和确认授权'}}catch(e){return {recipe:null,reason:e.message}}
+}
+async function inspectDirectory({page},entry){
+  const origin=new URL(entry).origin;
+  await page.route('**/*',route=>{const r=route.request();try{if(new URL(r.url()).origin===origin&&['GET','HEAD'].includes(r.method()))return route.continue()}catch{}return route.abort()});
+  await page.goto(entry,{waitUntil:'domcontentloaded',timeout:12000});
+  if(page.url()!==entry)return {forms:[],reason:'入口发生重定向，需人工核实'};
+  const forms=await page.locator('form').evaluateAll(list=>list.slice(0,20).map(f=>{
+    const fields=Array.from(f.querySelectorAll('input,textarea,select')).slice(0,50).map(e=>({name:e.name||'',type:e.tagName==='TEXTAREA'?'textarea':e.tagName==='SELECT'?'select':e.type,label:Array.from(e.labels||[]).map(l=>l.textContent.trim()).join(' ').slice(0,120),placeholder:(e.placeholder||'').slice(0,100),required:e.required,visible:!!(e.getClientRects().length),disabled:e.disabled||e.readOnly}));
+    const flags=Array.from(f.querySelectorAll('input,textarea,select,iframe')).filter(e=>/password|file|captcha|recaptcha|turnstile|payment|credit.card|honeypot/i.test([e.type,e.name,e.id,e.src].join(' '))).map(e=>e.type||'verification');
+    return {action:f.action,method:f.method.toLowerCase(),target:f.target,fields:fields.filter(x=>x.type!=='hidden'&&!x.disabled&&x.visible),flags};
+  }));
+  return {forms,title:await page.title(),url:page.url()};
+}
+async function checkAsset(db,a){
+  let status='unreachable',detail='',attrValue=a.attr,anchor=a.anchor||'',assetState=a.state,failed=0;
+  try{
+    const s=await scan(a.live_url);
+    if(domain(s.u)!==domain(a.live_url)){status='redirected';detail='跳转到其他域名，需人工复核';failed=1}
+    else{
+      const links=[];const target=new URL(a.target_url);for(const l of s.links){try{const u=new URL(l.href,s.u);if(['http:','https:'].includes(u.protocol)&&domain(u.href)===domain(target.href)&&u.pathname.replace(/\/$/,'')===target.pathname.replace(/\/$/,'')&&u.search===target.search)links.push(l)}catch{}}
+      if(links.length){status='live';assetState='live';attrValue=[...new Set(links.map(l=>attr(l.rel)))].join(' | ');anchor=clip(links[0].anchor,200);detail='静态 HTML 找到目标链接'+(s.robots?'；robots: '+s.robots:'')}
+      else {status='not_found';assetState='not_found';detail='当前静态 HTML 未找到链接；动态渲染页面需人工复核'}
+    }
+  }catch(e){status='unreachable';failed=1;detail=clip(e.message,250)}
+  const statements=[db.prepare("INSERT INTO asset_checks(asset_id,status,last_attempt,next_check,detail,failures) VALUES(?,?,CURRENT_TIMESTAMP,datetime('now',?),?,?) ON CONFLICT(asset_id) DO UPDATE SET status=excluded.status,last_attempt=excluded.last_attempt,next_check=excluded.next_check,detail=excluded.detail,failures=CASE WHEN excluded.failures=1 THEN asset_checks.failures+1 ELSE 0 END").bind(a.id,status,failed?'+2 days':'+7 days',detail,failed)];
+  if(!failed)statements.push(db.prepare('UPDATE assets SET state=?,attr=?,anchor=?,checked=CURRENT_TIMESTAMP WHERE id=?').bind(assetState,attrValue,anchor,a.id));
+  await db.batch(statements);return {id:a.id,status,detail,attr:attrValue};
+}
+async function monitorBatch(env,projectId=null,limit=5){
+  const db=env.DB;let sql="SELECT a.* FROM assets a LEFT JOIN asset_checks c ON c.asset_id=a.id WHERE (c.next_check IS NULL OR c.next_check<=CURRENT_TIMESTAMP)";
+  const params=[];if(projectId!==null){sql+=' AND a.project_id=?';params.push(projectId)}
+  sql+=" ORDER BY COALESCE(c.next_check,'1970-01-01'),a.id LIMIT ?";params.push(Math.min(5,Math.max(1,limit)));
+  const rows=(await db.prepare(sql).bind(...params).all()).results||[],results=[];
+  for(const a of rows){results.push(await checkAsset(db,a))}
+  return {checked:results.length,results};
+}
+
+export default {async scheduled(event,env,ctx){ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
 if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.6',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.7',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
 const db=env.DB;const all=async(q,...v)=>(await db.prepare(q).bind(...v).all()).results;const one=(q,...v)=>db.prepare(q).bind(...v).first();const run=(q,...v)=>db.prepare(q).bind(...v).run();
-if(req.method==='GET'){if(path==='/api/capabilities')return json({search:Boolean(env.BRAVE_SEARCH_API_KEY)||typeof env.AI?.websearch==='function',catalog:true,search_provider:env.BRAVE_SEARCH_API_KEY?'brave':typeof env.AI?.websearch==='function'?'cloudflare':'none',ai:Boolean(env.AI),browser:Boolean(env.BROWSER?.quickAction),browser_scripts:typeof env.BROWSER?.script==='function',automatic_submission:false,controlled_directory_submission:true});if(path==='/api/projects')return json(await all('SELECT * FROM projects ORDER BY id DESC'));const m=path.match(/^\/api\/projects\/(\d+)$/);if(m){const p=id(m[1]);return json({project:await one('SELECT * FROM projects WHERE id=?',p),resources:await all('SELECT r.*,t.id task_id,t.state task_state,t.detail task_detail,t.updated task_updated,e.draft_json,e.recipe_json,e.preview_json,e.preview_at,e.attempt_at,e.outcome_json FROM resources r LEFT JOIN tasks t ON r.id=t.resource_id LEFT JOIN execution_plans e ON t.id=e.task_id WHERE r.project_id=? ORDER BY category,id',p),assets:await all('SELECT * FROM assets WHERE project_id=? ORDER BY id DESC',p)})}return json({error:'Not found'},404)}
+if(req.method==='GET'){if(path==='/api/monitor/settings')return json({enabled:Boolean((await one('SELECT enabled FROM monitor_settings WHERE id=1'))?.enabled)});if(path==='/api/capabilities')return json({search:Boolean(env.BRAVE_SEARCH_API_KEY)||typeof env.AI?.websearch==='function',catalog:true,monitor:true,search_provider:env.BRAVE_SEARCH_API_KEY?'brave':typeof env.AI?.websearch==='function'?'cloudflare':'none',ai:Boolean(env.AI),browser:Boolean(env.BROWSER?.quickAction),browser_scripts:typeof env.BROWSER?.script==='function',automatic_submission:false,controlled_directory_submission:true});if(path==='/api/projects')return json(await all('SELECT * FROM projects ORDER BY id DESC'));const m=path.match(/^\/api\/projects\/(\d+)$/);if(m){const p=id(m[1]);return json({project:await one('SELECT * FROM projects WHERE id=?',p),resources:await all('SELECT r.*,t.id task_id,t.state task_state,t.detail task_detail,t.updated task_updated,e.draft_json,e.recipe_json,e.preview_json,e.preview_at,e.attempt_at,e.outcome_json FROM resources r LEFT JOIN tasks t ON r.id=t.resource_id LEFT JOIN execution_plans e ON t.id=e.task_id WHERE r.project_id=? ORDER BY category,id',p),assets:await all('SELECT a.*,c.status check_status,c.last_attempt,c.next_check,c.detail check_detail FROM assets a LEFT JOIN asset_checks c ON c.asset_id=a.id WHERE a.project_id=? ORDER BY a.id DESC',p)})}return json({error:'Not found'},404)}
 if(req.method!=='POST')return json({error:'Method not allowed'},405);
 if(req.headers.get('Origin')&&req.headers.get('Origin')!==new URL(req.url).origin)return json({error:'Invalid origin'},403);
 const body=await req.text();if(body.length>50000)throw Error('请求过大');const p=JSON.parse(body);
@@ -169,6 +221,27 @@ if(['/api/draft','/api/draft/save','/api/execution-preview','/api/execute-one'].
   const next=outcome.state==='pending'?'pending':'needs_human';
   await db.batch([db.prepare('UPDATE execution_plans SET outcome_json=?,updated=CURRENT_TIMESTAMP WHERE task_id=?').bind(JSON.stringify(outcome),tid),db.prepare("UPDATE tasks SET state=?,detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state!='verified'").bind(next,clip(outcome.reason,500),tid)]);
   return json({...outcome,state:next,note:'已发出请求不代表外链上线；使用核验发布地址确认真实链接'});
+}
+
+
+if(path==='/api/form/suggest'){
+ const pid=id(p.project_id),tid=id(p.task_id);if(p.confirm!==true)throw Error('请确认只读取表单，不提交');
+ const task=await one('SELECT r.url entry,r.category,r.fee,r.entry_verified FROM tasks t JOIN resources r ON r.id=t.resource_id WHERE t.id=? AND r.project_id=?',tid,pid);
+ if(!task||!task.entry_verified||task.category!=='directory'||task.fee!=='free'||!task.entry.startsWith('https:'))throw Error('仅支持已核实的免费 HTTPS 目录');
+ if(domain(task.entry)==='saashub.com'||domain(task.entry).endsWith('.saashub.com'))throw Error('此平台要求本人操作');
+ const out=await browserScript(env,'async ({page})=>('+inspectDirectory.toString()+')({page},'+JSON.stringify(task.entry)+')');
+ const forms=(out.forms||[]).filter(f=>f.method==='post'&&(!f.target||f.target==='_self'));
+ return json({...out,...suggestMapping(forms,task.entry),note:'只读取页面并建议字段；没有填写或提交'});
+}
+if(path==='/api/monitor/settings'){
+ if(typeof p.enabled!=='boolean')throw Error('无效设置');
+ await run('UPDATE monitor_settings SET enabled=? WHERE id=1',p.enabled?1:0);return json({enabled:p.enabled});
+}
+if(path==='/api/monitor/run'){return json(await monitorBatch(env,id(p.project_id),5))}
+if(path==='/api/monitor/asset'){
+ const a=await one('SELECT * FROM assets WHERE id=? AND project_id=?',id(p.id),id(p.project_id));if(!a)throw Error('外链不存在');
+ const recent=await one("SELECT asset_id FROM asset_checks WHERE asset_id=? AND last_attempt>datetime('now','-10 minutes')",a.id);if(recent)throw Error('10分钟内已检查，避免重复请求');
+ return json(await checkAsset(db,a));
 }
 
 if(path==='/api/browser-test'){if(!env.BROWSER?.quickAction)throw Error('尚未绑定 Cloudflare Browser Run');const start=Date.now();const r=await env.BROWSER.quickAction('content',{html:'<!doctype html><title>Linkwork browser test</title><p id="result">loading</p><script>document.getElementById("result").textContent="LINKWORK_RENDER_OK"</script>'});if(!r.ok)throw Error('云浏览器 HTTP '+r.status);const content=await r.text();if(!/LINKWORK_RENDER_OK/.test(content)||!/id=\\?["']result\\?["'][^>]*>LINKWORK_RENDER_OK/.test(content))throw Error('浏览器返回内容未确认脚本执行');return json({ok:true,elapsed_ms:Date.now()-start,browser_ms:Number(r.headers.get('X-Browser-Ms-Used')||0),mode:'render-only',note:'独立测试页面已完成 JavaScript 渲染；未访问第三方平台或发布内容'})}
