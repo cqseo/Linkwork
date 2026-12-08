@@ -1,0 +1,297 @@
+{
+  "en": {
+    "directory": [
+      "submit-site",
+      "submit-website",
+      "add-site",
+      "add-website",
+      "submit-listing",
+      "add-listing",
+      "add-business",
+      "business-directory",
+      "submit-resource"
+    ],
+    "guest": [
+      "write-for-us",
+      "guest-post-guidelines",
+      "submission-guidelines",
+      "contribute-an-article"
+    ],
+    "listicle": [
+      "suggest-a-resource",
+      "recommend-a-resource"
+    ],
+    "community": [
+      "community-guidelines",
+      "forum-rules"
+    ],
+    "association": [
+      "membership-directory",
+      "member-directory",
+      "become-a-member"
+    ],
+    "partner": [
+      "partner-application",
+      "become-a-partner"
+    ]
+  },
+  "de": {
+    "directory": [
+      "webseite-eintragen",
+      "website-eintragen",
+      "firma-eintragen",
+      "branchenbuch",
+      "unternehmen-eintragen"
+    ],
+    "guest": [
+      "gastbeitrag",
+      "gastartikel",
+      "artikel-einreichen"
+    ],
+    "listicle": [
+      "ressource-vorschlagen"
+    ]
+  },
+  "fr": {
+    "directory": [
+      "ajouter-un-site",
+      "soumettre-un-site",
+      "inscrire-une-entreprise",
+      "annuaire-professionnel"
+    ],
+    "guest": [
+      "ecrire-pour-nous",
+      "écrire-pour-nous",
+      "proposer-un-article",
+      "soumettre-un-article"
+    ],
+    "association": [
+      "devenir-membre"
+    ]
+  },
+  "es": {
+    "directory": [
+      "registrar-sitio-web",
+      "agregar-sitio",
+      "añadir-sitio",
+      "directorio-de-empresas",
+      "alta-empresa"
+    ],
+    "guest": [
+      "escribe-para-nosotros",
+      "enviar-articulo",
+      "enviar-artículo"
+    ],
+    "association": [
+      "directorio-de-socios"
+    ]
+  },
+  "pt": {
+    "directory": [
+      "cadastrar-site",
+      "adicionar-site",
+      "cadastrar-empresa",
+      "diretorio-de-empresas",
+      "diretório-de-empresas"
+    ],
+    "guest": [
+      "escreva-para-nos",
+      "escreva-para-nós",
+      "enviar-artigo"
+    ]
+  },
+  "it": {
+    "directory": [
+      "segnala-sito",
+      "aggiungi-sito",
+      "inserisci-azienda",
+      "directory-aziende"
+    ],
+    "guest": [
+      "scrivi-per-noi",
+      "invia-articolo"
+    ]
+  },
+  "nl": {
+    "directory": [
+      "website-aanmelden",
+      "bedrijf-aanmelden",
+      "bedrijvengids"
+    ],
+    "guest": [
+      "schrijf-voor-ons",
+      "gastartikel"
+    ]
+  },
+  "sv": {
+    "directory": [
+      "lägg-till-webbplats",
+      "lagg-till-webbplats",
+      "företagsregister",
+      "registrera-företag"
+    ],
+    "guest": [
+      "skriv-for-oss",
+      "skriv-för-oss"
+    ]
+  },
+  "fi": {
+    "directory": [
+      "lisaa-sivusto",
+      "lisää-sivusto",
+      "yrityshakemisto",
+      "lisaa-yritys",
+      "lisää-yritys"
+    ],
+    "guest": [
+      "kirjoita-meille",
+      "vieraskirjoitus"
+    ]
+  },
+  "pl": {
+    "directory": [
+      "dodaj-strone",
+      "dodaj-stronę",
+      "dodaj-firme",
+      "dodaj-firmę",
+      "katalog-firm"
+    ],
+    "guest": [
+      "napisz-dla-nas",
+      "artykul-goscinny"
+    ]
+  },
+  "ja": {
+    "directory": [
+      "サイト登録",
+      "サイト掲載",
+      "企業掲載",
+      "店舗登録",
+      "店舗掲載",
+      "サイト-登録"
+    ],
+    "guest": [
+      "寄稿募集",
+      "記事投稿",
+      "投稿募集"
+    ],
+    "association": [
+      "会員募集",
+      "会員企業一覧"
+    ]
+  },
+  "ko": {
+    "directory": [
+      "사이트-등록",
+      "사이트등록",
+      "업체등록",
+      "업체-등록",
+      "기업등록"
+    ],
+    "guest": [
+      "기고-모집",
+      "기고모집",
+      "기사-제보"
+    ]
+  },
+  "zh": {
+    "directory": [
+      "网站提交",
+      "网站收录",
+      "网站登记",
+      "企业名录",
+      "商家入驻",
+      "網站登錄",
+      "網站收錄",
+      "網站推薦",
+      "企業名錄",
+      "商家登錄"
+    ],
+    "guest": [
+      "投稿须知",
+      "投稿指南",
+      "投稿須知",
+      "徵稿",
+      "征稿"
+    ],
+    "listicle": [
+      "资源推荐",
+      "資源推薦"
+    ]
+  },
+  "th": {
+    "directory": [
+      "เพิ่มเว็บไซต์",
+      "ลงทะเบียนเว็บไซต์",
+      "ลงทะเบียนธุรกิจ"
+    ],
+    "guest": [
+      "ส่งบทความ",
+      "เขียนบทความ"
+    ]
+  },
+  "vi": {
+    "directory": [
+      "dang-ky-website",
+      "đăng-ký-website",
+      "danh-ba-doanh-nghiep"
+    ],
+    "guest": [
+      "gui-bai-viet",
+      "gửi-bài-viết"
+    ]
+  },
+  "id": {
+    "directory": [
+      "daftar-situs",
+      "tambah-situs",
+      "direktori-bisnis"
+    ],
+    "guest": [
+      "kirim-artikel",
+      "tulis-untuk-kami"
+    ]
+  },
+  "ar": {
+    "directory": [
+      "أضف-موقعك",
+      "اضف-موقعك",
+      "دليل-الشركات"
+    ],
+    "guest": [
+      "اكتب-معنا",
+      "إرسال-مقال"
+    ]
+  },
+  "tr": {
+    "directory": [
+      "site-ekle",
+      "firma-ekle",
+      "firma-rehberi"
+    ],
+    "guest": [
+      "misafir-yazi",
+      "yazi-gonder"
+    ]
+  },
+  "ru": {
+    "directory": [
+      "добавить-сайт",
+      "каталог-компаний",
+      "добавить-компанию"
+    ],
+    "guest": [
+      "написать-статью",
+      "гостевой-пост"
+    ]
+  },
+  "hi": {
+    "directory": [
+      "वेबसाइट-जोड़ें",
+      "व्यवसाय-निर्देशिका"
+    ],
+    "guest": [
+      "लेख-भेजें"
+    ]
+  }
+}
