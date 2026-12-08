@@ -24,3 +24,8 @@ const batch=await (await app.fetch(request('/api/tasks/batch',{project_id:1,ids:
 const invalid=await app.fetch(request('/api/tasks/batch',{project_id:1,ids:[1]}),writeEnv);assert.equal(invalid.status,400);
 assert.equal((await app.fetch(request('/api/task-status',{project_id:1,task_id:1,state:'verified'}),writeEnv)).status,400);
 console.log('Linkwork client syntax, worker loading and 8 mocked API checks passed');
+
+const scriptEnv={...env,BROWSER:{...env.BROWSER,script:async()=>Response.json({success:true,result:{result:'FIXTURE_OK'}})}};
+const fixture=await (await app.fetch(request('/api/browser-form-test',{}),scriptEnv)).json();assert.equal(fixture.ok,true);
+assert.equal((await app.fetch(request('/api/execute-one',{project_id:1,task_id:1,confirm:true}),writeEnv)).status,400);
+console.log('Controlled form test and unapproved execution rejection passed');
