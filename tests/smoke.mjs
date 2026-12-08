@@ -68,3 +68,13 @@ const emptyAdd=await app.fetch(request('/api/catalog/add',{project_id:1,urls:[]}
 const oldDB={prepare(){throw Error('no such table: browser_usage')}};
 const usage=await (await app.fetch(request('/api/usage'),{...env,DB:oldDB})).json();assert.equal(usage.available,false);
 console.log('Catalog browsing, candidate import and migration compatibility passed');
+
+const nhsTask={id:1,project_id:1,state:'ready',entry:'https://nothumansearch.ai/',entry_verified:1,category:'directory',fee:'free',target:'https://owned.example.org/',title:'Owned',description:'Tool'};
+let nhsCalls=0;
+const nhsDB={prepare(q){return {bind(){return {first:async()=>q.includes('FROM tasks t')?nhsTask:q.includes('FROM platform_attempts')?{state:'verified'}:null}}}}};
+const nhsEnv={...env,DB:nhsDB,BROWSER:{script:async()=>{nhsCalls++;throw Error('duplicate must not call browser')}}};
+const duplicate=await (await app.fetch(request('/api/platform/submit',{project_id:1,task_id:1,confirm:true}),nhsEnv)).json();
+assert.equal(duplicate.state,'duplicate_guard');assert.equal(nhsCalls,0);
+assert.equal((await app.fetch(request('/api/platform/submit',{project_id:1,task_id:1,confirm:false}),nhsEnv)).status,400);
+assert.equal(nhsCalls,0);
+console.log('NHS duplicate and consent guards passed');
