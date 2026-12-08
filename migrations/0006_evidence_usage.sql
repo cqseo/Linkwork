@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS resource_evidence (resource_id INTEGER PRIMARY KEY REFERENCES resources(id), status TEXT NOT NULL, checked TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, evidence_json TEXT NOT NULL DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS browser_usage (day TEXT PRIMARY KEY, calls INTEGER NOT NULL DEFAULT 0, measured_calls INTEGER NOT NULL DEFAULT 0, browser_ms INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS catalog_region_lang ON catalog(region,lang,url);
