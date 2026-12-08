@@ -177,10 +177,58 @@ async function monitorBatch(env,projectId=null,limit=5){
   return {checked:results.length,results};
 }
 
+
+const NHS_ORIGIN='https://nothumansearch.ai';
+function nhsTarget(target){
+ const u=new URL(url(target));if(u.pathname!=='/'||u.search)throw Error('该平台仅接受网站首页');
+ const host=u.hostname.toLowerCase().replace(/^www\./,'');
+ return {target:u.href,host,listing:NHS_ORIGIN+'/site/'+encodeURIComponent(host)};
+}
+async function nhsBrowser({page},cfg){
+ const root='https://nothumansearch.ai/',origin='https://nothumansearch.ai',endpoint=origin+'/api/v1/submit';
+ let enabled=false,posts=0,reply=null;
+ await page.route('**/*',async route=>{const r=route.request();try{if(new URL(r.url()).origin!==origin)return route.abort();if(['GET','HEAD'].includes(r.method()))return route.continue();if(enabled&&posts===0&&r.method()==='POST'&&r.url()===endpoint){posts++;return route.continue()}}catch{}return route.abort()});
+ const initial=await page.goto(cfg.listing,{waitUntil:'domcontentloaded',timeout:10000});
+ if(initial?.status()===200)return {state:'existing',http:200,public_url:cfg.listing,reason:'平台已有公开详情页，不重复提交'};
+ if(initial?.status()!==404)return {state:'needs_human',http:initial?.status(),reason:'无法确认是否已收录，不提交'};
+ const home=await page.goto(root,{waitUntil:'domcontentloaded',timeout:10000});
+ if(home?.status()!==200||page.url()!==root)return {state:'needs_human',reason:'官网入口已改变'};
+ const form=page.locator('form').filter({has:page.getByRole('button',{name:'Submit',exact:true})});
+ if(await form.count()!==1)return {state:'needs_human',reason:'无法唯一识别官网表单'};
+ const inp=form.locator('input[type=url]'),button=form.getByRole('button',{name:'Submit',exact:true});
+ if(await inp.count()!==1||await button.count()!==1||!await inp.isVisible()||await form.locator('iframe,input[type=password],input[type=email],input[type=file],[class*=captcha],[id*=captcha]').count())return {state:'needs_human',reason:'表单结构或验证要求发生变化'};
+ await inp.fill(cfg.target);if(await inp.inputValue()!==cfg.target||!await button.isEnabled())return {state:'needs_human',reason:'网址填写失败'};
+ if(await form.evaluate(f=>!f.checkValidity()))return {state:'needs_human',reason:'存在其他未完成必填项'};
+ if(!cfg.submit)return {state:'previewed',target:cfg.target,public_url:cfg.listing,reason:'官网表单可填写；没有提交'};
+ enabled=true;
+ const pending=page.waitForResponse(r=>r.url()===endpoint&&r.request().method()==='POST',{timeout:8000}).catch(()=>null);
+ try{await button.click({timeout:4000});reply=await pending}catch{}
+ enabled=false;
+ if(!reply)return {state:'needs_human',posts,reason:'没有确认响应；禁止自动重试'};
+ const body=(await reply.text().catch(()=>'' )).slice(0,500);
+ if(reply.status()===201&&/submitted for crawling/i.test(body))return {state:'pending',http:201,posts,public_url:cfg.listing,response:body,reason:'平台接受提交，等待抓取'};
+ return {state:'needs_human',http:reply.status(),posts,response:body,reason:'平台未明确接受；禁止自动重试'};
+}
+async function verifyNhs(db,task,cfg){
+ let s;try{s=await scan(cfg.listing)}catch(e){return {state:'pending',public_url:cfg.listing,reason:'公开详情页暂不可核验：'+clip(e.message,150)}}
+ if(s.u!==cfg.listing)return {state:'needs_human',public_url:cfg.listing,reason:'公开详情页发生跳转'};
+ let actual;
+ for(const a of s.links){try{const u=new URL(a.href,s.u);if(['http:','https:'].includes(u.protocol)&&domain(u.href)===cfg.host&&u.pathname==='/'&&!u.search){actual={href:u.href,rel:a.rel,attr:attr(a.rel),anchor:clip(a.anchor,200)};break}}catch{}}
+ if(!actual)return {state:'pending',public_url:cfg.listing,reason:'详情页尚无可核实的主页链接'};
+ const outcome={state:'verified',mode:'official_public_form',public_url:cfg.listing,target:actual.href,rel:actual.rel,attr:actual.attr,anchor:actual.anchor,http:200,reason:'公开页面真实主页链接已核验'};
+ await db.batch([
+ db.prepare("INSERT INTO assets(project_id,task_id,live_url,target_url,attr,anchor,state) VALUES(?,?,?,?,?,?,'live') ON CONFLICT(project_id,live_url,target_url) DO UPDATE SET state='live',attr=excluded.attr,anchor=excluded.anchor,checked=CURRENT_TIMESTAMP").bind(task.project_id,task.id,cfg.listing,actual.href,actual.attr,actual.anchor),
+ db.prepare("UPDATE tasks SET state='verified',detail=?,updated=CURRENT_TIMESTAMP WHERE id=?").bind(outcome.reason,task.id),
+ db.prepare("INSERT OR IGNORE INTO asset_checks(asset_id,next_check) SELECT id,datetime('now','+7 days') FROM assets WHERE project_id=? AND live_url=?").bind(task.project_id,cfg.listing),
+ db.prepare("UPDATE platform_attempts SET state='verified',updated=CURRENT_TIMESTAMP,outcome_json=? WHERE platform='nothumansearch' AND host=?").bind(JSON.stringify(outcome),cfg.host)
+ ]);
+ return outcome;
+}
+
 export default {async scheduled(event,env,ctx){ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
 if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.8',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.9',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
 const db=env.DB;const all=async(q,...v)=>(await db.prepare(q).bind(...v).all()).results;const one=(q,...v)=>db.prepare(q).bind(...v).first();const run=(q,...v)=>db.prepare(q).bind(...v).run();
@@ -199,6 +247,39 @@ if(req.method!=='POST')return json({error:'Method not allowed'},405);
 if(req.headers.get('Origin')&&req.headers.get('Origin')!==new URL(req.url).origin)return json({error:'Invalid origin'},403);
 const body=await req.text();if(body.length>50000)throw Error('请求过大');const p=JSON.parse(body);
 
+
+
+if(['/api/platform/preview','/api/platform/submit','/api/platform/verify'].includes(path)){
+ const pid=id(p.project_id),tid=id(p.task_id);
+ const task=await one('SELECT t.id,t.state,r.project_id,r.url entry,r.entry_verified,r.category,r.fee,p.url target,p.title,p.description FROM tasks t JOIN resources r ON r.id=t.resource_id JOIN projects p ON p.id=r.project_id WHERE t.id=? AND p.id=?',tid,pid);
+ if(!task||task.entry!==NHS_ORIGIN+'/'||!task.entry_verified||task.category!=='directory'||task.fee!=='free')throw Error('只支持已核实的 Not Human Search 免费目录任务');
+ const cfg=nhsTarget(task.target);
+ if(path==='/api/platform/verify')return json(await verifyNhs(db,task,cfg));
+ if(p.confirm!==true)throw Error('请确认拥有目标网站发布授权');
+ const prior=await one("SELECT * FROM platform_attempts WHERE platform='nothumansearch' AND host=?",cfg.host);
+ if(prior)return json({state:'duplicate_guard',public_url:cfg.listing,reason:'此域名已经有提交记录；只允许核验，不重复提交'});
+ const legacy=await one('SELECT * FROM execution_plans WHERE task_id=?',tid);
+ if(legacy?.attempt_at||task.state!=='ready')throw Error('仅尚未执行的待处理任务可提交');
+ if(path==='/api/platform/preview'){
+   const result=await browserScript(env,'async ({page})=>('+nhsBrowser.toString()+')({page},'+JSON.stringify({...cfg,submit:false})+')');
+   if(result.state==='existing')return json(await verifyNhs(db,task,cfg));
+   if(result.state==='previewed')await run("INSERT INTO execution_plans(task_id,draft_json,recipe_json,preview_json,preview_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(task_id) DO UPDATE SET recipe_json=excluded.recipe_json,preview_json=excluded.preview_json,preview_at=CURRENT_TIMESTAMP,updated=CURRENT_TIMESTAMP WHERE attempt_at IS NULL",tid,JSON.stringify({name:task.title,website:cfg.target,description:task.description||''}),JSON.stringify({adapter:'nothumansearch-v1'}),JSON.stringify(result));
+   return json(result);
+ }
+ const preview=JSON.parse(legacy?.preview_json||'{}');
+ if(preview.state!=='previewed'||preview.target!==cfg.target||!legacy.preview_at||Date.now()-Date.parse(legacy.preview_at.replace(' ','T')+'Z')>1800000)throw Error('请先完成30分钟内的官方表单预览');
+ // Durable domain-level lock must succeed before any third-party write.
+ const lock=await run("INSERT OR IGNORE INTO platform_attempts(platform,host,task_id,state) SELECT 'nothumansearch',?,t.id,'attempting' FROM tasks t JOIN execution_plans e ON e.task_id=t.id WHERE t.id=? AND t.state='ready' AND e.attempt_at IS NULL AND e.preview_at=?",cfg.host,tid,legacy.preview_at);
+ if(!lock.meta.changes)return json({state:'duplicate_guard',public_url:cfg.listing,reason:'已有提交或预览失效，未提交'});
+ const attempt=await run("UPDATE execution_plans SET attempt_at=CURRENT_TIMESTAMP WHERE task_id=? AND attempt_at IS NULL",tid);
+ if(!attempt.meta.changes)return json({state:'needs_human',public_url:cfg.listing,reason:'执行锁发生冲突，未提交'});
+ let out;
+ try{out=await browserScript(env,'async ({page})=>('+nhsBrowser.toString()+')({page},'+JSON.stringify({...cfg,submit:true})+')')}catch(e){out={state:'needs_human',public_url:cfg.listing,reason:'结果不确定，禁止重试：'+clip(e.message,160)}}
+ const next=out.state==='pending'||out.state==='existing'?'pending':'needs_human';
+ try{await db.batch([db.prepare("UPDATE platform_attempts SET state=?,outcome_json=?,updated=CURRENT_TIMESTAMP WHERE platform='nothumansearch' AND host=?").bind(next,JSON.stringify(out),cfg.host),db.prepare('UPDATE execution_plans SET outcome_json=?,updated=CURRENT_TIMESTAMP WHERE task_id=?').bind(JSON.stringify(out),tid),db.prepare("UPDATE tasks SET state=?,detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state!='verified'").bind(next,clip(out.reason,500),tid)])}catch(e){return json({...out,state:next,persisted:false,note:'提交结果保存受阻；域名锁已保存，禁止重复提交，请独立核验'})}
+ if(next==='pending'){try{const verified=await verifyNhs(db,task,cfg);if(verified.state==='verified')return json(verified)}catch{}}
+ return json({...out,state:next,persisted:true,note:'提交与外链上线分开；请回访核验'});
+}
 
 if(path==='/api/browser-form-test'){
   const result=await browserScript(env,'async ({page})=>{await page.setContent("<form><input name=title required><input name=website type=url required><button>Submit</button></form><div id=result></div><script>document.querySelector(\\"form\\").onsubmit=e=>{e.preventDefault();document.querySelector(\\"#result\\").textContent=\\"FIXTURE_OK\\";};</script>");await page.locator("[name=title]").fill("Linkwork test");await page.locator("[name=website]").fill("https://example.com/");await page.locator("button").click();return {result:await page.locator("#result").textContent()}}');
