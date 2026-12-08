@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS projects(id INTEGER PRIMARY KEY,url TEXT UNIQUE NOT NULL,title TEXT NOT NULL,description TEXT DEFAULT '',lang TEXT DEFAULT '',topics TEXT DEFAULT '',created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS resources(id INTEGER PRIMARY KEY,project_id INTEGER NOT NULL REFERENCES projects(id),name TEXT NOT NULL,url TEXT NOT NULL,category TEXT NOT NULL,reason TEXT DEFAULT '',fee TEXT DEFAULT 'unknown',attr TEXT DEFAULT 'unknown',notes TEXT DEFAULT '',entry_verified INTEGER DEFAULT 0,checked TEXT,UNIQUE(project_id,url));
+CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY,resource_id INTEGER NOT NULL UNIQUE REFERENCES resources(id),state TEXT DEFAULT 'ready',updated TEXT DEFAULT CURRENT_TIMESTAMP,detail TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS assets(id INTEGER PRIMARY KEY,project_id INTEGER NOT NULL REFERENCES projects(id),task_id INTEGER NOT NULL REFERENCES tasks(id),live_url TEXT NOT NULL,target_url TEXT NOT NULL,attr TEXT NOT NULL,anchor TEXT DEFAULT '',checked TEXT DEFAULT CURRENT_TIMESTAMP,state TEXT DEFAULT 'live',UNIQUE(project_id,live_url,target_url));
+CREATE INDEX IF NOT EXISTS idx_resources_project ON resources(project_id,category);
+CREATE INDEX IF NOT EXISTS idx_assets_project ON assets(project_id,state);
