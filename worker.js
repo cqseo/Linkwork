@@ -303,6 +303,7 @@ if(['/api/draft','/api/draft/save','/api/execution-preview','/api/execute-one'].
     await run("INSERT INTO execution_plans(task_id,draft_json) VALUES(?,?) ON CONFLICT(task_id) DO UPDATE SET draft_json=excluded.draft_json,preview_json='{}',preview_at=NULL,updated=CURRENT_TIMESTAMP WHERE attempt_at IS NULL",tid,JSON.stringify(draft));
     return json({draft,note:'发布前请确认资料真实准确'});
   }
+  if(domain(task.entry)==='nothumansearch.ai')throw Error('此平台请使用专用发布流程，避免重复提交');
   if(domain(task.entry)==='saashub.com'||domain(task.entry).endsWith('.saashub.com'))throw Error('SaaSHub 明确要求由本人提交，不支持自动提交');
   if(task.category!=='directory'||task.fee!=='free'||!task.entry.startsWith('https:'))throw Error('首版只支持已核实、免费且允许自动化的 HTTPS 目录表单');
   if(p.confirm!==true)throw Error('请确认平台允许自动化且已获得发布授权');
