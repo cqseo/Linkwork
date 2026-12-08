@@ -1,0 +1,39 @@
+name: Archive collection pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/archive-collection.yml'
+permissions:
+  contents: read
+concurrency:
+  group: linkwork-archive-pilot
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python collector/collect.py --self-test
+      - run: pip install 'pyarrow>=17,<24'
+      - run: python collector/collect.py --crawl CC-MAIN-2026-47 --shards 2 --offset 113 --max-rows 4000000 --max-mb 650 --out collector-output
+      - if: always()
+        run: |
+          if [ -f collector-output/report.json ]; then
+            echo '### Collection result (unverified archive candidates)' >> "$GITHUB_STEP_SUMMARY"
+            echo '~~~json' >> "$GITHUB_STEP_SUMMARY"
+            cat collector-output/report.json >> "$GITHUB_STEP_SUMMARY"
+            echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-pilot
+          path: collector-output/
+          retention-days: 3
+          if-no-files-found: warn
