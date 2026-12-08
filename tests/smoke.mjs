@@ -39,3 +39,22 @@ assert.equal(match.added,1);assert.ok(match.tags.includes('packaging'));assert.e
 const noCost=await app.fetch(request('/api/discover',{project_id:1,topic:'packaging',categories:['directory'],online:true}),catalogEnv);assert.equal(noCost.status,400);assert.equal(calledSearch,0);
 const invalidCategory=await app.fetch(request('/api/catalog/match',{project_id:1,categories:['toString']}),catalogEnv);assert.equal(invalidCategory.status,400);
 console.log('Catalog matching and search-cost guard checks passed');
+
+const entry='https://directory.example.org/submit';
+const testForm={action:'https://directory.example.org/submit',method:'post',target:'',flags:[],fields:[{name:'title',type:'text',required:true},{name:'website_url',type:'url',required:true},{name:'summary',type:'textarea',required:true}]};
+let browserCalls=0;
+const formDB={prepare(){return {bind(){return {first:async()=>({entry,category:'directory',fee:'free',entry_verified:1})}}}}};
+const formEnv={...env,DB:formDB,BROWSER:{script:async()=>{browserCalls++;return Response.json({success:true,result:{forms:[testForm]}})}}};
+const formArgs={project_id:1,task_id:1,confirm:true};
+const mapped=await (await app.fetch(request('/api/form/suggest',formArgs),formEnv)).json();
+assert.equal(mapped.recipe.fields.length,3);assert.equal(mapped.recipe.fields.find(x=>x.source==='website').name,'website_url');
+assert.equal((await app.fetch(request('/api/form/suggest',{...formArgs,confirm:false}),formEnv)).status,400);assert.equal(browserCalls,1);
+testForm.fields.push({name:'required_email',type:'email',required:true});
+const blocked=await (await app.fetch(request('/api/form/suggest',formArgs),formEnv)).json();assert.equal(blocked.recipe,null);
+testForm.fields.pop();testForm.flags.push('captcha');
+const captcha=await (await app.fetch(request('/api/form/suggest',formArgs),formEnv)).json();assert.equal(captcha.recipe,null);
+const monitorDB={prepare(){return {bind(){return {run:async()=>({meta:{changes:1}}),all:async()=>({results:[]}),first:async()=>({enabled:0})}}}}};
+const monitorEnv={...env,DB:monitorDB};
+const noAssets=await (await app.fetch(request('/api/monitor/run',{project_id:1}),monitorEnv)).json();assert.equal(noAssets.checked,0);
+assert.equal((await app.fetch(request('/api/monitor/settings',{enabled:'yes'}),monitorEnv)).status,400);
+console.log('Automatic mapping, required-field and monitoring guards passed');
