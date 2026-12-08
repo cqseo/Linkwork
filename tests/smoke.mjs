@@ -1,10 +1,10 @@
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import {webcrypto} from 'node:crypto';
+import {timingSafeEqual} from 'node:crypto';
 const html=readFileSync('index.html','utf8'),source=readFileSync('worker.js','utf8');
 new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1],{filename:'client.js'});
-const mod=new vm.SourceTextModule(source,{context:vm.createContext({Response,Request,URL,AbortSignal,TextEncoder,crypto:webcrypto,Blob,console,fetch}),identifier:'worker.js'});
+const mod=new vm.SourceTextModule(source,{context:vm.createContext({Response,Request,URL,AbortSignal,TextEncoder,crypto:{subtle:{timingSafeEqual:(a,b)=>timingSafeEqual(a,b)}},Blob,console,fetch}),identifier:'worker.js'});
 const stub=new vm.SyntheticModule(['default'],function(){this.setExport('default',html)},{context:mod.context});
 await mod.link(async specifier=>{assert.equal(specifier,'./index.html');return stub});
 await mod.evaluate();
