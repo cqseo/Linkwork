@@ -29,3 +29,13 @@ const scriptEnv={...env,BROWSER:{...env.BROWSER,script:async()=>Response.json({s
 const fixture=await (await app.fetch(request('/api/browser-form-test',{}),scriptEnv)).json();assert.equal(fixture.ok,true);
 assert.equal((await app.fetch(request('/api/execute-one',{project_id:1,task_id:1,confirm:true}),writeEnv)).status,400);
 console.log('Controlled form test and unapproved execution rejection passed');
+
+const catalogRow={name:'Packaging directory',url:'https://directory.example.org/list',category:'directory',region:'global',lang:'en',fee:'unknown',reason:'packaging suppliers',notes:'manual review',source_url:'https://directory.example.org/list',checked:'2026-12-08',match_count:2};
+let calledSearch=0;
+const catalogDB={prepare(q){return {bind(...args){return {q,args,first:async()=>({id:1,url:'https://owned.example.org/',title:'Flexible Packaging',description:'Packaging manufacturer',topics:'Packaging printing'}),all:async()=>({results:[catalogRow]})}}}},batch:async a=>a.map(()=>({meta:{changes:1}}))};
+const catalogEnv={...env,DB:catalogDB,AI:{websearch:async()=>{calledSearch++;throw Error('unexpected external cost')}}};
+const match=await (await app.fetch(request('/api/catalog/match',{project_id:1,topic:'flexible packaging',categories:['directory'],region:'global'}),catalogEnv)).json();
+assert.equal(match.added,1);assert.ok(match.tags.includes('packaging'));assert.equal(calledSearch,0);
+const noCost=await app.fetch(request('/api/discover',{project_id:1,topic:'packaging',categories:['directory'],online:true}),catalogEnv);assert.equal(noCost.status,400);assert.equal(calledSearch,0);
+const invalidCategory=await app.fetch(request('/api/catalog/match',{project_id:1,categories:['toString']}),catalogEnv);assert.equal(invalidCategory.status,400);
+console.log('Catalog matching and search-cost guard checks passed');
