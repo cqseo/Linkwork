@@ -58,3 +58,13 @@ const monitorEnv={...env,DB:monitorDB};
 const noAssets=await (await app.fetch(request('/api/monitor/run',{project_id:1}),monitorEnv)).json();assert.equal(noAssets.checked,0);
 assert.equal((await app.fetch(request('/api/monitor/settings',{enabled:'yes'}),monitorEnv)).status,400);
 console.log('Automatic mapping, required-field and monitoring guards passed');
+
+const libraryDB={prepare(q){return {bind(...args){return {all:async()=>({results:[catalogRow]}),first:async()=>({id:1,url:'https://owned.example.org/'})}}}},batch:async a=>a.map(()=>({meta:{changes:1}}))};
+const libraryEnv={...env,DB:libraryDB};
+const library=await (await app.fetch(request('/api/catalog/list?category=directory&region=global'),libraryEnv)).json();
+assert.equal(library.items.length,1);assert.equal(library.next,null);
+const added=await (await app.fetch(request('/api/catalog/add',{project_id:1,urls:[catalogRow.url]}),libraryEnv)).json();assert.equal(added.added,1);
+const emptyAdd=await app.fetch(request('/api/catalog/add',{project_id:1,urls:[]}),libraryEnv);assert.equal(emptyAdd.status,400);
+const oldDB={prepare(){throw Error('no such table: browser_usage')}};
+const usage=await (await app.fetch(request('/api/usage'),{...env,DB:oldDB})).json();assert.equal(usage.available,false);
+console.log('Catalog browsing, candidate import and migration compatibility passed');
