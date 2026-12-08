@@ -156,11 +156,20 @@ async function checkAsset(db,a){
   await db.batch(statements);return {id:a.id,status,detail,attr:attrValue};
 }
 async function monitorBatch(env,projectId=null,limit=5){
-  const db=env.DB;let sql="SELECT a.* FROM assets a LEFT JOIN asset_checks c ON c.asset_id=a.id WHERE (c.next_check IS NULL OR c.next_check<=CURRENT_TIMESTAMP)";
-  const params=[];if(projectId!==null){sql+=' AND a.project_id=?';params.push(projectId)}
-  sql+=" ORDER BY COALESCE(c.next_check,'1970-01-01'),a.id LIMIT ?";params.push(Math.min(5,Math.max(1,limit)));
-  const rows=(await db.prepare(sql).bind(...params).all()).results||[],results=[];
-  for(const a of rows){results.push(await checkAsset(db,a))}
+  const db=env.DB;
+  const cap=Math.min(5,Math.max(1,limit));
+  // Register missing legacy assets in bounded batches; future verification
+  // registers each new asset in the same transaction.
+  const where=projectId!==null?' AND a.project_id=?':'';
+  const args=projectId!==null?[projectId,cap]:[cap];
+  await db.prepare("INSERT OR IGNORE INTO asset_checks(asset_id) SELECT a.id FROM assets a LEFT JOIN asset_checks c ON c.asset_id=a.id WHERE c.asset_id IS NULL"+where+" ORDER BY a.id LIMIT ?").bind(...args).run();
+  const rows=(await db.prepare("SELECT a.* FROM asset_checks c JOIN assets a ON a.id=c.asset_id WHERE c.next_check<=CURRENT_TIMESTAMP"+where+" ORDER BY c.next_check,c.asset_id LIMIT ?").bind(...args).all()).results||[],results=[];
+  for(const a of rows){
+    // Claim a short lease before the network call; concurrent checks cannot
+    // start the same due item, and a crashed run becomes due again in 10 min.
+    const claim=await db.prepare("UPDATE asset_checks SET last_attempt=CURRENT_TIMESTAMP,next_check=datetime('now','+10 minutes') WHERE asset_id=? AND next_check<=CURRENT_TIMESTAMP").bind(a.id).run();
+    if(claim.meta.changes)results.push(await checkAsset(db,a));
+  }
   return {checked:results.length,results};
 }
 
@@ -240,7 +249,7 @@ if(path==='/api/monitor/settings'){
 if(path==='/api/monitor/run'){return json(await monitorBatch(env,id(p.project_id),5))}
 if(path==='/api/monitor/asset'){
  const a=await one('SELECT * FROM assets WHERE id=? AND project_id=?',id(p.id),id(p.project_id));if(!a)throw Error('外链不存在');
- const recent=await one("SELECT asset_id FROM asset_checks WHERE asset_id=? AND last_attempt>datetime('now','-10 minutes')",a.id);if(recent)throw Error('10分钟内已检查，避免重复请求');
+ await run('INSERT OR IGNORE INTO asset_checks(asset_id) VALUES(?)',a.id);const claim=await run("UPDATE asset_checks SET last_attempt=CURRENT_TIMESTAMP,next_check=datetime('now','+10 minutes') WHERE asset_id=? AND (last_attempt IS NULL OR last_attempt<=datetime('now','-10 minutes'))",a.id);if(!claim.meta.changes)throw Error('10分钟内已检查，避免重复请求');
  return json(await checkAsset(db,a));
 }
 
@@ -306,6 +315,6 @@ if(path==='/api/recipe/suggest'){
 if(path==='/api/check'){const r=await one('SELECT * FROM resources WHERE id=?',id(p.id));if(!r)throw Error('资源不存在');const s=await scan(r.url);await run('UPDATE resources SET checked=CURRENT_TIMESTAMP WHERE id=?',r.id);return json({url:s.u,title:s.title,forms:s.forms,candidate_entries:s.links.filter(a=>/submit|add (your|a)|contribut|write for us|guidelines|申请|投稿|提交|登録|掲載/i.test(a.anchor)).slice(0,12).map(a=>({label:a.anchor,url:new URL(a.href,s.u).href})),warning:'可访问不代表允许自动提交，需人工核实规则'})}
 if(path==='/api/approve'){if(p.confirm!==true)throw Error('需确认入口及平台发布规则');const r=await run('UPDATE resources SET entry_verified=1,checked=CURRENT_TIMESTAMP WHERE id=?',id(p.id));if(!r.meta.changes)throw Error('资源不存在');return json({ok:true})}
 if(path==='/api/tasks'){const r=await one('SELECT * FROM resources WHERE id=?',id(p.id));if(!r?.entry_verified)throw Error('先核实入口及规则');await run("INSERT OR IGNORE INTO tasks(resource_id,state,detail) VALUES(?,'ready','等待人工或浏览器执行')",r.id);return json(await one('SELECT * FROM tasks WHERE resource_id=?',r.id))}
-if(path==='/api/verify'){const t=await one('SELECT t.*,r.project_id,r.url source,p.url target FROM tasks t JOIN resources r ON r.id=t.resource_id JOIN projects p ON p.id=r.project_id WHERE t.id=?',id(p.task_id));if(!t)throw Error('任务不存在');const s=await scan(p.live_url);if(domain(s.u)!==domain(t.source)||domain(s.u)===domain(t.target))throw Error('发布证据必须属于外部来源域名');const found=new Map();const wanted=new URL(t.target).pathname.replace(/\/$/,'');for(const a of s.links){try{const u=new URL(a.href,s.u);if(!['http:','https:'].includes(u.protocol)||domain(u.href)!==domain(t.target)||(wanted&&u.pathname.replace(/\/$/,'')!==wanted))continue;u.hash='';found.set(u.href,{target_url:u.href,attr:attr(a.rel),anchor:clip(a.anchor,200)})}catch{}}const stmts=[db.prepare("UPDATE assets SET state='not_found',checked=CURRENT_TIMESTAMP WHERE task_id=? AND live_url=?").bind(t.id,s.u)];for(const a of found.values())stmts.push(db.prepare("INSERT INTO assets(project_id,task_id,live_url,target_url,attr,anchor) VALUES(?,?,?,?,?,?) ON CONFLICT(project_id,live_url,target_url) DO UPDATE SET attr=excluded.attr,anchor=excluded.anchor,state='live',checked=CURRENT_TIMESTAMP").bind(t.project_id,t.id,s.u,a.target_url,a.attr,a.anchor));stmts.push(db.prepare('UPDATE tasks SET state=?,updated=CURRENT_TIMESTAMP,detail=? WHERE id=?').bind(found.size?'verified':t.state==='pending'?'pending':'not_verified',found.size+' links; robots='+s.robots,t.id));await db.batch(stmts);return json({live_url:s.u,links:[...found.values()],robots:s.robots,note:'仅核实当前 HTML，不保证索引或排名'})}
+if(path==='/api/verify'){const t=await one('SELECT t.*,r.project_id,r.url source,p.url target FROM tasks t JOIN resources r ON r.id=t.resource_id JOIN projects p ON p.id=r.project_id WHERE t.id=?',id(p.task_id));if(!t)throw Error('任务不存在');const s=await scan(p.live_url);if(domain(s.u)!==domain(t.source)||domain(s.u)===domain(t.target))throw Error('发布证据必须属于外部来源域名');const found=new Map();const wanted=new URL(t.target).pathname.replace(/\/$/,'');for(const a of s.links){try{const u=new URL(a.href,s.u);if(!['http:','https:'].includes(u.protocol)||domain(u.href)!==domain(t.target)||(wanted&&u.pathname.replace(/\/$/,'')!==wanted))continue;u.hash='';found.set(u.href,{target_url:u.href,attr:attr(a.rel),anchor:clip(a.anchor,200)})}catch{}}const stmts=[db.prepare("UPDATE assets SET state='not_found',checked=CURRENT_TIMESTAMP WHERE task_id=? AND live_url=?").bind(t.id,s.u)];for(const a of found.values())stmts.push(db.prepare("INSERT INTO assets(project_id,task_id,live_url,target_url,attr,anchor) VALUES(?,?,?,?,?,?) ON CONFLICT(project_id,live_url,target_url) DO UPDATE SET attr=excluded.attr,anchor=excluded.anchor,state='live',checked=CURRENT_TIMESTAMP").bind(t.project_id,t.id,s.u,a.target_url,a.attr,a.anchor));stmts.push(db.prepare("INSERT OR IGNORE INTO asset_checks(asset_id,next_check) SELECT id,datetime('now','+7 days') FROM assets WHERE task_id=? AND live_url=?").bind(t.id,s.u));stmts.push(db.prepare('UPDATE tasks SET state=?,updated=CURRENT_TIMESTAMP,detail=? WHERE id=?').bind(found.size?'verified':t.state==='pending'?'pending':'not_verified',found.size+' links; robots='+s.robots,t.id));await db.batch(stmts);return json({live_url:s.u,links:[...found.values()],robots:s.robots,note:'仅核实当前 HTML，不保证索引或排名'})}
 return json({error:'Not found'},404)
 }catch(e){const msg=clip(e.message||'请求失败',300);return json({error:msg},/daily row read limit|D1_ERROR.*(limit|exceeded)/i.test(msg)?503:400)}}};
