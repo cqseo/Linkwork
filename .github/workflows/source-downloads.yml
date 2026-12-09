@@ -1,0 +1,38 @@
+name: Public source downloads
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/source-downloads.yml'
+permissions:
+  contents: read
+concurrency:
+  group: linkwork-source-downloads
+  cancel-in-progress: false
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'warcio>=1.7,<2'
+      - run: python collector/sources.py
+      - if: always()
+        run: |
+          if [ -f source-output/report.json ]; then
+            echo '### Download and parse results' >> "$GITHUB_STEP_SUMMARY"
+            echo '~~~json' >> "$GITHUB_STEP_SUMMARY"
+            cat source-output/report.json >> "$GITHUB_STEP_SUMMARY"
+            echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-source-sample
+          path: source-output/
+          retention-days: 3
+          if-no-files-found: warn
