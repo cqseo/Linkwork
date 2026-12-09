@@ -1,0 +1,32 @@
+name: Domain inventory download
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/domain-inventory.yml'
+permissions:
+  contents: read
+concurrency:
+  group: linkwork-domain-inventory
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'pyarrow>=17,<24' 'duckdb>=1.2,<2'
+      - run: python collector/domain_inventory.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: domain-inventory
+          path: |
+            domain-output/domains.parquet
+            domain-output/report.json
+          retention-days: 3
+          if-no-files-found: warn
