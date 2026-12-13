@@ -14,7 +14,12 @@ async function walkthrough(){
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const expect=(ok,name)=>{if(!ok)throw Error(name)};
   async function until(condition,name){
-    for(let i=0;i<150;i++){if(condition())return;await delay(30)}
+    for(let i=0;i<150;i++){
+      if(window.appError)throw Error(window.appError);
+      if(ui('authNotice')?.textContent)throw Error('Auth: '+ui('authNotice').textContent);
+      if(condition())return;
+      await delay(30);
+    }
     throw Error(name+' '+(ui('notice')?.textContent||'')+' '+(ui('reviewStatus')?.textContent||''));
   }
   async function search(domain){
@@ -22,7 +27,7 @@ async function walkthrough(){
     ui('addProject').click();
     await until(()=>!ui('addProject').disabled&&ui('recTarget').textContent.includes(domain),'search '+domain);
   }
-  await until(()=>ui('token'),'open');
+  await until(()=>ui('login')?.onclick&&frame.contentDocument.readyState==='complete','open');
   ui('token').value='test-only';ui('login').click();
   await until(()=>!ui('app').hidden&&!ui('login').disabled,'login');
   await search('supplier.example.org');
@@ -66,9 +71,12 @@ const done=new Promise((resolve,reject)=>{accept=resolve;fail=reject});
 const server=await preview(true,(req,res)=>{
   if(req.url==='/test/run'){
     res.setHeader('Content-Type','text/html; charset=utf-8');
-    res.end('<!doctype html><iframe width="1440" height="980"></iframe><script>'+
-      'document.querySelector("iframe").srcdoc='+JSON.stringify(readFileSync('index.html','utf8')).replaceAll('<','\\u003c')+';'+
+    res.end('<!doctype html><iframe width="1440" height="980" src="/test/app"></iframe><script>'+
       '('+walkthrough.toString()+')().then(()=>fetch("/test/ok"),e=>fetch("/test/error?"+encodeURIComponent(e.message)));</script>');
+  }else if(req.url==='/test/app'){
+    res.setHeader('Content-Type','text/html; charset=utf-8');
+    const hooks='<script>window.onerror=(msg,url,line)=>{parent.appError=msg+" at "+line};window.onunhandledrejection=e=>{parent.appError=String(e.reason)};</script>';
+    res.end(readFileSync('index.html','utf8').replace('<head>','<head>'+hooks));
   }else{
     res.end('ok');
     if(req.url==='/test/ok')accept();
