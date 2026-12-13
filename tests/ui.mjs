@@ -1,7 +1,9 @@
 // Offline browser regression. Run with RUN_UI=1 on a machine with Chrome.
 // No browser account, network search, third-party writes, or real API keys.
 import {spawn} from 'node:child_process';
-import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,readFileSync} from 'node:fs';
+import {rm} from 'node:fs/promises';
+import {setTimeout as pause} from 'node:timers/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
@@ -111,5 +113,8 @@ try{
     await once(client,'exit');
   }
   server.close();server.closeAllConnections();
-  rmSync(folder,{force:true,recursive:true,maxRetries:3});
+  // Chrome helper processes can finish writing after the main process exits.
+  // Give them time to close files before retrying the profile removal.
+  await pause(500);
+  await rm(folder,{force:true,recursive:true,maxRetries:10,retryDelay:200});
 }
