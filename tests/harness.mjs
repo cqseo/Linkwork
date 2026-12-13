@@ -1,0 +1,87 @@
+// Runs the actual Worker routes and SQL with local, strictly offline fixtures.
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync, readdirSync } from 'node:fs';
+import { timingSafeEqual, randomUUID } from 'node:crypto';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+
+const read=path=>readFileSync(path,'utf8');
+const html=read('index.html');
+
+// Minimal stand-in for only the markup our fixture pages use.
+class FixtureRewriter {
+  handlers={};
+  on(key,handler){this.handlers[key]=handler;return this}
+  transform(response){
+    return {arrayBuffer:async()=>{
+      const page=await response.text();
+      for(const [selector,pattern] of [
+        ['html',/<html([^>]*)>/gi],['title',/<title([^>]*)>(.*?)<\/title>/gi],
+        ['meta[name=description]',/<meta( name="description"[^>]*)>/gi],
+        ['h1,h2',/<h[12]([^>]*)>(.*?)<\/h[12]>/gi],['form',/<form([^>]*)>/gi],
+        ['a[href]',/<a ([^>]*)>(.*?)<\/a>/gi],
+      ]){
+        const handler=this.handlers[selector];
+        for(const [,attrs,text] of page.matchAll(pattern)){
+          let end;
+          handler?.element?.({
+            getAttribute:k=>attrs.match(new RegExp(k+'="([^"]*)"'))?.[1]||'',
+            onEndTag:f=>{end=f}
+          });
+          if(text)handler?.text?.({text});
+          end?.();
+        }
+      }
+    }};
+  }
+}
+export function page(title,description='',extra=''){
+  return new Response('<html lang="en"><title>'+title+'</title><meta name="description" content="'+description+'"><h1>'+title+'</h1>'+extra+'</html>',{headers:{'Content-Type':'text/html'}});
+}
+export async function fixture(){
+  const db=new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys=ON');
+  db.exec(read('schema.sql'));
+  for(const n of readdirSync('migrations').filter(x=>x.endsWith('.sql')).sort())db.exec(read('migrations/'+n));
+  const requests=[],urls=new Map();
+  const offline=async (input,options={})=>{
+    const u=String(input);
+    requests.push({u,method:options.method||'GET',options});
+    const reply=urls.get(u);
+    if(!reply)throw Error('Unregistered fixture: '+u);
+    return reply(options);
+  };
+  const mod=new vm.SourceTextModule(read('worker.js'),{identifier:'worker.js',
+    context:vm.createContext({Response,Request,URL,AbortSignal,TextEncoder,Blob,console,
+      crypto:{randomUUID,subtle:{timingSafeEqual}},fetch:offline,HTMLRewriter:FixtureRewriter})});
+  const stub=new vm.SyntheticModule(['default'],function(){this.setExport('default',html)},{context:mod.context});
+  await mod.link(async s=>{assert.equal(s,'./index.html');return stub});
+  await mod.evaluate();
+  const DB={
+    prepare(q){
+      const stmt=db.prepare(q);
+      const bind=(...args)=>({bind,first:async()=>stmt.get(...args)??null,
+        all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:stmt.run(...args)})});
+      return bind();
+    },
+    async batch(stmts){
+      db.exec('BEGIN');
+      try{
+        const results=[];
+        for(const s of stmts)results.push(await s.run());
+        db.exec('COMMIT');return results;
+      }catch(e){db.exec('ROLLBACK');throw e}
+    }
+  };
+  const env={DB,ADMIN_TOKEN:'test-only'};
+  const app=mod.namespace.default;
+  async function api(path,body,status=200){
+    const req=new Request('https://linkwork.test/api/'+path,{
+      method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer test-only','Content-Type':'application/json'},
+      body:body===undefined?undefined:JSON.stringify(body)});
+    const response=await app.fetch(req,env),data=await response.json();
+    assert.equal(response.status,status,path+' '+JSON.stringify(data));
+    return data;
+  }
+  return {api,env,app,db,requests,urls};
+}

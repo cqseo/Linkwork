@@ -1,0 +1,67 @@
+[
+  {
+    "name": "Playground Professionals",
+    "url": "https://playgroundprofessionals.com/about",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "面向公园建设方、学校和设计师的游乐设备专业目录，设有室内和户外设施分类。",
+    "notes": "通过邮件申请免费 Spotlight 企业资料页，准备企业介绍、标志和官网。请从媒体指南确认收件地址及要求。",
+    "source_url": "https://playgroundprofessionals.com/sites/playgroundprofessionals.com/files/sales/2026-Playground-Professionals-Media-Guide-Web.pdf#page=6",
+    "checked": "2026-12-13",
+    "tags": [
+      "indoor playground",
+      "outdoor playground",
+      "playground equipment",
+      "playground",
+      "室内乐园",
+      "户外游乐",
+      "游乐设备"
+    ]
+  },
+  {
+    "name": "IATP",
+    "url": "https://indooradventureparks.org/vendors-suppliers/",
+    "category": "association",
+    "region": "global",
+    "lang": "en",
+    "fee": "paid",
+    "attr": "unknown",
+    "reason": "蹦床和室内探险乐园经营者可在协会供应商目录中寻找设备与服务商。",
+    "notes": "供应商会员年费 550 美元起，先核对资格、费用和公开展示范围。",
+    "source_url": "https://indooradventureparks.org/vendors-suppliers/",
+    "checked": "2026-12-13",
+    "tags": [
+      "trampoline park",
+      "indoor adventure park",
+      "adventure park",
+      "蹦床公园",
+      "蹦床乐园"
+    ]
+  },
+  {
+    "name": "blooloop",
+    "url": "https://blooloop.com/about/",
+    "category": "media",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "读者包括景点、主题公园与家庭娱乐中心的从业者，可针对新开业项目或设备创新准备新闻线索。",
+    "notes": "联系编辑前先确认选题和材料使用权，是否报道及保留链接由媒体决定。",
+    "source_url": "https://blooloop.com/about/",
+    "checked": "2026-12-13",
+    "tags": [
+      "indoor playground",
+      "trampoline park",
+      "theme park",
+      "family entertainment center",
+      "water park",
+      "visitor attractions",
+      "主题公园",
+      "水上乐园"
+    ]
+  }
+]

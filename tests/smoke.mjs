@@ -78,3 +78,6 @@ assert.equal(duplicate.state,'duplicate_guard');assert.equal(nhsCalls,0);
 assert.equal((await app.fetch(request('/api/platform/submit',{project_id:1,task_id:1,confirm:false}),nhsEnv)).status,400);
 assert.equal(nhsCalls,0);
 console.log('NHS duplicate and consent guards passed');
+
+await import('./recommendations.mjs');
+if(process.env.GITHUB_ACTIONS==='true'||process.env.RUN_UI==='1')await import('./ui.mjs');

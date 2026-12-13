@@ -8,9 +8,9 @@
     "fee": "free",
     "attr": "unknown",
     "reason": "具有公开 llms.txt、机器可读信息或在线工具的网站，可申请进入面向 AI agent 的搜索索引。",
-    "notes": "官方首页提交网站首页 URL。先检查公开详情页是否存在；无需重复提交。已对 ThreadsSticker 实测 HTTP 201 及公开主页外链；其他站点资格和实际链接属性须独立核验。",
-    "source_url": "https://nothumansearch.ai/",
-    "checked": "2026-12-08",
+    "notes": "仅提交有权管理的网站首页。官方支持通过 API 申请抓取，提交前会先检测已有详情页。",
+    "source_url": "https://nothumansearch.ai/about",
+    "checked": "2026-12-13",
     "tags": [
       "web tool",
       "software",

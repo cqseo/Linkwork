@@ -1,0 +1,59 @@
+// Local UI walkthrough with synthetic sites and a throwaway SQLite DB.
+// Even the browser / search / API bindings are simulated. Never use in production.
+import {createServer} from 'node:http';
+import {fixture,page} from './harness.mjs';
+import {pathToFileURL} from 'node:url';
+export async function preview(withForm=false,testHandler=null){
+const {app,env,urls,api}=await fixture();
+const website='https://app.example.org/';
+const supplier='https://supplier.example.org/';
+const entry='https://directory.example.net/submit';
+const published='https://directory.example.net/apps/1';
+const listing='https://nothumansearch.ai/site/app.example.org';
+const links=()=>'<a href="'+website+'" rel="nofollow">Demo Tool</a>';
+urls.set(supplier,()=>page('Indoor Playground Equipment Manufacturer','Outdoor playground projects and trampoline park design.'));
+urls.set(website,()=>page('Demo Tool · Online calculator','Online tool for converting design units.'));
+urls.set('https://empty.example.org/',()=>page('Sample Horticulture','A botanical collection.'));
+urls.set(listing,()=>new Response('',{status:404}));
+urls.set('https://nothumansearch.ai/api/v1/submit',()=>{
+  urls.set(listing,()=>page('Offline listing','',links()));
+  return new Response('',{status:201});
+});
+urls.set(published,()=>page('Demo Directory','',links()));
+env.BROWSER={quickAction:async()=>new Response('<p id="result">LINKWORK_RENDER_OK</p>'),script:async code=>{
+  let result;
+  if(code.includes('inspectDirectory')){
+    result={forms:[{action:entry,method:'post',fields:[{type:'url',name:'website',required:true}]}]};
+  }else if(code.includes('"submit":false')){
+    result={state:'previewed',values:[{name:'website',value:website}]};
+  }else if(code.includes('FIXTURE_OK'))result={result:'FIXTURE_OK'};
+  else result={state:'pending',url:published,posts:1};
+  return Response.json({success:true,result});
+}};
+if(withForm){
+  const project=await api('projects',{url:website});
+  await api('import',{project_id:project.id,items:[{url:entry,category:'directory',name:'Demo Directory',
+    fee:'free',reason:'Online tool listings · 仅用于本地模拟表单。',notes:'模拟渠道，无外部请求。'}]});
+}
+const server=createServer(async(req,res)=>{
+  try{
+    if(testHandler&&req.url.startsWith('/test/'))return testHandler(req,res);
+    const body=[];for await(const b of req)body.push(b);
+    const headers=new Headers(req.headers);
+    const origin='http://127.0.0.1:'+server.address().port;
+    const request=new Request(origin+req.url,{headers,method:req.method,
+      body:body.length?Buffer.concat(body):undefined});
+    const response=await app.fetch(request,env);
+    res.writeHead(response.status,Object.fromEntries(response.headers));
+    res.end(Buffer.from(await response.arrayBuffer()));
+  }catch(e){res.writeHead(500);res.end(e.message)}
+});
+return server;
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+const server=await preview(process.argv.includes('--form'));
+server.listen(Number(process.env.PORT||8787),'127.0.0.1',()=>{
+  console.log('Offline fixtures at http://127.0.0.1:'+server.address().port+' with access key test-only');
+  console.log('Try supplier.example.org, app.example.org or empty.example.org');
+});
+}

@@ -1,0 +1,98 @@
+// Offline browser regression. Run with RUN_UI=1 on a machine with Chrome.
+// No browser account, network search, third-party writes, or real API keys.
+import {spawn} from 'node:child_process';
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {once} from 'node:events';
+import {preview} from './preview.mjs';
+
+async function walkthrough(){
+  const frame=document.querySelector('iframe');
+  const ui=id=>frame.contentDocument.getElementById(id);
+  const all=selector=>Array.from(frame.contentDocument.querySelectorAll(selector));
+  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  const expect=(ok,name)=>{if(!ok)throw Error(name)};
+  async function until(condition,name){
+    for(let i=0;i<150;i++){if(condition())return;await delay(30)}
+    throw Error(name+' '+(ui('notice')?.textContent||'')+' '+(ui('reviewStatus')?.textContent||''));
+  }
+  async function search(domain){
+    ui('website').value=domain;
+    ui('addProject').click();
+    await until(()=>!ui('addProject').disabled&&ui('recTarget').textContent.includes(domain),'search '+domain);
+  }
+  await until(()=>ui('token'),'open');
+  ui('token').value='test-only';ui('login').click();
+  await until(()=>!ui('app').hidden&&!ui('login').disabled,'login');
+  await search('supplier.example.org');
+  expect(all('.recEntry').length===3,'manufacturer results');
+  for(const width of [1440,390,320]){
+    frame.width=String(width);await delay(120);
+    const root=frame.contentDocument.documentElement;
+    expect(root.scrollWidth<=root.clientWidth,'overflow at '+width+'px, found '+root.scrollWidth);
+  }
+  await search('empty.example.org');
+  expect(ui('recItems').textContent.includes('暂未命中'),'no relevant catalog entries');
+  ui('recTags').value='flexible packaging';ui('refine').click();
+  await until(()=>!ui('refine').disabled&&all('.recEntry').length===3,'manual refinement');
+  await search('app.example.org');
+  expect(all('.recChoose input').length===2,'available routes');
+  all('.recActions button.primary')[0].click();
+  await until(()=>ui('publishReview').open,'open review');
+  ui('dismissReview').click();await delay(50);
+  for(const box of all('.recChoose input'))box.click();
+  ui('reviewSelection').click();
+  await until(()=>ui('publishReview').open,'batch review');
+  ui('reviewNext').click();
+  await until(()=>!ui('reviewNext').disabled&&ui('reviewNext').textContent.includes('确认并提交 2'),'field preview');
+  expect(ui('reviewList').textContent.includes('website'),'visible payload');
+  ui('reviewNext').click();
+  await until(()=>!ui('reviewNext').disabled&&ui('reviewNext').textContent==='完成','batch submit');
+  ui('reviewNext').click();
+  expect(ui('recFilters').textContent.includes('已有外链 2'),'verified assets');
+  frame.width='1440';
+  ui('projects').value='2';ui('projects').dispatchEvent(new Event('change'));
+  await until(()=>ui('recTarget').textContent.includes('supplier.example.org'),'change project');
+  await delay(60);
+  ui('projects').value='1';ui('projects').dispatchEvent(new Event('change'));
+  await until(()=>ui('recFilters').textContent.includes('已有外链 2'),'saved results');
+  expect(!all('.recChoose').length,'no resubmission');
+}
+
+const folder=mkdtempSync(join(tmpdir(),'linkwork-ui-'));
+let accept,fail;
+const done=new Promise((resolve,reject)=>{accept=resolve;fail=reject});
+const server=await preview(true,(req,res)=>{
+  if(req.url==='/test/run'){
+    res.setHeader('Content-Type','text/html; charset=utf-8');
+    res.end('<!doctype html><iframe width="1440" height="980"></iframe><script>'+
+      'document.querySelector("iframe").srcdoc='+JSON.stringify(readFileSync('index.html','utf8')).replaceAll('<','\\u003c')+';'+
+      '('+walkthrough.toString()+')().then(()=>fetch("/test/ok"),e=>fetch("/test/error?"+encodeURIComponent(e.message)));</script>');
+  }else{
+    res.end('ok');
+    if(req.url==='/test/ok')accept();
+    else fail(Error(decodeURIComponent(req.url.slice('/test/error?'.length))));
+  }
+});
+server.listen(0,'127.0.0.1');
+await once(server,'listening');
+const client=spawn(process.env.CHROME_PATH||'google-chrome',[
+  '--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking',
+  '--no-first-run','--user-data-dir='+folder,'http://127.0.0.1:'+server.address().port+'/test/run'
+],{stdio:'ignore'});
+client.on('error',fail);
+client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
+const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
+try{
+  await done;
+  console.log('Chrome UI passed: 1440/390/320px, manual refinement, batch preview, both routes, results after project switch');
+}finally{
+  clearTimeout(timer);
+  if(client.pid&&client.exitCode===null){
+    client.kill();
+    await once(client,'exit');
+  }
+  server.close();server.closeAllConnections();
+  rmSync(folder,{force:true,recursive:true,maxRetries:3});
+}
