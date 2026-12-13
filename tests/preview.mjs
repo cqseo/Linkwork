@@ -9,14 +9,19 @@ const website='https://app.example.org/';
 const supplier='https://supplier.example.org/';
 const entry='https://directory.example.net/submit';
 const published='https://directory.example.net/apps/1';
-const listing='https://nothumansearch.ai/site/app.example.org';
+const listing=target=>'https://nothumansearch.ai/site/'+new URL(target).hostname;
+const structured='https://store.example.org/';
 const links=()=>'<a href="'+website+'" rel="nofollow">Demo Tool</a>';
 urls.set(supplier,()=>page('Indoor Playground Equipment Manufacturer','Outdoor playground projects and trampoline park design.'));
 urls.set(website,()=>page('Demo Tool · Online calculator','Online tool for converting design units.'));
 urls.set('https://empty.example.org/',()=>page('Sample Horticulture','A botanical collection.'));
-urls.set(listing,()=>new Response('',{status:404}));
-urls.set('https://nothumansearch.ai/api/v1/submit',()=>{
-  urls.set(listing,()=>page('Offline listing','',links()));
+urls.set(structured,()=>page('Sample business','A public homepage',
+  '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization"}</script>'));
+for(const target of [website,structured])urls.set(listing(target),()=>new Response('',{status:404}));
+urls.set('https://nothumansearch.ai/api/v1/submit',options=>{
+  const target=JSON.parse(options.body).url;
+  if(![website,structured].includes(target))throw Error('Unknown fixture');
+  urls.set(listing(target),()=>page('Offline listing','','<a href="'+target+'">Local example</a>'));
   return new Response('',{status:201});
 });
 urls.set(published,()=>page('Demo Directory','',links()));

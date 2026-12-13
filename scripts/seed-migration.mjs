@@ -12,6 +12,10 @@ const values = rows.map(row => {
 });
 const sql = [
   '-- Generated with node scripts/seed-migration.mjs. Existing catalog edits and tags win.',
+  'CREATE TABLE IF NOT EXISTS project_signals (',
+  '  project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,',
+  '  has_schema INTEGER NOT NULL DEFAULT 0',
+  ');',
   'CREATE TABLE IF NOT EXISTS recommendation_reports (',
   '  project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,',
   '  report_json TEXT NOT NULL, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP',

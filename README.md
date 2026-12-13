@@ -1,14 +1,64 @@
-# Linkwork v0.9 — 自用外链工作台
+# Linkwork v0.10 · 自用外链工作台
 
-Cloudflare Workers + D1 + Workers AI + Browser Run. URL-first projects, categorized opportunities, shared topic-indexed catalog, explicit approvals, execution records, link verification and opt-in monitoring. Single owner only.
+输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
 
-## Deployment
-Upload worker.js as the main module and index.html as a text module. Bind DB, AI and BROWSER. Set ADMIN_TOKEN securely in Cloudflare; never commit credentials. Optional search configuration is explicit opt-in (may cost money). Apply schema.sql and numbered migrations in order to a new database; production migrations must be verified before use. The public shell contains no private records and is noindex. GitHub Actions runs mocked API checks; production deployment is via Cloudflare API.
+## 试用
 
-## Tested platform
-Not Human Search: official homepage form, URL only. Check existing listing first; preview, explicit consent, domain-level durable attempt lock, one submit, then independently verify the direct homepage link. Pending or uncertain results must not be resubmitted. Public listing existence is not evidence of Google indexing or ranking. First pilot independently verified in Cloudflare Browser Run; platform adapter integration is separately tested.
+本机使用 Node.js 22.13 或更新版本，无需安装 npm 依赖。
 
-Generic directory execution only supports explicitly permitted, confirmed free HTTPS forms and bounded fields; no CAPTCHA bypass, automatic signup, payment or spam. Never store credentials in shared catalog. Do not copy proprietary databases.
+```sh
+node --experimental-vm-modules tests/preview.mjs --form
+```
 
-## Limitations
-Live end-to-end testing is incomplete. D1 daily quota is shared across the Cloudflare account. Optional evidence/usage tables may be missing until migration 0006 succeeds. Before public commercialization add tenant isolation, network egress controls, request limits, secret management, security review and billing.
+打开 [本地预览](http://127.0.0.1:8787/)，用 `test-only` 进入。此命令只提供模拟数据，所有提交均在内存中处理，停止进程后清空。正式服务请使用单独生成的管理员密钥。
+
+| 输入 | 可以验证的操作 |
+| --- | --- |
+| `supplier.example.org` | 识别游乐设备，显示专业目录、行业协会和媒体三种渠道 |
+| `app.example.org` | 同时选择 Not Human Search 和 Demo Directory，预览、确认、查看两条模拟链接 |
+| `empty.example.org` | 体验无匹配结果，补充行业词 `flexible packaging` 后重新匹配 |
+
+## 使用正式工作台
+
+1. 在「工作台」输入有权管理的网站。默认只读取该页面和自有资源库，推荐阶段不提交资料。可在「调整行业与市场」补充关键词或限定市场。
+2. 可选「AI 分析」和「联网扩展与同行分析」。前者调用 Workers AI，后者向已配置的搜索服务发送业务关键词和相似网站域名，可能产生费用。最多执行 4 次搜索，选取 2 个相似网站候选并读取最多 4 个潜在引用页面。只有在公开 HTML 读到指向相似域名的链接才记录证据。同行关系仍需确认。
+3. 打开「为何推荐」核对匹配词、评分明细和来源。历史项目中已存在的资源会保留原备注和任务。重新匹配更新本次推荐列表。之前的资源仍可在「外链机会」查看。
+4. 选择一个渠道或勾选最多 3 个渠道。每个渠道独立记录执行情况。只有实际公开页面中的目标链接通过核验后，才会进入已上线统计。审核中、未确认和重复记录均可回访，不自动重发。
+
+### 评分依据
+
+匹配分上限 100。业务主题占 40，渠道和受众占 20，市场占 10，语言占 10，目录出处占 10，同行引用实证占 5，历史监测存活占 5。缺失证据的维度不加分。仅有结构化标记的匹配权重低于直接业务词。费用和自动提交能力独立展示。未接入流量、Google 收录或排名数据。
+
+### 发布方式
+
+- **官方 API**　[Not Human Search](https://nothumansearch.ai/about) 只提交网站首页。检查公开详情页后按域名加锁，写入前再次检查。结果不明确时请在任务中回访。原有的浏览器适配仍兼容，但不会在 API 失败时自动切换并重发。
+- **表单待预览**　限资源已标记免费、允许自动化的同源 HTTPS 目录表单。先确认授权，自动识别字段、填入已保存资料或生成简介，核对实际字段后再确认发送。预览有效期 30 分钟，资料变更、重新预览或已尝试的任务不能复用旧确认。登录、验证码、付款、上传及不确定字段交给人工处理。
+- **人工办理**　编辑联系、需要会员或本人认证、费用未知等渠道只准备资料。可创建任务并在取得公开网址后核验链接。新搜索候选的费用与自动化权限默认未知。
+
+公开 HTML 核验区分来源域名、目标主机、路径和查询参数。仅靠 JavaScript 渲染的链接可能需要人工复核。健康监测默认关闭，须在 Cloudflare 配置定时触发器并在「已发布外链」中开启。每次最多检查 5 条已记录链接。
+
+## 部署与升级
+
+| 配置 | 用途 |
+| --- | --- |
+| `worker.js` + `index.html` | 入口 ES 模块和同名文本模块，需一起发布 |
+| `DB` | 必需的 Cloudflare D1 绑定 |
+| `ADMIN_TOKEN` | 必需的 Cloudflare Secret，禁止写入仓库 |
+| `AI` | 可选，启用业务分析、文案生成或可用的联网搜索服务 |
+| `BRAVE_SEARCH_API_KEY` | 可选搜索服务密钥，有此配置时优先使用 |
+| `BROWSER` | 可选，目录表单使用 Browser Run 脚本能力，官方 API 无此依赖 |
+
+新数据库依次执行 `schema.sql` 和 `migrations/` 下的编号 SQL。已有环境先核对已执行的迁移，备份当前数据库，在测试环境验证缺少的迁移后再应用。
+
+从 v0.9 升级时，确认 0002–0007 已完成，再执行 [0008_recommendations.sql](migrations/0008_recommendations.sql)。此迁移创建推荐记录和页面信号表，补入 26 个初始渠道，不覆盖已有目录记录及其标签。迁移后同步上传两个应用模块。重新打开项目并点击「生成推荐」，或重新输入网址以提取新信号。需要回退时可恢复旧模块并保留新增表。
+
+## 验证和维护
+
+```sh
+node --experimental-vm-modules tests/smoke.mjs
+node scripts/seed-migration.mjs --check
+```
+
+测试使用 SQLite、模拟搜索结果、模拟 AI 和隔离的第三方响应。GitHub Actions 还在 Chrome 中检查 1440、390、320 像素布局与双渠道提交。安装了 Chrome 的本地环境可设置 `RUN_UI=1`，以及可选的 `CHROME_PATH`。真实平台页面和 Cloudflare 绑定仍需在对应环境验证。GitHub Actions 不会部署生产服务。
+
+归档采集见 [collector/README.md](collector/README.md)。原始域名和历史页面单独处理，经过复核的渠道再进入目录。现有版本以单人使用为前提，共享 D1 配额。商业化前需另行完成用户隔离、用量管理及上线评审。

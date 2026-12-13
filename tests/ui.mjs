@@ -63,6 +63,15 @@ async function walkthrough(){
   ui('projects').value='1';ui('projects').dispatchEvent(new Event('change'));
   await until(()=>ui('recFilters').textContent.includes('已有外链 2'),'saved results');
   expect(!all('.recChoose').length,'no resubmission');
+  await search('store.example.org');
+  expect(all('.recActions button.primary').length===1,'structured homepage');
+  all('.recActions button.primary')[0].click();
+  await until(()=>ui('publishReview').open,'API consent');
+  expect(ui('reviewNext').textContent.includes('授权'),'direct API review');
+  ui('reviewNext').click();
+  await until(()=>!ui('reviewNext').disabled&&ui('reviewNext').textContent==='完成','API submit');
+  ui('reviewNext').click();
+  expect(ui('recFilters').textContent.includes('已有外链 1'),'verified direct API asset');
 }
 
 const folder=mkdtempSync(join(tmpdir(),'linkwork-ui-'));

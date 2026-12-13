@@ -1,4 +1,8 @@
 -- Generated with node scripts/seed-migration.mjs. Existing catalog edits and tags win.
+CREATE TABLE IF NOT EXISTS project_signals (
+  project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+  has_schema INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS recommendation_reports (
   project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
   report_json TEXT NOT NULL, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -26,7 +30,7 @@ INSERT OR IGNORE INTO catalog(url,name,category,region,lang,fee,attr,reason,note
 ('https://tuki.fonecta.com/yritystietojen-paivitys-finderiin','Finder / Fonecta','directory','fi','fi','unknown','unknown','芬兰真实注册企业的资料维护。','需要满足芬兰企业注册条件；通过官方服务维护资料，不适用于任意线上网站。','https://tuki.fonecta.com/yritystietojen-paivitys-finderiin','2026-12-08'),
 ('https://owner.ekiten.jp/free-basic01/','エキテン byGMO','directory','jp','ja','free','unknown','日本真实店铺的免费商家资料。','日本本地营业地点及店主身份核实；需自行注册。','https://owner.ekiten.jp/free-basic01/','2026-12-08'),
 ('https://www.mytownpage.jp/service-for-free-membership/itownpage-publish-free.html','iタウンページ','directory','jp','ja','free','unknown','日本企业和门店信息，官方说明可补充网站 URL。','需要免费会员注册及真实公司信息，由本人认证。','https://www.mytownpage.jp/service-for-free-membership/itownpage-publish-free.html','2026-12-08'),
-('https://nothumansearch.ai/','Not Human Search','directory','global','en','free','unknown','具有公开 llms.txt、机器可读信息或在线工具的网站，可申请进入面向 AI agent 的搜索索引。','仅提交有权管理的网站首页。官方支持通过 API 申请抓取，提交前会先检测已有详情页。','https://nothumansearch.ai/about','2026-12-13'),
+('https://nothumansearch.ai/','Not Human Search','directory','global','en','free','unknown','适合公开了 Schema.org、llms.txt、API 或在线服务的网站，供 AI 工具和开发者发现。','仅提交有权管理的网站首页。官方支持通过 API 申请抓取，提交前会先检测已有详情页。','https://nothumansearch.ai/about','2026-12-13'),
 ('https://playgroundprofessionals.com/about','Playground Professionals','directory','global','en','free','unknown','面向公园建设方、学校和设计师的游乐设备专业目录，设有室内和户外设施分类。','通过邮件申请免费 Spotlight 企业资料页，准备企业介绍、标志和官网。请从媒体指南确认收件地址及要求。','https://playgroundprofessionals.com/sites/playgroundprofessionals.com/files/sales/2026-Playground-Professionals-Media-Guide-Web.pdf#page=6','2026-12-13'),
 ('https://indooradventureparks.org/vendors-suppliers/','IATP','association','global','en','paid','unknown','蹦床和室内探险乐园经营者可在协会供应商目录中寻找设备与服务商。','供应商会员年费 550 美元起，先核对资格、费用和公开展示范围。','https://indooradventureparks.org/vendors-suppliers/','2026-12-13'),
 ('https://blooloop.com/about/','blooloop','media','global','en','unknown','unknown','读者包括景点、主题公园与家庭娱乐中心的从业者，可针对新开业项目或设备创新准备新闻线索。','联系编辑前先确认选题和材料使用权，是否报道及保留链接由媒体决定。','https://blooloop.com/about/','2026-12-13');
@@ -52,7 +56,7 @@ INSERT OR IGNORE INTO catalog_tags(tag,url) SELECT value,'https://help.europages
 INSERT OR IGNORE INTO catalog_tags(tag,url) SELECT value,'https://tuki.fonecta.com/yritystietojen-paivitys-finderiin' FROM json_each('["local business","manufacturing","restaurant","salon","yritys","yrityshakemisto","ravintola","本地商家"]') WHERE NOT EXISTS (SELECT 1 FROM catalog_tags WHERE url='https://tuki.fonecta.com/yritystietojen-paivitys-finderiin');
 INSERT OR IGNORE INTO catalog_tags(tag,url) SELECT value,'https://owner.ekiten.jp/free-basic01/' FROM json_each('["local business","restaurant","salon","spa","massage","店舗","美容室","整体","飲食店","本地商家"]') WHERE NOT EXISTS (SELECT 1 FROM catalog_tags WHERE url='https://owner.ekiten.jp/free-basic01/');
 INSERT OR IGNORE INTO catalog_tags(tag,url) SELECT value,'https://www.mytownpage.jp/service-for-free-membership/itownpage-publish-free.html' FROM json_each('["local business","manufacturing","restaurant","salon","店舗","企業","飲食店","美容室","本地商家"]') WHERE NOT EXISTS (SELECT 1 FROM catalog_tags WHERE url='https://www.mytownpage.jp/service-for-free-membership/itownpage-publish-free.html');
-INSERT OR IGNORE INTO catalog_tags(tag,url) SELECT value,'https://nothumansearch.ai/' FROM json_each('["web tool","software","saas","在线工具","软件","llms.txt","ai tools"]') WHERE NOT EXISTS (SELECT 1 FROM catalog_tags WHERE url='https://nothumansearch.ai/');
+INSERT OR IGNORE INTO catalog_tags(tag,url) SELECT value,'https://nothumansearch.ai/' FROM json_each('["web tool","software","saas","在线工具","软件","llms.txt","ai tools","schema.org"]') WHERE NOT EXISTS (SELECT 1 FROM catalog_tags WHERE url='https://nothumansearch.ai/');
 INSERT OR IGNORE INTO catalog_tags(tag,url) SELECT value,'https://playgroundprofessionals.com/about' FROM json_each('["indoor playground","outdoor playground","playground equipment","playground","室内乐园","户外游乐","游乐设备"]') WHERE NOT EXISTS (SELECT 1 FROM catalog_tags WHERE url='https://playgroundprofessionals.com/about');
 INSERT OR IGNORE INTO catalog_tags(tag,url) SELECT value,'https://indooradventureparks.org/vendors-suppliers/' FROM json_each('["trampoline park","indoor adventure park","adventure park","蹦床公园","蹦床乐园"]') WHERE NOT EXISTS (SELECT 1 FROM catalog_tags WHERE url='https://indooradventureparks.org/vendors-suppliers/');
 INSERT OR IGNORE INTO catalog_tags(tag,url) SELECT value,'https://blooloop.com/about/' FROM json_each('["indoor playground","trampoline park","theme park","family entertainment center","water park","visitor attractions","主题公园","水上乐园"]') WHERE NOT EXISTS (SELECT 1 FROM catalog_tags WHERE url='https://blooloop.com/about/');

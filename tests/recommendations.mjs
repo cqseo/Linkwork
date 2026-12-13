@@ -142,3 +142,51 @@ assert.equal((await api('verify',{...job,live_url:formEntry})).links.length,1);
 assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
 assert.equal(count('assets'),2);
 console.log('Directory autofill, one-shot submission, precise URL verification and foreign keys passed');
+
+// A structured business homepage can have an official API option too.
+// Check existing, changed and uncertain platform states without real requests.
+async function structuredProject(host){
+  const site='https://'+host+'/';
+  urls.set(site,()=>page('Ceramic supplier','',
+    '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization"}</script>'));
+  const project=await api('projects',{url:site});
+  const project_id=project.id;
+  await api('recommendations',{project_id});
+  const loaded=await api('projects/'+project.id);
+  assert.equal(loaded.report.profile.has_schema,true);
+  const r=loaded.resources.find(x=>x.name==='Not Human Search');
+  const task=await api('recommendations/task',{project_id,id:r.id,entry:r.url,target:site,confirm:true,permission:true});
+  return {site,params:{project_id,task_id:task.task_id,transport:'api',confirm:true},
+    listing:'https://nothumansearch.ai/site/'+host};
+}
+const existing=await structuredProject('brand.example.org');
+urls.set(existing.listing,()=>page('Existing','','<a href="'+existing.site+'">Already listed</a>'));
+assert.equal((await api('platform/preview',existing.params)).state,'verified');
+assert.equal(posts,1);
+const changed=await structuredProject('changed.example.org');
+urls.set(changed.listing,()=>new Response('',{status:404}));
+const oldPlan=await api('platform/preview',changed.params);
+urls.set(changed.listing,()=>page('Now listed','','<a href="'+changed.site+'">New listing</a>'));
+assert.equal((await api('platform/submit',{...changed.params,preview_id:oldPlan.preview_id})).state,'verified');
+assert.equal(posts,1);
+const timeout=await structuredProject('timeout.example.org');
+urls.set(timeout.listing,()=>new Response('',{status:503}));
+assert.equal((await api('platform/preview',timeout.params)).state,'needs_human');
+urls.set(timeout.listing,()=>new Response('',{status:404}));
+urls.set('https://nothumansearch.ai/api/v1/submit',()=>{posts++;throw Error('fixture timeout')});
+const beforeTimeout=await api('platform/preview',timeout.params);
+const once={...timeout.params,preview_id:beforeTimeout.preview_id};
+assert.equal((await api('platform/submit',once)).state,'needs_human');
+assert.equal((await api('platform/submit',once)).state,'duplicate_guard');
+assert.equal(posts,2);
+const aiHost='https://learning.example.org/';
+urls.set(aiHost,()=>page('培训与教学','课程','<script type="application/ld+json">invalid</script>'));
+const education=await api('projects',{url:aiHost});
+env.AI.run=async()=>({response:{topics:['teaching'],industry:'教育',market:'英语地区',audience:'师生',recommended_categories:['listicle','directory']}});
+await api('recommendations',{project_id:education.id,use_ai:true,cost_confirm:true});
+const lesson=await api('projects/'+education.id);
+assert.ok(lesson.report.ai);
+assert.ok(!lesson.report.profile.has_schema);
+assert.equal(lesson.report.items.length,2);
+assert.ok(lesson.report.items.every(x=>x.route==='manual'));
+console.log('Schema detection, stale listings, 503, ambiguous POST, Chinese tags and AI classification passed');

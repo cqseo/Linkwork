@@ -16,6 +16,7 @@ class FixtureRewriter {
     return {arrayBuffer:async()=>{
       const page=await response.text();
       for(const [selector,pattern] of [
+        ['script[type="application/ld+json"]',/<script( type="application\/ld\+json")>(.*?)<\/script>/gi],
         ['html',/<html([^>]*)>/gi],['title',/<title([^>]*)>(.*?)<\/title>/gi],
         ['meta[name=description]',/<meta( name="description"[^>]*)>/gi],
         ['h1,h2',/<h[12]([^>]*)>(.*?)<\/h[12]>/gi],['form',/<form([^>]*)>/gi],
