@@ -629,7 +629,7 @@ async function exchangeInfo(db,pr,report){
       if(hits.length)matches.push({...s,hits,sameLanguage:s.lang===profile.language});
     }
     matches.sort((a,b)=>Number(b.sameLanguage)-Number(a.sameLanguage)||b.hits.length-a.hits.length);
-    return {records,matches,language:profile.language==='zh'?'zh':'en',topic:profile.query};
+    return {records,matches,wordpress:await wordpressInfo(db,pr.id),language:profile.language==='zh'?'zh':'en',topic:profile.query};
   }catch(e){
     if(/no such table/i.test(String(e)))return null;
     throw e;
@@ -763,9 +763,62 @@ async function monitorExchanges(db){
     catch(e){console.error('Linkwork exchange',r.id,String(e).slice(0,180))}
   }
 }
+async function wordpressInfo(db,projectId){
+  try{
+    const feed=await db.prepare('SELECT token FROM exchange_feeds WHERE project_id=?').bind(projectId).first();
+    if(!feed)return {connected:false};
+    const ids=await db.prepare('SELECT exchange_id FROM exchange_publications WHERE project_id=?').bind(projectId).all();
+    return {connected:true,token:feed.token,selected:ids.results.map(r=>r.exchange_id)};
+  }catch(e){if(/no such table/i.test(String(e)))return null;throw e}
+}
+async function changeWordpress(db,pr,p){
+  if(p.confirm!==true)throw Error('请先确认本次 WordPress 同步操作');
+  if(p.op==='connect'){
+    await db.prepare('INSERT OR IGNORE INTO exchange_feeds(project_id,token) VALUES(?,?)').bind(pr.id,crypto.randomUUID()).run();
+    return {ok:true};
+  }
+  const token=clip(p.token,50);
+  if(p.op==='disconnect'){
+    const removed=await db.prepare('DELETE FROM exchange_feeds WHERE project_id=? AND token=?').bind(pr.id,token).run();
+    if(!removed.meta.changes)throw Error('连接已变更，请刷新');
+    return {ok:true};
+  }
+  if(p.op==='remove'){
+    const removed=await db.prepare(
+      'DELETE FROM exchange_publications WHERE project_id=? AND exchange_id=? AND EXISTS (SELECT 1 FROM exchange_feeds WHERE project_id=? AND token=?)'
+    ).bind(pr.id,id(p.id),pr.id,token).run();
+    if(!removed.meta.changes)throw Error('同步记录已变更，请刷新');
+    return {ok:true};
+  }
+  if(p.op!=='publish')throw Error('未知同步操作');
+  // Bind the exact record version, the project and its current key to the consent.
+  const added=await db.prepare(
+    'INSERT OR IGNORE INTO exchange_publications(exchange_id,project_id) '+
+    'SELECT e.id,e.project_id FROM exchanges e JOIN exchange_feeds f ON f.project_id=e.project_id '+
+    "WHERE e.project_id=? AND f.token=? AND e.id=? AND e.revision=? AND e.own_page<>'' AND e.phase NOT IN ('paused','declined') "+
+    'AND (SELECT COUNT(*) FROM exchange_publications WHERE project_id=?)<50'
+  ).bind(pr.id,token,id(p.id),id(p.revision),pr.id).run();
+  if(!added.meta.changes)throw Error('请核实记录版本、我方展示页和同步状态。每个项目最多同步 50 条。');
+  return {ok:true};
+}
+async function wordpressFeed(req,db){
+  const key=req.headers.get('X-Linkwork-Feed')||'';
+  if(!/^[a-f0-9-]{36}$/.test(key))return json({error:'无效连接'},401);
+  // A LEFT JOIN distinguishes an active, empty feed from a revoked token in one snapshot.
+  const rows=await db.prepare(
+    'SELECT e.name,e.partner_target AS url,e.own_page AS page FROM exchange_feeds f '+
+    'LEFT JOIN exchange_publications x ON x.project_id=f.project_id '+
+    "LEFT JOIN exchanges e ON e.project_id=f.project_id AND e.id=x.exchange_id AND e.phase NOT IN ('paused','declined') "+
+    'WHERE f.token=? ORDER BY e.id LIMIT 50'
+  ).bind(key).all();
+  if(!rows.results.length)return json({error:'无效连接'},401);
+  return json({links:rows.results.filter(x=>x.url&&x.page)});
+}
+
 async function exchangeAction(env,path,p){
   const db=env.DB,pr=await db.prepare('SELECT * FROM projects WHERE id=?').bind(id(p.project_id)).first();
   if(!pr)throw Error('项目不存在');
+  if(path==='/api/exchanges/wordpress')return changeWordpress(db,pr,p);
   if(path==='/api/exchanges/save')return saveExchange(db,pr,p);
   if(path==='/api/exchanges/discover')return discoverExchanges(env,pr,p);
   if(path==='/api/exchanges/check'){
@@ -784,6 +837,7 @@ if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
 if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.11',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
+if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
 const db=env.DB;const all=async(q,...v)=>(await db.prepare(q).bind(...v).all()).results;const one=(q,...v)=>db.prepare(q).bind(...v).first();const run=(q,...v)=>db.prepare(q).bind(...v).run();
 if(req.method==='GET'){

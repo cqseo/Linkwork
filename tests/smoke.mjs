@@ -81,4 +81,5 @@ console.log('NHS duplicate and consent guards passed');
 
 await import('./recommendations.mjs');
 await import('./exchanges.mjs');
+await import('./wordpress.mjs');
 if(process.env.GITHUB_ACTIONS==='true'||process.env.RUN_UI==='1')await import('./ui.mjs');

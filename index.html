@@ -118,6 +118,13 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
  #exQuick{order:3}
 }
 
+#exWp li{margin-bottom:8px}
+#exWp ol{padding-left:22px}
+#exWp h3,#exWp p{margin-top:12px}
+#exWp code{background:var(--bg);padding:3px;font-size:13px}
+#exWpCode{min-width:75px}
+#exWpResult{font-size:13px}
+#exWpPreview{overflow-wrap:anywhere}
 </style></head><body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1>进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
@@ -173,7 +180,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 <div id="view-exchanges" hidden>
   <div class="page-intro">
     <div><div class="eyebrow">Link exchange</div><h1>友链交换</h1><p id="exIntro"></p></div>
-    <button id="exNew" class="primary"><svg><use href="#i-plus"/></svg>添加合作网站</button>
+    <div class="row"><button id="exWpOpen">接入 WordPress</button><button id="exNew" class="primary"><svg><use href="#i-plus"/></svg>添加合作网站</button></div>
   </div>
   <div id="exUnavailable" class="panel" hidden><p id="exHelp"></p><button data-go="overview">返回工作台</button></div>
   <div id="exWorkspace" hidden>
@@ -201,6 +208,26 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
       <div id="exCandidates"></div>
     </section>
   </div>
+  <dialog id="exWp" aria-labelledby="exWpTitle">
+    <div class="row"><h2 id="exWpTitle" class="wide">WordPress 友链同步</h2><button id="exWpClose" class="ghost">关闭</button></div>
+    <div id="exWpSetup">
+      <p>插件会定期读取已授权的链接，在指定页面生成 HTML。它不需要 WordPress 后台账户或 Linkwork 管理密钥。</p>
+      <ol>
+        <li>在自己的 WordPress 站点上传并启用 <a href="https://github.com/cqseo/Linkwork/raw/refs/heads/feature/url-to-opportunities/wordpress/linkwork-friends.zip" target="_blank" rel="noopener noreferrer">Linkwork 友链插件 ↗</a>。</li>
+        <li>将下方连接码填入「设置 → 阅读 → Linkwork 友链」，保存设置。</li>
+        <li>在我方展示页插入短代码 <code>[linkwork_friends]</code>，发布该页。</li>
+        <li>在合作记录中点「挂到我方」，核对链接后逐条授权。稍后点「核验」查看实况。</li>
+      </ol>
+      <p id="exWpDemo" class="hint">当前为 HTTP 预览环境，只能模拟操作。正式接入需使用 HTTPS 域名。</p>
+      <div id="exWpSecret">
+        <label for="exWpCode" class="field-label">本项目只读连接码，请勿公开</label>
+        <div class="row"><input class="wide" id="exWpCode" type="password" autocomplete="off" readonly><button id="exWpCopy">复制连接码</button></div>
+      </div>
+      <p class="hint">插件缓存 5 分钟。使用整页缓存的站点可能需要手动清理。断开连接会撤销本项目全部挂链授权。</p>
+    </div>
+    <div id="exWpPreview"></div>
+    <div class="row exFooter"><span id="exWpResult" class="wide" role="status"></span><button id="exWpAction" class="primary"></button></div>
+  </dialog>
   <dialog id="exEditor" aria-labelledby="exEditorTitle">
     <div class="row"><h2 id="exEditorTitle" class="wide">添加合作网站</h2><button id="exCancel" class="ghost">关闭</button></div>
     <p class="hint" id="exRules"></p>
@@ -639,6 +666,13 @@ function exRecord(r){
     });
     check.className='exCheck primary';tools.append(check);
   }
+  const wp=state.exchanges.wordpress;
+  if(wp?.connected&&r.own_page&&status!=='inactive'){
+    const allowed=wp.selected.includes(r.id);
+    if(allowed)body.append(el('small','WordPress 已获授权，显示情况以核验为准'));
+    const sync=btn(allowed?'撤下挂链':'挂到我方',()=>wordpressDialog(allowed?'remove':'publish',r));
+    sync.className='exWpRow';tools.append(sync);
+  }
   item.append(site,body,tools);return item;
 }
 function exCandidate(source){
@@ -660,6 +694,8 @@ function drawExchanges(){
   $('exIntro').textContent=state?exHost(state.project.url)+' · 筛选合作方，分别核验双方展示页上的链接。':'';
   $('navExchanges').textContent=records.length||'';
   $('exQuick').hidden=!data;
+  $('exWpOpen').hidden=!data?.wordpress;
+  $('exWpOpen').textContent=data?.wordpress?.connected?'WordPress 设置':'接入 WordPress';
   const context=JSON.stringify([state?.project?.id,data?.topic,state?.report?.extra]);
   if(context!==exContext){
     exContext=context;exOnlineMatches=[];
@@ -771,6 +807,60 @@ $('exCloseDraft').onclick=()=>$('exDraft').close();
 $('exCopy').onclick=()=>copyExchange('exInvite');
 $('exCopyMarkup').onclick=()=>copyExchange('exMarkup');
 
+
+// Connecting a project creates a read-only credential. Each published entry needs its own approval.
+let wpRequest=null;
+function wordpressDialog(op,r){
+  const wp=state.exchanges.wordpress;
+  const preview=$('exWpPreview');preview.replaceChildren();
+  $('exWpSetup').hidden=op!=='setup';
+  $('exWpResult').textContent='';
+  $('exWpSecret').hidden=!wp.connected;
+  $('exWpDemo').hidden=location.protocol==='https:';
+  $('exWpCode').value='';
+  if(op==='setup'){
+    $('exWpTitle').textContent='WordPress 友链同步';
+    if(wp.connected)$('exWpCode').value=location.origin+'#'+wp.token;
+    op=wp.connected?'disconnect':'connect';
+  }else if(op==='disconnect'){
+    $('exWpTitle').textContent='断开 WordPress 连接';
+    preview.append(el('p','旧连接码将失效，已授权的 '+wp.selected.length+' 条链接将在缓存刷新后从插件中移除。合作记录保留。'));
+  }else{
+    const remove=op==='remove';
+    $('exWpTitle').textContent=remove?'从我方页面撤下链接':'在我方页面发布友链';
+    preview.append(el('p',remove?'下次同步后，此链接会从指定页面移除。':'仅在有权管理的页面授权显示。插件会在缓存刷新后展示此链接，使用 nofollow。'),
+      el('h3','我方展示页'),link(r.own_page),el('h3',r.name),link(r.partner_target));
+  }
+  const confirmDisconnect=op==='disconnect'&&$('exWpSetup').hidden;
+  $('exWpAction').textContent=({connect:'生成只读连接码',disconnect:confirmDisconnect?'确认断开':'断开连接…',publish:'确认授权挂链',remove:'确认撤下'})[op];
+  $('exWpAction').className=['remove','disconnect'].includes(op)?'':'primary';
+  wpRequest={project_id:pid,token:wp.token,op,id:r?.id,revision:r?.revision};
+  if(!$('exWp').open)$('exWp').showModal();
+  $('exWp').scrollTop=0;
+}
+$('exWpOpen').onclick=action(()=>wordpressDialog('setup'));
+$('exWpClose').onclick=()=>$('exWp').close();
+$('exWp').onclose=()=>{$('exWpCode').value='';wpRequest=null};
+$('exWp').oncancel=e=>{if($('exWpAction').disabled)e.preventDefault()};
+$('exWpCopy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('exWpCode').value);$('exWpResult').textContent='连接码已复制'}
+  catch{$('exWpCode').focus();$('exWpCode').select();$('exWpResult').textContent='已选中，请手动复制。'}
+};
+$('exWpAction').onclick=async()=>{
+  if(busy||!wpRequest)return;
+  const op=wpRequest.op;
+  if(op==='disconnect'&&!$('exWpSetup').hidden){wordpressDialog('disconnect');return}
+  busy=true;
+  $('exWpClose').disabled=$('exWpAction').disabled=true;
+  $('exWpResult').textContent='正在保存…';
+  try{
+    await api('exchanges/wordpress',{...wpRequest,confirm:true});
+    await load();
+    if(op==='connect')wordpressDialog('setup');
+    else $('exWp').close();
+  }catch(e){$('exWpResult').textContent=e.message}
+  finally{busy=false;$('exWpClose').disabled=$('exWpAction').disabled=false}
+};
 
 stats();render();if(token)login().catch(()=>{token='';sessionStorage.removeItem('linkwork_token');reveal(false)});
 </script></body></html>

@@ -106,6 +106,21 @@ async function walkthrough(){
   ui('exMonitor').click();ui('exSave').click();
   await until(()=>!ui('exSave').disabled&&all('.exCheck').length===1,'save');
   expect(ui('exRecords').textContent.includes('已同意')&&!ui('exRecords').textContent.includes('双向已核验'),'agreement only');
+  ui('exWpOpen').click();
+  await until(()=>ui('exWp').open&&!ui('exWpOpen').disabled,'open WordPress');
+  ui('exWpAction').click();
+  await until(()=>!ui('exWpAction').disabled&&ui('exWpCode').value.includes('#'),'scoped WordPress key');
+  expect(!ui('exWpCode').value.includes('test-only'),'no admin token');
+  await widthCheck('WordPress connection');
+  ui('exWpClose').click();await delay(60);
+  expect(!ui('exWpCode').value,'clear code');
+  all('.exWpRow')[0].click();
+  await until(()=>ui('exWp').open&&!all('.exWpRow')[0].disabled,'opt in');
+  expect(ui('exWpPreview').textContent.includes('installer.example.net/'),'WordPress destination preview');
+  ui('exWpAction').click();
+  await until(()=>!ui('exWp').open&&ui('exRecords').textContent.includes('WordPress 已获授权'),'publish to own feed');
+  expect(!ui('exRecords').textContent.includes('双向已核验'),'opt-in alone is not evidence');
+
   all('.exCheck')[0].click();
   await until(()=>ui('exRecords').textContent.includes('双向已核验'),'both directions');
   expect(ui('exRecords').textContent.includes('nofollow')&&ui('exRecords').textContent.includes('下次计划'),'link details');
@@ -121,6 +136,13 @@ async function walkthrough(){
   expect(!ui('exMonitor').checked,'stop automatic checking on pause');
   ui('exSave').click();
   await until(()=>!ui('exSave').disabled&&ui('exRecords').textContent.includes('已暂停'),'pause');
+  expect(!ui('exRecords').textContent.includes('WordPress 已获授权'),'pause withdraws permission');
+  ui('exWpOpen').click();
+  await until(()=>ui('exWp').open&&!ui('exWpOpen').disabled,'disconnect review');
+  ui('exWpAction').click();
+  expect(ui('exWpAction').textContent==='确认断开','confirm disconnection');
+  ui('exWpAction').click();
+  await until(()=>!ui('exWp').open&&ui('exWpOpen').textContent==='接入 WordPress','disconnect');
   ui('projects').value='1';ui('projects').dispatchEvent(new Event('change'));
   await until(()=>ui('exIntro').textContent.includes('app.example.org'),'switch project');
   expect(!all('.exRecord').length,'no data from the previous project');
@@ -156,7 +178,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px exchanges, drafts, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){
