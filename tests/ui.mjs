@@ -33,7 +33,7 @@ async function walkthrough(){
   ui('token').value='test-only';ui('login').click();
   await until(()=>!ui('app').hidden&&!ui('login').disabled,'login');
   await search('supplier.example.org');
-  expect(all('.recEntry').length===5,'manufacturer results');
+  expect(all('.recEntry').length===9,'manufacturer results');
   for(const width of [1440,390,320]){
     frame.width=String(width);await delay(120);
     const root=frame.contentDocument.documentElement;
@@ -42,7 +42,7 @@ async function walkthrough(){
   await search('empty.example.org');
   expect(ui('recItems').textContent.includes('暂未命中'),'no relevant catalog entries');
   ui('recTags').value='flexible packaging';ui('refine').click();
-  await until(()=>!ui('refine').disabled&&all('.recEntry').length===7,'manual refinement');
+  await until(()=>!ui('refine').disabled&&all('.recEntry').length===9,'manual refinement');
   await search('app.example.org');
   expect(all('.recChoose input').length===2,'available routes');
   all('.recActions button.primary')[0].click();
@@ -146,6 +146,43 @@ async function walkthrough(){
   ui('projects').value='1';ui('projects').dispatchEvent(new Event('change'));
   await until(()=>ui('exIntro').textContent.includes('app.example.org'),'switch project');
   expect(!all('.exRecord').length,'no data from the previous project');
+  ui('projects').value='2';ui('projects').dispatchEvent(new Event('change'));
+  await until(()=>ui('exIntro').textContent.includes('supplier.example.org'),'supplier selected');
+  all('[data-tab=competitors]')[0].click();
+  await until(()=>!ui('view-competitors').hidden&&!ui('peerStart').disabled,'peer panel');
+  ui('peerDomains').value='red.example.net, blue.example.net';
+  ui('peerInput').value='Title,Target URL\nWrong,https://red.example.net/';
+  ui('peerStart').click();
+  await until(()=>ui('peerStatus').textContent.includes('来源页列'),'reject wrong column');
+  const transfer=new DataTransfer();
+  const sources=['review.example.net/parks','reviews.example.org/list','community.example.net/friends','industry.example.net/news','notes.example.net/article'];
+  transfer.items.add(new File(['Title,Source URL,Target URL\r\n'+sources.map(h=>'"Tool, demo",https://'+h+',https://red.example.net/').join('\r\n')],'peer.csv',{type:'text/csv'}));
+  ui('peerFile').files=transfer.files;ui('peerFile').dispatchEvent(new Event('change'));
+  await until(()=>!ui('peerStart').disabled&&ui('peerImported').textContent.includes('5 / 5'),'import CSV');
+  ui('peerStart').click();
+  await until(()=>!ui('peerProgress').hidden,'peer processing');
+  ui('peerPause').click();
+  await until(()=>!ui('peerOutput').hidden&&!ui('peerStart').disabled,'first batch');
+  expect(!ui('peerContinue').hidden,'paused report');ui('peerContinue').click();
+  await until(()=>!ui('peerStart').disabled&&ui('peerStatus').textContent.includes('核验完成'),'finish peer check');
+  expect(all('.peerItem').length===3&&all('.peerItem h3')[0].textContent==='review.example.net','verified gaps and shared priority');
+  expect(ui('peerFilters').textContent.includes('已有我方 1'),'own excluded');
+  all('.peerItem summary')[0].click();
+  expect(all('.peerProof')[0].textContent.includes('nofollow'),'proof attributes');
+  await widthCheck('competitor results');
+  all('#peerFilters button').find(b=>b.textContent.includes('多家竞品')).click();
+  expect(all('.peerItem').length===1,'multi-peer filter');
+  all('.peerSave')[0].click();
+  await until(()=>ui('peerResults').textContent.includes('查看外链机会'),'peer handoff');
+  expect(ui('resourceList').textContent.includes('review.example.net'),'saved in project');
+  all('#peerFilters button')[0].click();
+  all('.peerItem button').find(b=>b.textContent==='跟进友链').click();
+  await until(()=>ui('exEditor').open&&ui('exSource').value.includes('community.example.net/apply'),'exchange handoff');
+  ui('exCancel').click();await delay(60);
+  all('[data-tab=competitors]')[0].click();
+  ui('projects').value='1';ui('projects').dispatchEvent(new Event('change'));
+  await until(()=>ui('peerScope').textContent.includes('app.example.org')&&!ui('peerStart').disabled,'switch from peers');
+  expect(!ui('peerInput').value&&!ui('peerDomains').value&&ui('peerOutput').hidden,'peer data isolation');
 
 }
 
@@ -178,7 +215,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){

@@ -8,7 +8,7 @@ const clip=(v,n=1500)=>String(v??'').trim().slice(0,n);
 function url(v){const s=clip(v,2048); if(!s)throw Error('请输入网址');const u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(u.hostname)||/\.(local|internal|localhost|test|invalid|example|onion)$/i.test(u.hostname))throw Error('只允许公开域名');u.hash='';return u.href}
 const domain=u=>new URL(u).hostname.replace(/^www\./,'').toLowerCase();
 const id=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw Error('无效 ID');return n};
-async function fetchHTML(value){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.11 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
+async function fetchHTML(value){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.12 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
 async function scan(value,withInvite=false){const {u,r}=await fetchHTML(value);let title='',description='',lang='',topics='',robots='',links=[],forms=0;let active=null,base='',invitation='';
   // A public Schema.org context is evidence of machine-readable markup only.
   // Never store script contents or infer platform approval from them.
@@ -264,7 +264,7 @@ const niches = [
   ]],
   ['包装与印刷', '品牌采购与包装设计团队', ['directory','guest','media'], [
     ['flexible packaging','stand up pouch','stand up pouches','packaging pouches','软包装','复合袋','自立袋'],
-    ['packaging','packaging printing','包装','包装印刷']
+    ['packaging','包装'],['packaging printing','包装印刷']
   ]],
   ['软件与在线工具', '软件使用者和开发者', ['directory','listicle','community'], [
     ['web tool','online tool','online tools','web app','tool online','在线工具','online calculator','online converter','word unscrambler'],
@@ -445,8 +445,8 @@ async function extendOnline(env,pr,profile,report,rows){
           const s=await scan(x.url);
           if(domain(s.u)!==sourceHost||!publicCandidate(s.u))continue;
           const proof=s.links.some(a=>{try{
-            const href=new URL(a.href,s.u);
-            return /^https?:$/.test(href.protocol)&&domain(href.href)===host;
+            const href=competitorLink(a,s);
+            return href&&domain(href.href)===host;
           }catch{return false}});
           if(!proof)continue;
           report.proofs.push({peer:host,url:s.u});
@@ -454,7 +454,7 @@ async function extendOnline(env,pr,profile,report,rows){
             const cat=detectEntry(tokenize(a.anchor));
             if(!cat)continue;
             let dest;
-            try{dest=publicCandidate(new URL(a.href,s.u).href)}catch{continue}
+            try{dest=publicCandidate(new URL(a.href,s.base||s.u).href)}catch{continue}
             if(dest&&domain(dest)===sourceHost){candidate({...x,name:clip(s.title,160)||x.name},cat,dest);break}
           }
         }catch{report.unreadable++}
@@ -847,12 +847,241 @@ async function exchangeAction(env,path,p){
 }
 
 
+// Imported URLs and search snippets are only leads. Evidence is collected on the referring page.
+const competitorLimit=150;
+function sourcePage(value){
+  if(typeof value!=='string'||value.length>2048||!/^https?:\/\//i.test(value.trim()))return null;
+  try{
+    const u=new URL(url(value));
+    if(!publicCandidate(u.origin+u.pathname)||/\.(pdf|zip|jpe?g|webp|png|gif|xml|csv|mp4|exe)$/i.test(u.pathname))return null;
+    for(const key of [...u.searchParams.keys()]){
+      if(/^(utm_.*|fbclid|gclid|msclkid)$/i.test(key))u.searchParams.delete(key);
+      else if(!/^(p|page|id|article|post|page_id|product|item|cat|category|lang)$/i.test(key)||
+              u.searchParams.getAll(key).some(v=>!/^[a-z0-9_-]{1,60}$/i.test(v)))return null;
+    }
+    return u.href;
+  }catch{return null}
+}
+function competitorHosts(input,pr){
+  if(!Array.isArray(input)||!input.length||input.length>12)throw Error('请输入 1 到 3 个竞品域名');
+  const hosts=[];
+  for(const raw of input){
+    const u=exchangeURL(raw);
+    if(!u)continue;
+    const h=domain(u);
+    if(relatedHost(h,domain(pr.url)))throw Error('请排除当前项目及其子域名');
+    if(hosts.includes(h))continue;
+    if(hosts.some(x=>relatedHost(h,x)))throw Error('同一个竞品的主域名与子域名请只填一个');
+    hosts.push(h);
+  }
+  if(!hosts.length||hosts.length>3)throw Error('请输入 1 到 3 个竞品域名');
+  return hosts;
+}
+function externalRef(u,own,peers){
+  const h=domain(u);
+  return !relatedHost(h,own)&&!peers.some(p=>relatedHost(p,h));
+}
+async function startCompetitors(env,pr,p){
+  const peers=competitorHosts(p.peers,pr),own=domain(pr.url);
+  if(p.online===true&&p.cost_confirm!==true)throw Error('请先确认本次联网搜索费用');
+  const supplied=p.sources??[];
+  if(!Array.isArray(supplied)||supplied.length>competitorLimit)throw Error('一次最多导入 '+competitorLimit+' 个网址');
+  const seen=new Set(),grouped=new Map(),summary={queries:0,discarded:0,duplicates:0,warnings:[]};
+  function collect(raw,description=''){
+    const u=sourcePage(raw);
+    if(!u||!externalRef(u,own,peers)||linkSeller.test(description+' '+u)){summary.discarded++;return}
+    if(seen.has(u)){summary.duplicates++;return}
+    seen.add(u);
+    const h=domain(u);
+    if(!grouped.has(h))grouped.set(h,[]);
+    grouped.get(h).push(u);
+  }
+  if(p.online===true){
+    if(!env.BRAVE_SEARCH_API_KEY&&typeof env.AI?.websearch!=='function')throw Error('未配置搜索服务，可直接导入来源页');
+    for(const peer of peers){
+      summary.queries++;
+      try{
+        const results=await searchWeb(env,'"'+peer+'" -site:'+peer);
+        for(const r of results)collect(r?.url,clip(r?.title,180)+' '+clip(r?.description||r?.snippet,450));
+      }catch{summary.warnings.push(peer+' 搜索失败')}
+    }
+  }
+  for(const u of supplied)collect(u);
+  if(!seen.size){
+    const msg=summary.warnings.join('，');
+    throw Error((msg?msg+'。':'')+'没有可核验的外部来源页，请提供引用竞品的公开文章或目录网址。');
+  }
+  // Interleave source hosts before truncation so one directory does not dominate the run.
+  const pages=[];
+  while(pages.length<Math.min(seen.size,competitorLimit)){
+    for(const list of grouped.values())if(list.length&&pages.length<competitorLimit)pages.push(list.shift());
+  }
+  if(seen.size>pages.length)summary.warnings.push('本次只保留前 '+competitorLimit+' 个不同页面');
+  const db=env.DB,run=crypto.randomUUID();
+  await db.batch([
+    db.prepare('INSERT INTO competitor_runs(id,project_id,peers,summary) VALUES(?,?,?,?)')
+      .bind(run,pr.id,JSON.stringify(peers),JSON.stringify(summary)),
+    db.prepare('INSERT INTO competitor_pages(run_id,source_url) SELECT ?,value FROM json_each(?)').bind(run,JSON.stringify(pages))
+  ]);
+  return {run_id:run,total:pages.length,...summary};
+}
+function competitorLink(link,s){
+  try{
+    if(!link.href?.trim())return null;
+    const dest=new URL(link.href,s.base||s.u);
+    if(!/^https?:$/.test(dest.protocol)||dest.port||dest.username||dest.password)return null;
+    return dest;
+  }catch{return null}
+}
+function possibleRoute(link){
+  const title=tokenize(link.anchor);
+  const category=detectEntry(title);
+  if(category)return {category,kind:'submit'};
+  if(/申请友链|申请友情链接|交换友情链接|友链申请|exchange links|link exchange|trade links/.test(title))return {category:'partner',kind:'exchange'};
+  if(/^(contact( us)?|editorial team|contact (the )?editor|press contact|联系我们|联系编辑|联系方式)$/.test(title))return {category:'listicle',kind:'contact'};
+  return null;
+}
+async function inspectRef(row,own,peers){
+  let page;
+  try{page=await scan(row.source_url,true)}
+  catch(e){
+    const reason=String(e.message).match(/远程页面 HTTP \d{3}|非 HTML 页面|页面过大|重定向过多/);
+    return {state:'failed',detail:reason?.[0]||'页面暂时无法读取'};
+  }
+  if(!sourcePage(page.u)||domain(page.u)!==domain(row.source_url)||!externalRef(page.u,own,peers)){
+    return {state:'excluded',detail:'跳转到其他网站或非公开页面'};
+  }
+  const copy=[page.title,page.description,page.topics,page.invitation].join(' ');
+  if(linkSeller.test(copy))return {state:'excluded',detail:'发现买卖链接或批量外链信号'};
+  const refs=new Map(),host=domain(page.u);
+  let myLink=false,entry=null;
+  for(const link of page.links){
+    const dest=competitorLink(link,page);
+    if(!dest)continue;
+    const h=domain(dest.href);
+    if(h===own||h.endsWith('.'+own)){myLink=true;continue}
+    const peer=peers.find(p=>h===p||h.endsWith('.'+p));
+    if(peer&&!refs.has(peer)){
+      refs.set(peer,{peer,target:dest.origin+dest.pathname.slice(0,1024),anchor:clip(link.anchor,150),rel:attr(link.rel)});
+    }
+    if(h!==host||entry?.kind==='submit'||!link.anchor.trim())continue;
+    const action=possibleRoute(link);
+    if(!action||entry&&action.kind==='contact'||action.kind==='exchange'&&closedInvites.test(copy))continue;
+    const target=publicCandidate(dest.href);
+    if(target&&target!==page.u)entry={...action,url:target,label:clip(link.anchor,100)};
+  }
+  if(page.links.length>=10000)return {state:'failed',detail:'页面链接数量过多，请手动核验'};
+  const common={url:sourcePage(page.u),title:page.title,myLink};
+  if(!refs.size)return {state:'absent',...common,detail:'未在公开 HTML 找到竞品直链'};
+  return {state:'found',...common,refs:[...refs.values()],entry,robots:clip(page.robots,120)};
+}
+async function processCompetitors(db,pr,run){
+  const claim=crypto.randomUUID(),peers=JSON.parse(run.peers);
+  const due=await db.prepare(
+    "UPDATE competitor_pages SET state='reading',claim=?,lease=datetime('now','+3 minutes') WHERE id IN ("+
+    "SELECT id FROM competitor_pages WHERE run_id=? AND (state='queued' OR (state='reading' AND lease<=CURRENT_TIMESTAMP)) ORDER BY id LIMIT 4) RETURNING id,source_url"
+  ).bind(claim,run.id).all();
+  const results=await Promise.all(due.results.map(async row=>{
+    const {state,...proof}=await inspectRef(row,domain(pr.url),peers);
+    return db.prepare('UPDATE competitor_pages SET state=?,evidence=?,checked=CURRENT_TIMESTAMP,claim=NULL,lease=NULL WHERE id=? AND run_id=? AND claim=?')
+      .bind(state,JSON.stringify(proof),row.id,run.id,claim);
+  }));
+  if(results.length)await db.batch(results);
+  const counts=await db.prepare("SELECT COUNT(*) total,SUM(state IN ('queued','reading')) remaining,SUM(state='found') found FROM competitor_pages WHERE run_id=?").bind(run.id).first();
+  return {...counts,processed:results.length};
+}
+
+async function peerGroups(db,pr,run){
+  const saved=await db.prepare('SELECT id,source_url,state,evidence,checked FROM competitor_pages WHERE run_id=? ORDER BY id').bind(run.id).all();
+  const groups=new Map(),linked=new Set(),issues=[];
+  const counts={total:saved.results.length,remaining:0,found:0,failed:0,excluded:0,absent:0};
+  const priorities={submit:3,exchange:2,contact:1};
+  for(const row of saved.results){
+    const {state,source_url,checked}=row;
+    if(state==='queued'||state==='reading'){counts.remaining++;continue}
+    counts[state]++;
+    const data=JSON.parse(row.evidence),host=domain(source_url);
+    if(data.myLink)linked.add(host);
+    if(state!=='found'){issues.push({url:source_url,state,detail:data.detail});continue}
+    if(!groups.has(host))groups.set(host,{host,pages:[],peers:[],entry:null});
+    const g=groups.get(host);
+    g.pages.push({...data,source_url,checked});
+    for(const ref of data.refs)if(!g.peers.includes(ref.peer))g.peers.push(ref.peer);
+    if(data.entry&&(!g.entry||priorities[data.entry.kind]>priorities[g.entry.kind]))g.entry=data.entry;
+  }
+  if(!groups.size)return {counts,issues,groups:[]};
+  const known=new Set((await db.prepare('SELECT url FROM resources WHERE project_id=?').bind(pr.id).all()).results.map(r=>domain(r.url)));
+  const verified=await db.prepare("SELECT a.live_url FROM assets a LEFT JOIN asset_checks c ON a.id=c.asset_id WHERE a.project_id=? AND a.state='live' AND COALESCE(c.status,'live')='live'").bind(pr.id).all();
+  for(const a of verified.results)linked.add(domain(a.live_url));
+  const exchanges=await db.prepare("SELECT host FROM exchanges WHERE project_id=? AND json_extract(evidence,'$.inbound.state')='found'").bind(pr.id).all();
+  for(const row of exchanges.results)linked.add(row.host);
+  // Match indexed catalog URL prefixes, never arbitrary URLs supplied by the client as actions.
+  const prefixes=[...groups.keys()].flatMap(h=>['https://','https://www.','http://','http://www.'].map(p=>p+h+'/'));
+  const entries=await db.prepare(
+    'SELECT c.* FROM json_each(?) p JOIN catalog c ON c.url>=p.value AND c.url<(p.value||char(127)) ORDER BY c.checked DESC,c.url'
+  ).bind(JSON.stringify(prefixes)).all();
+  const byHost=new Map();
+  const report=await db.prepare('SELECT report_json FROM recommendation_reports WHERE project_id=?').bind(pr.id).first();
+  const region=report?JSON.parse(report.report_json).region:'global';
+  for(const r of entries.results)if(publicCandidate(r.url)&&allowedRegion(r.region,region)&&!byHost.has(domain(r.url)))byHost.set(domain(r.url),r);
+  for(const g of groups.values()){
+    const channel=byHost.get(g.host);
+    g.linked=linked.has(g.host);
+    g.saved=known.has(g.host);
+    if(channel&&(!g.entry||g.entry.kind==='contact')){
+      g.entry={kind:'catalog',url:channel.url,label:channel.name,category:channel.category,notes:channel.notes,fee:channel.fee};
+    }
+    g.kind=g.entry?.kind||'research';
+  }
+  const order={submit:4,catalog:3,exchange:2,contact:1,research:0};
+  const ranked=[...groups.values()].sort((a,b)=>Number(a.linked)-Number(b.linked)||
+    b.peers.length-a.peers.length||order[b.kind]-order[a.kind]||a.host.localeCompare(b.host));
+  return {counts,issues,groups:ranked};
+}
+async function competitorAction(env,path,p){
+  const db=env.DB,pr=await db.prepare('SELECT * FROM projects WHERE id=?').bind(id(p.project_id)).first();
+  if(!pr)throw Error('项目不存在');
+  if(path==='/api/competitors/start')return startCompetitors(env,pr,p);
+  const key=clip(p.run_id,64);
+  if(path==='/api/competitors/read'){
+    const history=(await db.prepare('SELECT id,peers,created FROM competitor_runs WHERE project_id=? ORDER BY created DESC,rowid DESC LIMIT 30').bind(pr.id).all()).results
+      .map(x=>({...x,peers:JSON.parse(x.peers)}));
+    if(!key&&!history.length)return {history,run:null};
+    const run=await db.prepare('SELECT * FROM competitor_runs WHERE project_id=? AND id=?').bind(pr.id,key||history[0].id).first();
+    if(!run)throw Error('找不到该项目的竞品分析记录');
+    return {history,run:{id:run.id,peers:JSON.parse(run.peers),created:run.created,...JSON.parse(run.summary),...await peerGroups(db,pr,run)}};
+  }
+  const run=await db.prepare('SELECT * FROM competitor_runs WHERE project_id=? AND id=?').bind(pr.id,key).first();
+  if(!run)throw Error('找不到该项目的竞品分析记录');
+  if(path==='/api/competitors/next')return processCompetitors(db,pr,run);
+  if(path==='/api/competitors/retry'){
+    const result=await db.prepare("UPDATE competitor_pages SET state='queued',evidence='{}',checked=NULL WHERE run_id=? AND state='failed'").bind(key).run();
+    return {retry:result.meta.changes};
+  }
+  if(path==='/api/competitors/save'){
+    const report=await peerGroups(db,pr,run);
+    if(report.counts.remaining)throw Error('本轮仍有待查页面，完成后再加入外链机会');
+    const group=report.groups.find(g=>g.host===p.host);
+    if(!group||group.linked||group.saved)throw Error('来源未核实、已有链接或已加入本项目');
+    if(group.kind==='exchange')throw Error('请从友链交换中跟进');
+    const item=group.entry,page=group.pages[0];
+    const entry=item?.url||page.url;
+    const notes='仅人工。'+(item?.notes||({submit:'公开页面中的提交入口，规则与费用待核实。',contact:'联系信息仅用于选题沟通。',research:'仅有引用证据，未发现明确申请入口。'})[group.kind])+' 来源 '+page.url;
+    const name=item?.kind==='catalog'?item.label:group.host;
+    const created=await db.prepare('INSERT OR IGNORE INTO resources(project_id,name,url,category,reason,fee,attr,notes) VALUES(?,?,?,?,?,?,?,?) RETURNING id')
+      .bind(pr.id,name,entry,item?.category||'listicle','公开页面引用 '+group.peers.join('、'),item?.fee||'unknown','unknown',clip(notes)).first();
+    if(!created)throw Error('该入口已保存，请刷新');
+    return created;
+  }
+  throw Error('未知竞品操作');
+}
+
 export default {async scheduled(event,env,ctx){
   ctx.waitUntil(monitorExchanges(env.DB));
   ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
 if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.11',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.12',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -890,7 +1119,11 @@ if(m){
 return json({error:'Not found'},404)}
 if(req.method!=='POST')return json({error:'Method not allowed'},405);
 if(req.headers.get('Origin')&&req.headers.get('Origin')!==new URL(req.url).origin)return json({error:'Invalid origin'},403);
-const body=await req.text();if(body.length>50000)throw Error('请求过大');const p=JSON.parse(body);
+const body=await req.text();if(body.length>(path==='/api/competitors/start'?320000:50000))throw Error('请求过大');const p=JSON.parse(body);
+if(path.startsWith('/api/competitors/')){
+  try{return json(await competitorAction(env,path,p))}
+  catch(e){if(/no such table/i.test(String(e)))throw Error('请应用 0011_competitor_research.sql 后再分析竞品');throw e}
+}
 if(path.startsWith('/api/exchanges/'))return json(await exchangeAction(env,path,p));
 if(path==='/api/recommendations')return json(await recommend(env,p));
 if(path==='/api/recommendations/task')return json(await setupTask(db,p));

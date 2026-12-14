@@ -137,7 +137,7 @@ async function sampleReport(title){
   return {...result,ranked:result.report.items.map(item=>({...item,name:result.resources.find(r=>r.id===item.id).name}))};
 }
 const mixed=await sampleReport('Indoor Playground | Outdoor Playground | Trampoline Park');
-assert.equal(mixed.ranked.length,5);
+assert.equal(mixed.ranked.length,6);
 assert.equal(mixed.ranked[0].name,'Playground Professionals');
 assert.deepEqual(mixed.ranked[0].matched.sort(),['indoor playground','outdoor playground']);
 assert.ok(mixed.ranked[0].score>mixed.ranked.find(r=>r.name==='IPEMA').score);

@@ -10,6 +10,16 @@ const supplier='https://supplier.example.org/';
 const entry='https://directory.example.net/submit';
 const published='https://directory.example.net/apps/1';
 const listing=target=>'https://nothumansearch.ai/site/'+new URL(target).hostname;
+const redLink='<a href="https://red.example.net/about" rel="nofollow">Red Play</a>';
+const blueLink='<a href="https://blue.example.net/">Blue Play</a>';
+urls.set('https://review.example.net/parks',async()=>{
+  await new Promise(resolve=>setTimeout(resolve,200));
+  return page('Equipment comparison','',redLink+blueLink+'<a href="/submit">Add your company</a>');
+});
+urls.set('https://reviews.example.org/list',()=>page('Park guide','',redLink+'<a href="'+supplier+'">Supplier</a>'));
+urls.set('https://community.example.net/friends',()=>page('Community','',blueLink+'<a href="/apply">Exchange links</a>'));
+urls.set('https://industry.example.net/news',()=>page('Industry news','',redLink));
+urls.set('https://notes.example.net/article',()=>page('Just a mention','red.example.net'));
 const structured='https://store.example.org/';
 const links=()=>'<a href="'+website+'" rel="nofollow">Demo Tool</a>';
 urls.set(supplier+'partners',()=>page('Partners','','<a href="https://installer.example.net/" rel="nofollow">Installer</a>'));
