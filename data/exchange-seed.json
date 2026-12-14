@@ -1,0 +1,222 @@
+[
+  {
+    "name": "Playset Services",
+    "target": "https://www.playsetservices.com/",
+    "source_url": "https://www.playsetservices.com/cool-links.html",
+    "lang": "en",
+    "tags": [
+      "outdoor playground",
+      "playground equipment",
+      "户外游乐",
+      "playset",
+      "landscaping",
+      "swing set"
+    ],
+    "rules": "面向得州家庭，征集与庭院游乐设施安装互补的商家。先核实服务地区和客户是否重合。",
+    "checked": "2026-12-14"
+  },
+  {
+    "name": "中国纸网",
+    "target": "http://www.paper.com.cn/",
+    "source_url": "https://paper.com.cn/link.htm",
+    "lang": "zh",
+    "tags": [
+      "packaging",
+      "packaging printing",
+      "造纸",
+      "包装",
+      "印刷",
+      "paper industry"
+    ],
+    "rules": "造纸、印刷与包装行业门户，页面提供多种图片尺寸及申请入口。先确认是否仍接受申请。",
+    "checked": "2026-12-14"
+  },
+  {
+    "name": "教育宝",
+    "target": "https://www.jiaoyubao.cn/",
+    "source_url": "https://www.jiaoyubao.cn/guanyu/sqhezuo/",
+    "lang": "zh",
+    "tags": [
+      "education",
+      "teaching",
+      "教育",
+      "教学"
+    ],
+    "rules": "教育门户和教育机构优先，要求先挂链接、自有域名、稳定更新和收录。页面部分指标较旧，先询问现行条件。",
+    "checked": "2026-12-14"
+  },
+  {
+    "name": "Imuxuan DevTools",
+    "target": "https://tools.imuxuan.com/",
+    "source_url": "https://tools.imuxuan.com/links/",
+    "lang": "en",
+    "tags": [
+      "developer tools",
+      "devtools",
+      "developer api",
+      "online tool",
+      "web tool",
+      "open source",
+      "tech blog",
+      "开发工具",
+      "开源项目"
+    ],
+    "rules": "面向持续维护的开发工具、开源项目与独立技术博客。先说明使用场景和隐私保护方式。",
+    "checked": "2026-12-14"
+  },
+  {
+    "name": "Panda’s Blog",
+    "target": "https://www.cnpanda.net/",
+    "source_url": "https://www.cnpanda.net/en/friends.html",
+    "lang": "en",
+    "tags": [
+      "personal blog",
+      "tech blog",
+      "technical blog",
+      "programming blog",
+      "个人博客",
+      "技术博客"
+    ],
+    "rules": "适合定期发布原创内容的个人技术博客，按页面说明邮件申请。",
+    "checked": "2026-12-14"
+  },
+  {
+    "name": "工具导航平台",
+    "target": "https://tools.nav8.top/",
+    "source_url": "https://tools.nav8.top/friend-link-apply",
+    "lang": "zh",
+    "tags": [
+      "在线工具",
+      "开发工具",
+      "设计工具",
+      "web tool",
+      "developer tools",
+      "design tools"
+    ],
+    "rules": "偏好开发、设计与在线工具类网站。需先挂对方链接，再按表单要求申请。",
+    "checked": "2026-12-14"
+  },
+  {
+    "name": "土薯在线工具",
+    "target": "https://toolshu.com/",
+    "source_url": "https://toolshu.com/friendLink",
+    "lang": "zh",
+    "tags": [
+      "在线工具",
+      "ai tool",
+      "ai工具",
+      "人工智能工具",
+      "online tool"
+    ],
+    "rules": "工具与 AI 站点。要求先挂链接、搜索可查、持续更新，页面列出第三方权重门槛，申请前核对。",
+    "checked": "2026-12-14"
+  },
+  {
+    "name": "AI 制造局",
+    "target": "https://zhizaoju.cn/",
+    "source_url": "https://zhizaoju.cn/links",
+    "lang": "zh",
+    "tags": [
+      "ai tool",
+      "ai工具",
+      "人工智能工具",
+      "prompt engineering",
+      "提示词",
+      "效率工具"
+    ],
+    "rules": "AI 工具、提示词和效率工具优先，要求原创、活跃。按页面说明发邮件，已挂链接的站点优先。",
+    "checked": "2026-12-14"
+  },
+  {
+    "name": "ZT 折腾簿",
+    "target": "https://ztsite.com/",
+    "source_url": "https://ztsite.com/links",
+    "lang": "zh",
+    "tags": [
+      "编程",
+      "programming",
+      "web design",
+      "设计工具",
+      "在线工具",
+      "技术博客"
+    ],
+    "rules": "关注工具、编程与设计内容，重视持续原创和站点收录。按页面要求留言。",
+    "checked": "2026-12-14"
+  },
+  {
+    "name": "Tbox 导航",
+    "target": "https://www.tboxn.com/",
+    "source_url": "https://www.tboxn.com/links",
+    "lang": "zh",
+    "tags": [
+      "工具导航",
+      "网址导航",
+      "tools directory",
+      "tool directory"
+    ],
+    "rules": "适合同类工具导航，要求内容原创、定期维护，通过页面留言申请。",
+    "checked": "2026-12-14"
+  },
+  {
+    "name": "清羽飞扬",
+    "target": "https://blog.liushen.fun/",
+    "source_url": "https://blog.liushen.fun/addlink/",
+    "lang": "zh",
+    "tags": [
+      "开源项目",
+      "open source",
+      "个人博客",
+      "技术博客",
+      "personal blog",
+      "tech blog"
+    ],
+    "rules": "偏好非营销类博客与开源站点，核对回链和页面维护要求后申请。",
+    "checked": "2026-12-14"
+  },
+  {
+    "name": "竹石的网站",
+    "target": "https://cn.shihaoran.cn/",
+    "source_url": "https://cf.shihaoran.cn/flink/",
+    "lang": "zh",
+    "tags": [
+      "技术博客",
+      "programming blog",
+      "tech blog",
+      "编程博客"
+    ],
+    "rules": "偏好稳定的技术和编程博客，按页面要求邮件联系。申请页与建议链接域名不同，需核对最终展示页。",
+    "checked": "2026-12-14"
+  },
+  {
+    "name": "珩宇网络科技",
+    "target": "https://www.wlkjgzs.cn/",
+    "source_url": "https://www.wlkjgzs.cn/pages/friends.php",
+    "lang": "zh",
+    "tags": [
+      "开发工具",
+      "建站工具",
+      "电商工具",
+      "web hosting",
+      "developer tools",
+      "ecommerce tools"
+    ],
+    "rules": "适合开发、建站和电商工具，提交时需提供己方友链页面和联系方式，等待审核。",
+    "checked": "2026-12-14"
+  },
+  {
+    "name": "逍遥乐",
+    "target": "http://www.luoxiao123.cn/",
+    "source_url": "https://www.luoxiao123.cn/sqlinks",
+    "lang": "zh",
+    "tags": [
+      "wordpress",
+      "技术博客",
+      "个人博客",
+      "tech blog",
+      "personal blog",
+      "wordpress blog"
+    ],
+    "rules": "技术类网站、个人博客与 WordPress 站点。先添加对方链接，再按页面说明提交和留言。",
+    "checked": "2026-12-14"
+  }
+]

@@ -12,6 +12,8 @@ const published='https://directory.example.net/apps/1';
 const listing=target=>'https://nothumansearch.ai/site/'+new URL(target).hostname;
 const structured='https://store.example.org/';
 const links=()=>'<a href="'+website+'" rel="nofollow">Demo Tool</a>';
+urls.set(supplier+'partners',()=>page('Partners','','<a href="https://installer.example.net/" rel="nofollow">Installer</a>'));
+urls.set('https://installer.example.net/links',()=>page('Resources','','<a href="'+supplier+'">Equipment</a>'));
 urls.set(supplier,()=>page('Indoor Playground Equipment Manufacturer','Outdoor playground projects and trampoline park design.'));
 urls.set(website,()=>page('Demo Tool · Online calculator','Online tool for converting design units.'));
 urls.set('https://empty.example.org/',()=>page('Sample Horticulture','A botanical collection.'));

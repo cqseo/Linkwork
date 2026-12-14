@@ -33,7 +33,7 @@ async function walkthrough(){
   ui('token').value='test-only';ui('login').click();
   await until(()=>!ui('app').hidden&&!ui('login').disabled,'login');
   await search('supplier.example.org');
-  expect(all('.recEntry').length===3,'manufacturer results');
+  expect(all('.recEntry').length===5,'manufacturer results');
   for(const width of [1440,390,320]){
     frame.width=String(width);await delay(120);
     const root=frame.contentDocument.documentElement;
@@ -42,7 +42,7 @@ async function walkthrough(){
   await search('empty.example.org');
   expect(ui('recItems').textContent.includes('暂未命中'),'no relevant catalog entries');
   ui('recTags').value='flexible packaging';ui('refine').click();
-  await until(()=>!ui('refine').disabled&&all('.recEntry').length===3,'manual refinement');
+  await until(()=>!ui('refine').disabled&&all('.recEntry').length===7,'manual refinement');
   await search('app.example.org');
   expect(all('.recChoose input').length===2,'available routes');
   all('.recActions button.primary')[0].click();
@@ -74,6 +74,57 @@ async function walkthrough(){
   await until(()=>!ui('reviewNext').disabled&&ui('reviewNext').textContent==='完成','API submit');
   ui('reviewNext').click();
   expect(ui('recFilters').textContent.includes('已有外链 1'),'verified direct API asset');
+  await search('supplier.example.org');
+  ui('exQuick').click();
+  await until(()=>!ui('view-exchanges').hidden&&all('.exAdd').length===1,'exchange discovery');
+  expect(ui('exCandidates').textContent.includes('Playset Services'),'specific partner');
+  all('.exAdd')[0].click();
+  await until(()=>ui('exEditor').open,'create exchange');
+  expect(ui('exSource').value.endsWith('/cool-links.html')&&!ui('exOtherPage').value,'application distinct from evidence');
+  const widthCheck=async label=>{
+    for(const width of [1440,1024,768,390,375,320]){
+      frame.width=String(width);await delay(60);
+      const root=frame.contentDocument.documentElement;
+      expect(root.scrollWidth<=root.clientWidth,label+' overflow at '+width+'px');
+      for(const dialog of all('dialog[open]')){
+        expect(dialog.scrollWidth<=dialog.clientWidth,label+' dialog overflow at '+width+'px');
+      }
+    }
+  };
+  await widthCheck('exchange setup');
+  ui('exPartner').value='https://installer.example.net/';
+  ui('exName').value='Example <installer>';
+  ui('exSource').value='';
+  ui('exOwnPage').value='https://supplier.example.org/partners';
+  ui('exOtherPage').value='https://different.example.net/links';
+  ui('exPhase').value='agreed';
+  ui('exPhase').dispatchEvent(new Event('change'));
+  ui('exSave').click();
+  await until(()=>ui('exError').textContent&&!ui('exSave').disabled,'domain mismatch');
+  expect(ui('exEditor').open,'invalid input retained');
+  ui('exOtherPage').value='https://installer.example.net/links';
+  ui('exMonitor').click();ui('exSave').click();
+  await until(()=>!ui('exSave').disabled&&all('.exCheck').length===1,'save');
+  expect(ui('exRecords').textContent.includes('已同意')&&!ui('exRecords').textContent.includes('双向已核验'),'agreement only');
+  all('.exCheck')[0].click();
+  await until(()=>ui('exRecords').textContent.includes('双向已核验'),'both directions');
+  expect(ui('exRecords').textContent.includes('nofollow')&&ui('exRecords').textContent.includes('下次计划'),'link details');
+  await widthCheck('exchange status');
+  all('.exRecord button').find(b=>b.textContent==='合作资料').click();
+  await until(()=>ui('exDraft').open,'contact draft');
+  expect(ui('exInvite').value.includes('https://supplier.example.org/')&&ui('exMarkup').value.includes('&lt;installer&gt;'),'safe markup');
+  await widthCheck('exchange draft');
+  ui('exCloseDraft').click();
+  all('.exEdit')[0].click();
+  await until(()=>ui('exEditor').open,'reopen');
+  ui('exPhase').value='paused';ui('exPhase').dispatchEvent(new Event('change'));
+  expect(!ui('exMonitor').checked,'stop automatic checking on pause');
+  ui('exSave').click();
+  await until(()=>!ui('exSave').disabled&&ui('exRecords').textContent.includes('已暂停'),'pause');
+  ui('projects').value='1';ui('projects').dispatchEvent(new Event('change'));
+  await until(()=>ui('exIntro').textContent.includes('app.example.org'),'switch project');
+  expect(!all('.exRecord').length,'no data from the previous project');
+
 }
 
 const folder=mkdtempSync(join(tmpdir(),'linkwork-ui-'));
@@ -105,7 +156,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/390/320px, manual refinement, batch preview, both routes, results after project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px exchanges, drafts, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){

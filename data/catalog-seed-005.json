@@ -1,0 +1,308 @@
+[
+  {
+    "name": "SourceForge",
+    "url": "https://sourceforge.net/software/vendors/new",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "面向软件采购用户，可提交有独立产品页的软件。",
+    "notes": "仅人工。核实产品是否已收录，再以供应商身份补充功能、价格及官网。",
+    "source_url": "https://sourceforge.net/software/vendors/new",
+    "checked": "2026-12-14",
+    "tags": [
+      "saas",
+      "software",
+      "软件"
+    ]
+  },
+  {
+    "name": "BetaList",
+    "url": "https://betalist.com/submissions/new",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "面向愿意试用早期产品的用户，适合新推出的应用。",
+    "notes": "仅人工。需邮箱验证。先看产品所处阶段是否符合收录要求。",
+    "source_url": "https://betalist.com/submissions/new",
+    "checked": "2026-12-14",
+    "tags": [
+      "startup",
+      "early stage",
+      "beta launch",
+      "初创"
+    ]
+  },
+  {
+    "name": "Launching Next",
+    "url": "https://www.launchingnext.com/submit/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "向关注新产品的用户介绍初创项目。",
+    "notes": "仅人工。标准提交有免费选项，加急另收费。提交前准备产品介绍。",
+    "source_url": "https://www.launchingnext.com/submit/",
+    "checked": "2026-12-14",
+    "tags": [
+      "startup",
+      "launch startup",
+      "初创",
+      "saas"
+    ]
+  },
+  {
+    "name": "Toolify",
+    "url": "https://www.toolify.ai/submit",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "paid",
+    "attr": "unknown",
+    "reason": "面向寻找 AI 工具的用户，按工具场景分类。",
+    "notes": "仅人工。先核对当前上架费用和展示条款。",
+    "source_url": "https://www.toolify.ai/submit",
+    "checked": "2026-12-14",
+    "tags": [
+      "ai tool",
+      "ai tools",
+      "人工智能工具",
+      "ai工具"
+    ]
+  },
+  {
+    "name": "AI Tools Directory",
+    "url": "https://aitoolsdirectory.com/submit-tool",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "适合有公开产品页和定价信息的 AI 工具。",
+    "notes": "仅人工。需审核，列清定价和使用条件。先确认加急等选项的费用。",
+    "source_url": "https://aitoolsdirectory.com/submit-tool",
+    "checked": "2026-12-14",
+    "tags": [
+      "ai tools",
+      "ai tool",
+      "人工智能工具",
+      "ai工具"
+    ]
+  },
+  {
+    "name": "Dev Hunt",
+    "url": "https://devhunt.org/faq",
+    "category": "community",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "开发者可在这里发现新的代码工具与开发服务。",
+    "notes": "仅人工。需注册，按 FAQ 核对开发工具的发布条件和时间。",
+    "source_url": "https://devhunt.org/faq",
+    "checked": "2026-12-14",
+    "tags": [
+      "developer tools",
+      "devtools",
+      "developer api",
+      "开发工具",
+      "mcp server"
+    ]
+  },
+  {
+    "name": "Show HN",
+    "url": "https://news.ycombinator.com/showhn.html",
+    "category": "community",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "适合开发者展示可直接试用的个人作品并收集技术反馈。",
+    "notes": "仅人工。由创作者本人展示可用的项目。等待名单和单纯宣传页不适合。",
+    "source_url": "https://news.ycombinator.com/showhn.html",
+    "checked": "2026-12-14",
+    "tags": [
+      "developer tools",
+      "devtools",
+      "open source",
+      "开发工具",
+      "开源项目",
+      "web tool"
+    ]
+  },
+  {
+    "name": "Smashing Magazine",
+    "url": "https://www.smashingmagazine.com/write-for-us/",
+    "category": "guest",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "面向网页设计师和前端工程师征集有实践经验的原创文章。",
+    "notes": "仅人工。先提交选题和大纲，由编辑决定是否采用和如何引用。",
+    "source_url": "https://www.smashingmagazine.com/write-for-us/",
+    "checked": "2026-12-14",
+    "tags": [
+      "web design",
+      "front end",
+      "frontend",
+      "ux design",
+      "网页设计",
+      "前端"
+    ]
+  },
+  {
+    "name": "IAAPA Marketplace",
+    "url": "https://iaapa.org/partners/manufacturers-suppliers-consultants-resources",
+    "category": "association",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "游乐园和家庭娱乐中心采购方可在协会市场寻找设备、配套服务和顾问。",
+    "notes": "仅人工。核实制造商和供应商的会员资格及目录展示权益。",
+    "source_url": "https://iaapa.org/partners/marketplace",
+    "checked": "2026-12-14",
+    "tags": [
+      "indoor playground",
+      "trampoline park",
+      "family entertainment center",
+      "theme park",
+      "water park",
+      "游乐设备"
+    ]
+  },
+  {
+    "name": "IPEMA",
+    "url": "https://manage.ipema.org/register/business",
+    "category": "association",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "公共游乐设施与安全地面材料制造商可核实协会目录的展示资格。",
+    "notes": "仅人工。先核对所在国家、产品类别和会员资格。注册企业不代表取得认证。",
+    "source_url": "https://ipema.org/manufacturers/",
+    "checked": "2026-12-14",
+    "tags": [
+      "outdoor playground",
+      "playground equipment",
+      "户外游乐"
+    ]
+  },
+  {
+    "name": "World Waterpark Association",
+    "url": "https://www.waterparks.org/web/web/Supplier_Membership.aspx",
+    "category": "association",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "服务于水上乐园的设备、设计及运营供应商可评估协会会员渠道。",
+    "notes": "仅人工。核对供应商会员费用、展示权益和官网链接位置。",
+    "source_url": "https://www.waterparks.org/web/web/Supplier_Membership.aspx",
+    "checked": "2026-12-14",
+    "tags": [
+      "water park",
+      "waterpark",
+      "水上乐园"
+    ]
+  },
+  {
+    "name": "Packaging Dive",
+    "url": "https://www.packagingdive.com/press-release/get-started/",
+    "category": "media",
+    "region": "global",
+    "lang": "en",
+    "fee": "paid",
+    "attr": "unknown",
+    "reason": "面向包装行业受众，可发布企业和产品新闻。",
+    "notes": "仅人工。付费新闻稿渠道，发布前核实费用、链接标注及投放范围。",
+    "source_url": "https://www.packagingdive.com/press-release/get-started/",
+    "checked": "2026-12-14",
+    "tags": [
+      "packaging",
+      "flexible packaging",
+      "包装印刷"
+    ]
+  },
+  {
+    "name": "Packaging of the World",
+    "url": "https://packagingoftheworld.com/faq",
+    "category": "guest",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "适合展示有实物图和完整设计过程的原创包装案例。",
+    "notes": "仅人工。需账号及设计者署名，确认作品和照片使用权后再提交。",
+    "source_url": "https://packagingoftheworld.com/faq",
+    "checked": "2026-12-14",
+    "tags": [
+      "packaging",
+      "packaging design",
+      "包装设计",
+      "flexible packaging"
+    ]
+  },
+  {
+    "name": "DIELINE",
+    "url": "https://thedieline.com/contact-us/",
+    "category": "media",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "适合有独特视觉或结构设计的包装项目向编辑推荐案例。",
+    "notes": "仅人工。从官方联系页查找项目投稿方式，准备清晰图片、设计思路和署名。",
+    "source_url": "https://thedieline.com/contact-us/",
+    "checked": "2026-12-14",
+    "tags": [
+      "packaging",
+      "packaging design",
+      "包装设计",
+      "flexible packaging"
+    ]
+  },
+  {
+    "name": "Flexible Packaging Association",
+    "url": "https://www.flexpack.org/membership-information",
+    "category": "association",
+    "region": "us",
+    "lang": "en",
+    "fee": "paid",
+    "attr": "unknown",
+    "reason": "在美国市场开展业务的软包装企业可评估协会会员目录。",
+    "notes": "仅人工。先核对美国销售条件、会员类别、年费和目录展示权益。",
+    "source_url": "https://www.flexpack.org/membership-information",
+    "checked": "2026-12-14",
+    "tags": [
+      "flexible packaging",
+      "stand up pouch",
+      "软包装"
+    ]
+  },
+  {
+    "name": "Packaging World",
+    "url": "https://www.packworld.com/page/pw-contact-us",
+    "category": "media",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "包装工艺、生产设备和产线创新可作为行业编辑选题。",
+    "notes": "仅人工。根据具体选题联系相关编辑，说明可公开的案例资料。",
+    "source_url": "https://www.packworld.com/page/pw-contact-us",
+    "checked": "2026-12-14",
+    "tags": [
+      "packaging",
+      "flexible packaging",
+      "包装印刷",
+      "包装设备"
+    ]
+  }
+]

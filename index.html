@@ -65,11 +65,64 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 }
 @media(max-width:400px){.step{gap:5px}.recEntry h3{font-size:14px}.recEntry{gap:10px}.recEntry .row{gap:5px}.recActions{grid-column:1/-1}.recActions button{flex:1}.reviewControls button{width:100%}}
 
+.sidebar{overflow-y:auto}
+#view-exchanges{overflow-wrap:anywhere}
+#view-exchanges .page-intro{flex-wrap:wrap}
+#view-exchanges .page-intro>div{min-width:0}
+#view-exchanges .page-intro p{font-size:13px}
+#view-exchanges .hint,#view-exchanges .muted,#view-exchanges small{color:#566560}
+#exFilter,#exLang{width:auto;max-width:100%;min-height:36px;padding:6px 9px;font-size:13px}
+#exSearch{font-size:13px}
+.exSearchBox{margin:13px 0 2px;padding:10px 14px;background:var(--bg);justify-content:space-between;border-radius:8px;font-size:13px}
+.exSearchBox label{flex:1 1 265px}
+#view-exchanges input[type=checkbox]{accent-color:var(--green);vertical-align:middle}
+.exItem{display:grid;grid-template-columns:minmax(160px,1fr) minmax(235px,1.7fr) auto;align-items:start;gap:16px;padding:19px 0;border-top:1px solid var(--line)}
+.exItem:first-child{margin-top:16px}
+.exItem:last-child{padding-bottom:4px}
+.exItem h3{font-size:15px;line-height:1.45}
+.exItem p{font-size:13px;color:#3e4d49}
+.exItem small{display:block;margin-top:5px}
+.exItem>.row{justify-content:flex-end;gap:7px;max-width:240px}
+.exItem button{padding:7px 10px}
+.exItem>div,.exItem a{min-width:0}
+.exItem .row{gap:7px}
+.exItem .row+p,.exItem .exDirection+.exDirection{margin-top:7px}
+.exDirection{font-size:13px;display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+.exDirection small{margin-top:0}
+.exDirection a{text-decoration:underline;text-underline-offset:3px}
+.exItem .exNote{white-space:pre-line;margin-top:7px}
+.exBlank{padding:22px 0 5px;color:var(--muted)}
+#view-exchanges dialog{width:min(670px,94vw);padding:24px;color:var(--ink);border:0;border-radius:14px;box-shadow:0 20px 50px #13292025;max-height:91vh;overflow:auto}
+#view-exchanges dialog::backdrop{background:rgba(12,30,27,.47)}
+#exEditor h3{margin-top:18px}
+.exGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.exGrid label,#exMonitorRow{font-size:13px;font-weight:500;min-width:0}
+.exGrid input,.exGrid select{display:block;margin-top:4px}
+#exError{color:#982c28;min-width:100px}
+.exFooter{margin-top:12px}
+#exDraft textarea{margin-bottom:6px}
+#exDraft textarea[readonly]{font:13px/1.55 monospace;min-height:64px}
+@media(max-width:1100px){
+ .exItem{grid-template-columns:minmax(135px,1fr) minmax(0,2fr)}
+ .exItem>.row{grid-column:2;justify-content:flex-start;max-width:none}
+}
+@media(max-width:630px){
+ .exItem,.exGrid{grid-template-columns:minmax(0,1fr);gap:11px}
+ .exItem>.row{grid-column:1}
+ .exItem button{flex:auto}
+ #view-exchanges .page-intro{gap:12px}
+ #view-exchanges .row>.spacer{display:none}
+ #view-exchanges dialog{padding:16px}
+ #view-exchanges dialog input,#view-exchanges dialog select,#view-exchanges dialog textarea{font-size:16px}
+ #exFilter{width:100%}
+ #exQuick{order:3}
+}
+
 </style></head><body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1>进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
-<div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
-<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.10 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="exchanges"><svg><use href="#i-logo"/></svg>友链交换<span class="spacer"></span><small id="navExchanges" style="color:inherit"></small></button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
+<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.11 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
 <div id="view-overview"><div class="page-intro"><div><div class="eyebrow">Overview</div><h1 style="margin-top:5px">外链工作台</h1><p>发现适合你的网站的推广机会，管理每一条发布成果。</p></div><button id="refresh" class="secondary">刷新数据</button></div>
 <section class="panel welcome" id="addPanel"><div><div class="eyebrow">01 / Website analysis</div><h2>输入网址，找到值得申请的外链</h2><p>自动识别业务和潜在受众，按相关性排列渠道，列出费用和发布要求。</p><div class="urlbar"><input id="website" placeholder="https://your-website.com" aria-label="网站网址" inputmode="url"><button id="addProject" class="primary">查找外链 <svg><use href="#i-arrow"/></svg></button></div><div class="discoveryOptions">
 <label title="使用 Workers AI 分析网页内容"><input id="optAI" type="checkbox" disabled> AI 分析</label>
@@ -82,6 +135,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
       <h2 id="recTitle">外链推荐</h2>
       <div id="recTarget"></div>
     </div>
+    <button id="exQuick" data-go="exchanges">友链交换</button>
     <button id="rematch">重新匹配</button>
   </div>
   <div id="recProfile"></div>
@@ -116,12 +170,76 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
   </div>
 </dialog>
 <div class="stats" id="stats"></div><section class="panel" id="workspace" hidden><div class="panel-head"><div><div class="eyebrow">02 / Discover</div><h2 id="title" style="margin-top:4px"></h2></div><span class="pill good">已读取网页</span></div><div class="project-summary"><p id="description"></p><p id="topics"></p></div><details id="advanced"><summary>更多搜索与匹配选项</summary><div class="row" style="margin-top:14px"><button id="analyzeAI">AI 业务分析</button><small>根据公开页面推断行业、受众、市场与建议类目。</small></div><div id="aiResult" class="project-summary" hidden></div><h3 style="margin:21px 0 10px">选择外链类目</h3><div id="cats" class="chips"></div><label class="field-label" for="topic">行业 / 主题（可调整）</label><input id="topic"><label class="field-label" for="matchTags">补充业务关键词（逗号分隔，可选）</label><input id="matchTags" placeholder="例如 packaging, flexible packaging"><div class="grid"><div><label class="field-label" for="market">目标市场</label><select id="market"><option value="global">全球通用（不猜测地区资格）</option><option value="us">美国</option><option value="north-america">北美</option><option value="eu">欧洲</option><option value="fi">芬兰</option><option value="cn">中国</option><option value="jp">日本</option><option value="kr">韩国</option><option value="other">其他</option></select></div><div><label class="field-label" for="matchLanguage">资源语言</label><select id="matchLanguage"><option value="any">不限</option><option value="en">英语</option><option value="fi">芬兰语</option><option value="zh">中文</option><option value="ja">日语</option><option value="ko">韩语</option><option value="es">西语</option><option value="fr">法语</option><option value="de">德语</option><option value="pt">葡语</option><option value="ar">阿语</option></select></div></div><div class="row" style="margin-top:16px"><button id="discover" class="primary"><svg><use href="#i-search"/></svg>匹配资源库（免费）</button><button id="discoverOnline">扩展实时联网搜索</button><small id="searchStatus">资源库匹配无需搜索 API，联网搜索可能收费。</small></div><div id="matchSummary" class="project-summary" hidden></div><div class="row" style="margin-top:14px"><button id="searchPlan">生成搜索词及入口</button><small>无需购买搜索 API，可手动打开搜索结果，再导入核实过的候选。</small></div><div id="planResult" class="project-summary" hidden></div></details></section><section class="panel" id="firstHelp"><div class="panel-head"><h2>从这里开始</h2><small>Getting started</small></div><div class="empty"><span class="empty-icon"><svg><use href="#i-globe"/></svg></span><strong>添加你的第一个网站</strong><p>资源筛选、发布任务与实际外链记录都会在网站项目内独立保存。选择一个网站后即可继续。</p></div></section></div>
+<div id="view-exchanges" hidden>
+  <div class="page-intro">
+    <div><div class="eyebrow">Link exchange</div><h1>友链交换</h1><p id="exIntro"></p></div>
+    <button id="exNew" class="primary"><svg><use href="#i-plus"/></svg>添加合作网站</button>
+  </div>
+  <div id="exUnavailable" class="panel" hidden><p id="exHelp"></p><button data-go="overview">返回工作台</button></div>
+  <div id="exWorkspace" hidden>
+    <section id="exSaved" class="panel" aria-labelledby="exHeading">
+      <div class="row"><h2 id="exHeading">合作记录</h2><span id="exSummary" class="muted"></span>
+        <span class="spacer"></span><select id="exFilter" aria-label="筛选合作记录">
+          <option value="all">全部记录</option><option value="attention">需复核</option><option value="pending">洽谈中</option>
+          <option value="live">双向已核验</option><option value="inactive">已暂停或拒绝</option>
+        </select>
+      </div>
+      <div id="exRecords" aria-live="polite"></div>
+      <p class="hint">只检查公开 HTML。链接由脚本加载、网站跳转或暂时打不开时，请打开原页复核。</p>
+    </section>
+    <section class="panel" aria-labelledby="exMatchHeading">
+      <div class="row"><h2 id="exMatchHeading">可申请的友链</h2><span class="count" id="exCount"></span><span class="spacer"></span>
+        <select id="exLang" aria-label="搜索语言"><option value="zh">中文搜索</option><option value="en">英文搜索</option></select>
+        <a id="exSearch" target="_blank" rel="noopener noreferrer">在 Google 查找 ↗</a>
+      </div>
+      <p id="exTopic" class="hint"></p>
+      <div class="row exSearchBox" id="exOnline">
+        <label><input type="checkbox" id="exConsent"> 允许将主题词发给搜索服务，执行 1 次可能收费的搜索，最多读取 4 个结果页。</label>
+        <button id="exDiscover">联网找友链</button>
+      </div>
+      <p id="exFeedback" role="status" class="hint"></p>
+      <div id="exCandidates"></div>
+    </section>
+  </div>
+  <dialog id="exEditor" aria-labelledby="exEditorTitle">
+    <div class="row"><h2 id="exEditorTitle" class="wide">添加合作网站</h2><button id="exCancel" class="ghost">关闭</button></div>
+    <p class="hint" id="exRules"></p>
+    <div class="exGrid">
+      <label>对方目标网址（必填）<input id="exPartner" maxlength="2048" placeholder="https://partner.com/" required></label>
+      <label>对方网站名称<input id="exName" placeholder="默认使用域名" maxlength="150"></label>
+      <label>我方目标网址<input id="exMine" maxlength="2048"></label>
+      <label>申请或联系页面<input id="exSource" placeholder="可选" maxlength="2048"></label>
+    </div>
+    <h3>实际展示链接的页面</h3>
+    <p class="hint">可稍后填写。核验时分别在这两页查找指向对方的链接。</p>
+    <div class="exGrid">
+      <label>我方展示页<input id="exOwnPage" maxlength="2048" placeholder="我方放置对方链接的页面"></label>
+      <label>对方展示页<input id="exOtherPage" maxlength="2048" placeholder="对方放置我方链接的页面"></label>
+      <label>沟通进度<select id="exPhase"></select></label>
+      <label>邀请语言<select id="exLocale"><option value="zh">中文</option><option value="en">English</option></select></label>
+    </div>
+    <label id="exMonitorRow"><input type="checkbox" id="exMonitor"> 每 7 天自动核验双方链接（需配置定时触发器）</label>
+    <label for="exMemo" class="field-label">合作要求和跟进备注</label>
+    <textarea id="exMemo" maxlength="1500" rows="2" placeholder="例如，邀请对方推荐一篇安装案例，周五跟进"></textarea>
+    <div class="row exFooter"><span id="exError" role="alert" class="wide"></span><button class="primary" id="exSave">保存记录</button></div>
+  </dialog>
+  <dialog id="exDraft" aria-labelledby="exDraftTitle">
+    <div class="row"><h2 id="exDraftTitle" class="wide">合作资料</h2><button class="ghost" id="exCloseDraft">关闭</button></div>
+    <p class="hint">请按实际合作内容修改后自行发送。复制不会改变沟通进度。</p>
+    <label for="exInvite" class="field-label">邀请文案</label>
+    <textarea id="exInvite" rows="7"></textarea>
+    <div class="row"><button id="exCopy">复制邀请</button><span id="exContact"></span></div>
+    <label for="exMarkup" class="field-label">在我方网站放置的链接</label>
+    <textarea id="exMarkup" rows="2" readonly></textarea>
+    <div class="row"><button id="exCopyMarkup">复制 HTML</button><span id="exCopied" class="muted" role="status"></span></div>
+  </dialog>
+</div>
 <div id="view-opportunities" hidden><div class="page-intro"><div><div class="eyebrow">Discovery</div><h1>外链机会</h1><p>按相关性和发布类目整理候选资源。</p></div><button data-go="overview" class="primary"><svg><use href="#i-search"/></svg>发现资源</button></div><section class="panel"><div class="panel-head"><h2>资源列表 <span id="opportunityCount" class="count">—</span></h2></div><div class="filters"><select id="category" aria-label="外链类目"></select><select id="fee" aria-label="费用"></select><select id="attribute" aria-label="链接属性"></select></div><div class="row" style="margin:8px 0 12px"><button id="selectReady">选择已确认的候选</button><button id="batchTasks" class="primary" disabled>批量创建任务</button><small id="selectionCount">已选择 0 条</small></div><div id="resourceList"></div><details id="importPanel" class="details" hidden><summary>批量导入已找到的资源</summary><p class="hint">每批最多30条。支持 JSON 数组，或从表格复制粘贴（每行：站点名称、发布网址、类目代码、相关性、费用、属性、备注，用 Tab 分隔）。类目代码：directory / community / guest / listicle / profile / media / association / partner。费用 free / paid / unknown，属性 follow / nofollow / sponsored / ugc / unknown。</p><textarea id="importText" rows="6" placeholder="粘贴表格数据或 JSON 数组"></textarea><p style="margin-top:10px"><button id="importResources" class="primary">导入候选资源</button></p></details><details class="details" id="manual" hidden><summary>手动添加候选资源</summary><div class="grid"><div><label class="field-label">站点名称</label><input id="rname"></div><div><label class="field-label">具体发布入口</label><input id="rurl"></div><div><label class="field-label">外链类目</label><select id="rcat"></select></div><div><label class="field-label">费用</label><select id="rfee"></select></div><div><label class="field-label">链接属性（预期）</label><select id="rattr"></select></div></div><label class="field-label">相关性切入点</label><textarea id="reason"></textarea><label class="field-label">操作门槛及规则</label><textarea id="notes"></textarea><p style="margin-top:12px"><button id="saveResource" class="primary">保存候选</button></p></details></section></div>
 <div id="view-tasks" hidden><div class="page-intro"><div><div class="eyebrow">Execution</div><h1>发布任务</h1><p>跟踪已确认的发布机会和实际核验状态。</p></div><button data-go="opportunities">查看资源</button></div><section class="panel"><div id="taskList"></div></section><section class="panel" id="executionPanel" hidden><div class="panel-head"><div><div class="eyebrow">Task execution</div><h2 id="executionTitle">发布任务</h2><p id="executionEntry" class="muted"></p></div><button id="closeExecution">关闭</button></div><div id="platformPanel" hidden class="project-summary" style="margin:0 0 20px"><div class="eyebrow">OFFICIAL API / 专用流程</div><h3 style="margin:6px 0">Not Human Search</h3><p class="hint">仅向官方接口提交首页网址。先检查公开页面，每个域名只尝试一次，等待审核时可回访。</p><div class="row" style="margin-top:12px"><button id="platformPreview" class="primary">检查公开记录</button><button id="platformSubmit" disabled>确认提交一次</button><button id="platformVerify">核验公开链接</button></div><p id="platformFeedback" class="hint"></p></div><div id="genericExecution"><h3>01 / 发布资料</h3><div class="row" style="margin-top:10px"><button id="draftAI">AI 生成真实简介</button><button id="draftBasic">读取网站简介</button></div><label class="field-label" for="draftName">网站 / 企业名称</label><input id="draftName"><label class="field-label" for="draftURL">目标网站（固定）</label><input id="draftURL" readonly><label class="field-label" for="draftDescription">发布简介（审核后保存）</label><textarea id="draftDescription" rows="5"></textarea><p style="margin-top:10px"><button id="saveDraft">保存发布资料</button></p><div id="manualInstructions" class="project-summary" hidden></div><div id="formControls" class="details"><h3>02 / 云浏览器表单配置</h3><p class="hint">首版仅适用于明确允许自动化、免费、已核实的 HTTPS 目录表单。不支持登录、验证码、付费和上传。先读取表单结构，再确认映射。</p><div class="row" style="margin-top:10px"><button id="autoMap" class="primary">自动识别字段</button><button id="inspectExecution">读取表单字段</button><button id="reuseRecipe">查找可复用配置</button></div><pre id="formEvidence" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8f6;padding:12px;border-radius:8px" hidden></pre><label class="field-label" for="recipeAction">表单 POST 地址</label><input id="recipeAction" placeholder="从检查结果中复制实际 action"><div class="grid"><div><label class="field-label" for="mapName">名称字段 name（选填）</label><input id="mapName" placeholder="例如 title"></div><div><label class="field-label" for="mapWebsite">网址字段 name（必填）</label><input id="mapWebsite" placeholder="例如 website"></div><div><label class="field-label" for="mapDescription">简介字段 name（选填）</label><input id="mapDescription" placeholder="例如 description"></div></div><label style="display:flex;gap:8px;align-items:flex-start;margin:15px 0"><input id="allowExecution" type="checkbox" style="margin-top:5px">我已核实平台允许自动化提交，内容真实，并具有发布授权。</label><div class="row"><button id="previewExecution" class="primary">自动填写预览（不提交）</button><button id="submitExecution" disabled>确认并执行一次提交</button></div><p class="hint">提交前必须保存资料并成功预览；一次尝试后自动锁定，结果不确定时不会重试。</p></div></div><div class="details"><h3>03 / 执行记录与核验</h3><pre id="executionEvidence" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8f6;padding:12px;border-radius:8px">暂无执行记录</pre><label class="field-label" for="liveEvidence">实际发布页面网址</label><input id="liveEvidence" placeholder="发布后填入可公开访问的页面"><p style="margin-top:10px"><button id="verifyExecution">核验并归档实际外链</button></p></div></section></div>
 <div id="view-assets" hidden><div class="page-intro"><div><div class="eyebrow">Backlink assets</div><h1>已发布外链</h1><p>只有实际页面存在指向目标网站的链接才计入。</p></div><button id="export" class="primary">导出 CSV</button></div><section class="panel"><div class="row" style="margin-bottom:16px"><div class="wide"><h2>外链健康监测</h2><p class="hint">自动回访仅检查已有公开链接，不会发布内容；每次最多5条。异常访问与链接消失分开记录。</p></div><button id="monitorRun">检查到期外链</button><button id="monitorToggle">读取监测设置</button></div><p id="monitorInfo" class="hint" style="margin-bottom:14px">自动监测默认关闭。</p><div id="assetList"></div></section></div>
 <div id="view-catalog" hidden><div class="page-intro"><div><div class="eyebrow">Resource library</div><h1>全球资源库</h1><p>独立整理的公开发布渠道，按市场与类目筛选后加入当前网站项目。</p></div><button id="catalogLoad" class="primary">读取资源</button></div><section class="panel"><div class="filters"><select id="catalogCategory" aria-label="资源类目"></select><select id="catalogRegion" aria-label="资源地区"><option value="any">所有地区</option><option value="global">全球</option><option value="us">美国</option><option value="north-america">北美</option><option value="eu">欧洲</option><option value="fi">芬兰</option><option value="jp">日本</option><option value="cn">中国</option><option value="kr">韩国</option></select><select id="catalogLanguage"><option value="any">所有语言</option><option value="en">英语</option><option value="fi">芬兰语</option><option value="ja">日语</option><option value="zh">中文</option><option value="ko">韩语</option></select><button id="catalogAdd" disabled>加入当前项目</button></div><div id="catalogList"></div><div class="row" style="margin-top:14px"><button id="catalogMore" disabled>下一页</button><small id="catalogInfo">每页25条；未核实资格和链接属性的资源不计为已发布。</small></div></section></div><div id="view-browser" hidden><div class="page-intro"><div><div class="eyebrow">Automation</div><h1>云浏览器</h1><p>云浏览器连接测试与执行能力管理。</p></div></div><section class="panel"><div class="empty"><span class="empty-icon"><svg><use href="#i-browser"/></svg></span><strong id="browserState">Cloudflare Browser Run</strong><p id="browserResult">点击测试，使用独立 HTML 页面验证云端 JavaScript 渲染。不会向任何外部平台提交内容。</p><div class="row" style="margin-top:14px"><button id="browserTest">测试页面渲染</button><button id="browserFormTest" class="primary">测试自动填表与提交</button></div><small style="margin-top:10px">已加入独立表单填充及点击测试。真实目录任务需预览及授权。</small></div></section><section class="panel"><div class="panel-head"><h2>浏览器用量记录</h2><button id="usageLoad">读取最近7天</button></div><div id="usageResult"><p class="hint">仅记录脚本接口报告的使用量，不代表实际账单。</p></div></section></div>
 </main></div></div><script>
-const $=id=>document.getElementById(id),cats={directory:'垂直导航 / 目录站',community:'相关社区 / 论坛',guest:'垂直博客 / 投稿站',listicle:'资源页 / 清单页',profile:'Profile / 问答平台',media:'新闻 / 行业媒体',association:'行业协会 / 商会',partner:'商业合作伙伴'},fees={unknown:'待核实',free:'免费',paid:'付费'},attrs={unknown:'待核实',follow:'Follow',nofollow:'Nofollow',sponsored:'Sponsored',ugc:'UGC'},tabs={overview:'工作台',opportunities:'外链机会',catalog:'全球资源库',tasks:'发布任务',assets:'已发布外链',browser:'云浏览器'};let pid=null,state=null,token=sessionStorage.getItem('linkwork_token')||'',activeTab='overview',projectsData=null,busy=false,selected=new Set(),capabilities=null,executionTask=null,monitorEnabled=null,catalogRows=[],catalogSelected=new Set(),catalogNext=null;
+const $=id=>document.getElementById(id),cats={directory:'垂直导航 / 目录站',community:'相关社区 / 论坛',guest:'垂直博客 / 投稿站',listicle:'资源页 / 清单页',profile:'Profile / 问答平台',media:'新闻 / 行业媒体',association:'行业协会 / 商会',partner:'商业合作伙伴'},fees={unknown:'待核实',free:'免费',paid:'付费'},attrs={unknown:'待核实',follow:'Follow',nofollow:'Nofollow',sponsored:'Sponsored',ugc:'UGC'},tabs={overview:'工作台',opportunities:'外链机会',exchanges:'友链交换',catalog:'全球资源库',tasks:'发布任务',assets:'已发布外链',browser:'云浏览器'};let pid=null,state=null,token=sessionStorage.getItem('linkwork_token')||'',activeTab='overview',projectsData=null,busy=false,selected=new Set(),capabilities=null,executionTask=null,monitorEnabled=null,catalogRows=[],catalogSelected=new Set(),catalogNext=null;
 function el(tag,t,cls){const e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(cls)e.className=cls;return e}
 function opt(id,obj,all){const e=$(id);e.replaceChildren();if(all)e.append(new Option(all,'all'));for(const [v,t] of Object.entries(obj))e.append(new Option(t,v))}
 function icon(name){const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS('http://www.w3.org/2000/svg','use');u.setAttribute('href','#i-'+name);s.append(u);return s}
@@ -142,7 +260,7 @@ function stats(){const resources=state?.resources||[],assets=state?.assets||[],k
 function noProject(){executionTask=null;$('executionPanel').hidden=true;state=null;$('workspace').hidden=true;$('firstHelp').hidden=false;$('manual').hidden=true;$('importPanel').hidden=true;selected.clear();$('aiResult').hidden=true;$('planResult').hidden=true;stats();render()}
 async function projects(){const data=await api('projects');projectsData=data;$('projects').replaceChildren(new Option('选择网站',''));for(const p of data)$('projects').append(new Option(p.title+' · '+p.url,p.id));if(pid&&!data.some(p=>p.id===pid))pid=null;if(!pid&&data.length)pid=data[0].id;if(pid){$('projects').value=pid;await load()}else noProject()}
 async function load(){const next=await api('projects/'+pid);if(!next.project)throw Error('项目不存在');state=next;$('workspace').hidden=false;$('firstHelp').hidden=true;$('manual').hidden=false;$('importPanel').hidden=false;$('title').textContent=state.project.title;$('description').textContent=state.project.url+' · '+(state.project.description||'暂无页面描述');$('topics').textContent='页面主题：'+(state.project.topics||'待确认')+' · '+(state.project.lang||'语言未知');if($('topic').dataset.pid!==String(pid)){selected.clear();executionTask=null;$('executionPanel').hidden=true;$('aiResult').hidden=true;$('planResult').hidden=true;$('topic').value=state.project.title;$('matchTags').value='';$('market').value='global';$('matchLanguage').value='any';$('matchSummary').hidden=true;$('topic').dataset.pid=String(pid)}stats();render()}
-function selection(){const valid=new Set((state?.resources||[]).filter(x=>x.entry_verified&&!x.task_id).map(x=>x.id));for(const n of selected)if(!valid.has(n))selected.delete(n);$('selectionCount').textContent='已选择 '+selected.size+' 条';$('batchTasks').disabled=!selected.size;$('selectReady').disabled=!valid.size}function render(){drawRecommendations();selection();const list=$('resourceList'),tasks=$('taskList'),assets=$('assetList');list.replaceChildren();tasks.replaceChildren();assets.replaceChildren();$('export').disabled=!state?.assets.length;$('opportunityCount').textContent=state?String(state.resources.length):'—';if(!state){for(const [d,i] of [[list,'search'],[tasks,'task'],[assets,'logo']])d.append(empty(i,'还没有选择网站','先在工作台添加或选择一个网站。'));return}
+function selection(){const valid=new Set((state?.resources||[]).filter(x=>x.entry_verified&&!x.task_id).map(x=>x.id));for(const n of selected)if(!valid.has(n))selected.delete(n);$('selectionCount').textContent='已选择 '+selected.size+' 条';$('batchTasks').disabled=!selected.size;$('selectReady').disabled=!valid.size}function render(){drawRecommendations();drawExchanges();selection();const list=$('resourceList'),tasks=$('taskList'),assets=$('assetList');list.replaceChildren();tasks.replaceChildren();assets.replaceChildren();$('export').disabled=!state?.assets.length;$('opportunityCount').textContent=state?String(state.resources.length):'—';if(!state){for(const [d,i] of [[list,'search'],[tasks,'task'],[assets,'logo']])d.append(empty(i,'还没有选择网站','先在工作台添加或选择一个网站。'));return}
 const filtered=state.resources.filter(x=>($('category').value==='all'||x.category===$('category').value)&&($('fee').value==='all'||x.fee===$('fee').value)&&($('attribute').value==='all'||x.attr===$('attribute').value));if(!filtered.length)list.append(empty('search','暂无符合条件的外链机会','在工作台发现资源，或手动添加已经找到的发布入口。'));
 for(const [c,title] of Object.entries(cats)){const rows=filtered.filter(x=>x.category===c);if(!rows.length)continue;const h=el('h3',title,'group-title');h.append(el('span',String(rows.length),'count'));list.append(h);list.append(table(['站点 / 发布入口','相关性与操作门槛','费用 / 属性','核实状态','操作'],rows.map(r=>{const bar=el('div');if(r.entry_verified&&!r.task_id){const ch=el('input');ch.type='checkbox';ch.checked=selected.has(r.id);ch.setAttribute('aria-label','选择 '+r.name);ch.onchange=()=>{if(ch.checked&&selected.size>=30){ch.checked=false;message('每批最多选择30条',true);return}if(ch.checked)selected.add(r.id);else selected.delete(r.id);selection()};bar.append(ch)}bar.append(btn('编辑',async()=>{const f=prompt('费用：free / paid / unknown',r.fee);if(f===null)return;const a=prompt('链接属性：follow / nofollow / sponsored / ugc / unknown',r.attr);if(a===null)return;const reason=prompt('相关性切入点',r.reason||'');if(reason===null)return;const notes=prompt('操作门槛及平台规则',r.notes||'');if(notes===null)return;await api('resources/edit',{project_id:pid,id:r.id,fee:f,attr:a,reason,notes});await load()}));bar.append(btn('检查入口',async()=>{const out=await api('check',{id:r.id});const entries=(out.candidate_entries||[]).map(x=>x.label+' · '+x.url).join('\n');message('检查状态：'+out.status+' · 页面：'+(out.title||out.url)+(out.persisted===false?' · 证据未持久化':'')+'\n表单数：'+out.forms+(entries?'\n候选入口：\n'+entries:'')+'\n'+out.warning);await load()}));if(!r.entry_verified)bar.append(btn('确认规则',async()=>{if(!confirm('确认此入口、平台规则与业务相关性已经人工核实？'))return;await api('approve',{id:r.id,confirm:true});await load()}));else if(!r.task_id)bar.append(btn('创建任务',async()=>{await api('tasks',{id:r.id});await load()}));else bar.append(btn('查看任务',async()=>tab('tasks')));if(r.entry_verified)bar.append(btn('加入公共资源库',async()=>{const tags=prompt('可复用的行业关键词（逗号分隔）','');if(tags===null)return;const reason=prompt('公开的行业相关性说明（不含私人资料）',r.reason||'');if(reason===null)return;const notes=prompt('公开的准入、费用与平台规则（不含账号或客户资料）','');if(notes===null||!confirm('确认仅保存公共资源事实，不包含任何客户或账号信息？'))return;const out=await api('catalog/save',{project_id:pid,id:r.id,tags:tags.split(/[,，;；]/),region:$('market').value,language:$('matchLanguage').value,reason,notes,confirm:true});message(out.note)}));if(r.entry_verified)bar.append(btn('云浏览器检查',async()=>{if(!confirm('使用云浏览器读取这个已核实的页面？仅读取表单，不提交。'))return;const out=await api('browser-inspect',{project_id:pid,id:r.id,confirm:true});message('云浏览器检查：'+out.title+'\n表单 '+out.forms+' 个 · '+out.elapsed_ms+' ms\n'+out.fields.map(f=>(f.name||'未命名')+' · '+f.type+(f.required?' · 必填':'')).join('\n')+(out.flags.length?'\n提醒：'+out.flags.join('、'):'')+'\n'+out.note)}));return [stack(el('strong',r.name),link(r.url,'打开发布入口 ↗')),stack(el('span',r.reason||'相关性待确认'),el('small',r.notes||'操作条件待确认')),stack(pill(fees[r.fee]||r.fee),el('br'),pill(attrs[r.attr]||r.attr)),pill(r.entry_verified?'已确认':'待核实',r.entry_verified?'good':'pending'),bar]})))}
 const taskRows=state.resources.filter(r=>r.task_id);if(!taskRows.length)tasks.append(empty('task','尚无发布任务','先确认外链机会的发布入口及平台规则，再创建任务。'));else tasks.append(table(['站点','类型','状态','操作'],taskRows.map(r=>[stack(el('strong',r.name),link(r.url,'打开发布入口 ↗')),cats[r.category]||r.category,stack(pill(status(r.task_state),r.task_state==='verified'?'good':'pending'),el('small',r.task_detail||'')),stack(btn('发布工作台',async()=>openExecution(r)),btn('更新状态',async()=>{const next=prompt('任务状态：ready / pending / failed / needs_human',r.task_state);if(next===null)return;const detail=prompt('执行备注',r.task_detail||'');if(detail===null)return;await api('task-status',{project_id:pid,task_id:r.task_id,state:next,detail});await load()}),btn('核验发布地址',async()=>{const u=prompt('请输入实际发布页面 URL');if(!u)return;const out=await api('verify',{task_id:r.task_id,live_url:u});await load();message('核实发现 '+out.links.length+' 条链接。'+out.note)}))])));
@@ -469,6 +587,189 @@ $('reviewNext').onclick=async()=>{
     $('reviewNext').disabled=$('dismissReview').disabled=$('useDraftAI').disabled=false;
   }
 };
+
+
+
+// Friend sites have independent contact stages and two observable link directions.
+const exchangePhases={candidate:'待联系',contacted:'已联系',agreed:'已同意',paused:'已暂停',declined:'已拒绝'};
+opt('exPhase',exchangePhases,false);
+let exContext='',exOnlineMatches=[],exEditing=null;
+const exHost=u=>new URL(u).hostname.replace(/^www\./,'');
+const exTime=t=>new Date(t.includes('T')?t:t.replace(' ','T')+'Z').toLocaleString('zh-CN',{dateStyle:'short',timeStyle:'short'});
+function exStatus(r){
+  if(['paused','declined'].includes(r.phase))return 'inactive';
+  const sides=[r.evidence.outbound,r.evidence.inbound];
+  if(sides.every(x=>x?.state==='found'))return 'live';
+  if(sides.some(x=>x?.state==='unknown'||x?.state==='missing'&&(x.last_found||r.phase==='agreed')))return 'attention';
+  return 'pending';
+}
+function exDirection(target,page,proof){
+  const line=el('div',undefined,'exDirection');
+  const label=page?link(page,target+'展示页 ↗'):el('span',target+'展示页');
+  line.append(label);
+  if(!page)line.append(pill('未填地址'));
+  else if(proof?.state==='found'){
+    line.append(pill('已挂','good'),el('small',(proof.anchor||'无文字锚文本')+' · '+proof.rel));
+    if(proof.robots)line.append(el('small','robots · '+proof.robots));
+  }else if(proof?.state==='missing')line.append(pill(proof.last_found?'此前有链接，本次未找到':'未找到','bad'));
+  else if(proof?.state==='unknown')line.append(pill('待复核','pending'),el('small',proof.detail));
+  else line.append(pill('待核验'));
+  if(proof?.last_found&&proof.state!=='found')line.append(el('small','上次找到 '+exTime(proof.last_found)));
+  return line;
+}
+function exRecord(r){
+  const item=el('article',undefined,'exItem exRecord'),site=el('div'),body=el('div'),tools=el('div',undefined,'row');
+  const title=el('h3');title.append(link(r.partner_target,r.name));
+  const tags=el('div',undefined,'row'),status=exStatus(r);
+  tags.append(pill(exchangePhases[r.phase]));
+  if(status==='live')tags.append(pill('双向已核验','good'));
+  if(status==='attention')tags.append(pill('需复核','pending'));
+  site.append(title,el('small',r.host),tags);
+  if(r.source_url)site.append(link(r.source_url,'申请页 ↗'));
+  body.append(exDirection('我方',r.own_page,r.evidence.outbound),exDirection('对方',r.partner_page,r.evidence.inbound));
+  if(r.checked)body.append(el('small','最近核验 '+exTime(r.checked)));
+  if(r.next_due)body.append(el('small','下次计划 '+exTime(r.next_due)));
+  if(r.notes)body.append(el('p',r.notes,'exNote'));
+  const edit=btn('编辑',()=>editExchange(r));edit.className='exEdit';
+  tools.append(edit,btn('合作资料',()=>exchangeDraft(r)));
+  if(r.own_page||r.partner_page){
+    const check=btn('核验',async()=>{
+      await api('exchanges/check',{project_id:r.project_id,id:r.id,revision:r.revision});
+      $('exFilter').value='all';await load();
+    });
+    check.className='exCheck primary';tools.append(check);
+  }
+  item.append(site,body,tools);return item;
+}
+function exCandidate(source){
+  const item=el('article',undefined,'exItem exCandidate'),site=el('div'),body=el('div'),tools=el('div',undefined,'row');
+  const title=el('h3');title.append(link(source.target,source.name));
+  site.append(title,el('small',exHost(source.target)+' · '+(source.lang==='zh'?'中文':source.lang==='en'?'英文':source.lang)));
+  const reason=el('div',undefined,'row');
+  reason.append(pill(source.online?'联网线索':'公开申请入口',source.online?'pending':'good'),el('span','匹配 '+source.hits.slice(0,3).join('、')));
+  body.append(reason,el('p',source.rules));
+  if(source.checked)body.append(el('small','资料核对于 '+source.checked));
+  const add=btn('加入跟进',()=>editExchange(null,source));add.className='exAdd';
+  tools.append(link(source.source_url,'看要求 ↗'),add);
+  item.append(site,body,tools);return item;
+}
+function drawExchanges(){
+  const data=state?.exchanges,records=data?.records||[];
+  $('exWorkspace').hidden=!data;$('exNew').hidden=!data;$('exUnavailable').hidden=!!data;
+  $('exHelp').textContent=!state?'请先添加或选择网站。':'请先应用 0009_link_exchanges.sql 再使用友链交换。';
+  $('exIntro').textContent=state?exHost(state.project.url)+' · 筛选合作方，分别核验双方展示页上的链接。':'';
+  $('navExchanges').textContent=records.length||'';
+  $('exQuick').hidden=!data;
+  const context=JSON.stringify([state?.project?.id,data?.topic,state?.report?.extra]);
+  if(context!==exContext){
+    exContext=context;exOnlineMatches=[];
+    $('exConsent').checked=false;$('exFilter').value='all';$('exLang').value=data?.language||'en';
+    $('exFeedback').textContent='';
+  }
+  const saved=$('exRecords'),candidates=$('exCandidates');
+  saved.replaceChildren();candidates.replaceChildren();
+  if(!data)return;
+  const summary=status=>records.filter(r=>exStatus(r)===status).length;
+  $('exSummary').textContent=records.length+' 个网站 · 双向已核验 '+summary('live')+' · 需复核 '+summary('attention');
+  $('exSaved').hidden=!records.length;
+  const filter=$('exFilter').value;
+  const visible=records.filter(r=>filter==='all'||exStatus(r)===filter);
+  if(!visible.length)saved.append(el('p','此状态下暂无记录。','exBlank'));
+  else saved.append(...visible.map(exRecord));
+  const used=new Set(records.map(r=>r.host));
+  const options=[...data.matches,...exOnlineMatches].filter(s=>{
+    const host=exHost(s.target);if(used.has(host))return false;
+    used.add(host);return true;
+  });
+  $('exQuick').textContent=summary('attention')?'友链需复核 '+summary('attention'):'友链交换'+(options.length?' · '+options.length+' 个候选':'');
+  $('exCount').textContent=options.length;
+  $('exOnline').hidden=!capabilities?.search;
+  $('exTopic').textContent='当前主题「'+data.topic+'」。候选按主题匹配，同语言优先。请先查看申请要求，确认双方读者都能受益。';
+  const keywords=$('exLang').value==='zh'?' ("申请友链" OR "交换友情链接")':' ("exchange links" OR "link exchange" OR "trade links")';
+  $('exSearch').href='https://www.google.com/search?q='+encodeURIComponent(data.topic+keywords);
+  if(options.length)candidates.append(...options.map(exCandidate));
+  else candidates.append(el('p','暂时没有新的匹配入口。可以自行搜索后添加合作网站，或回工作台补充行业词。','exBlank'));
+}
+function exMonitorEligibility(){
+  const ready=$('exPhase').value==='agreed'&&$('exOwnPage').value.trim()&&$('exOtherPage').value.trim();
+  $('exMonitorRow').hidden=!ready;
+  if(!ready)$('exMonitor').checked=false;
+}
+function editExchange(r=null,source=null){
+  exEditing=r;
+  $('exEditorTitle').textContent=r?'编辑合作记录':'添加合作网站';
+  $('exRules').textContent=source?.rules||'先填对方网址即可保存。申请页和实际展示链接的页面可能不同。';
+  $('exPartner').value=r?.partner_target||source?.target||'';
+  $('exMine').value=r?.own_target||state.project.url;
+  $('exSource').value=r?.source_url||source?.source_url||'';
+  $('exName').value=r?.name||source?.name||'';
+  $('exPhase').value=r?.phase||'candidate';
+  $('exLocale').value=(r?.lang||source?.lang||state.exchanges.language)==='zh'?'zh':'en';
+  $('exOwnPage').value=r?.own_page||'';
+  $('exOtherPage').value=r?.partner_page||'';
+  $('exMemo').value=r?.notes??source?.rules??'';
+  $('exMonitor').checked=!!r?.auto_monitor;exMonitorEligibility();
+  $('exError').textContent='';
+  $('exEditor').showModal();$('exEditor').scrollTop=0;
+  if(!r&&!source)$('exPartner').focus();
+}
+$('exNew').onclick=action(()=>editExchange());
+$('exCancel').onclick=()=>$('exEditor').close();
+$('exEditor').oncancel=e=>{if($('exSave').disabled)e.preventDefault()};
+$('exPhase').onchange=$('exOwnPage').oninput=$('exOtherPage').oninput=exMonitorEligibility;
+$('exFilter').onchange=$('exLang').onchange=drawExchanges;
+$('exDiscover').onclick=action(async()=>{
+  if(!$('exConsent').checked)throw Error('请先确认本次联网搜索费用。');
+  $('exConsent').checked=false;
+  $('exFeedback').textContent='正在阅读搜索结果页，核对行业词和友链申请说明…';
+  const context=exContext;
+  try{
+    const d=await api('exchanges/discover',{project_id:pid,lang:$('exLang').value,cost_confirm:true});
+    if(context!==exContext)return;
+    exOnlineMatches=d.matches;
+    $('exFeedback').textContent='读取 '+d.inspected+' 页，匹配 '+d.matches.length+' 页，无法读取 '+d.unreadable+' 页。重复域名已合并，联网线索加入跟进后保存。';
+    drawExchanges();
+  }catch(e){$('exFeedback').textContent='联网搜索失败，仍可使用已有入口。';throw e}
+});
+$('exSave').onclick=action(async()=>{
+  $('exError').textContent='';$('exCancel').disabled=true;
+  try{
+    await api('exchanges/save',{
+      project_id:pid,id:exEditing?.id,revision:exEditing?.revision,
+      partner_target:$('exPartner').value,own_target:$('exMine').value,name:$('exName').value,
+      source_url:$('exSource').value,phase:$('exPhase').value,lang:$('exLocale').value,
+      own_page:$('exOwnPage').value,partner_page:$('exOtherPage').value,
+      notes:$('exMemo').value,auto_monitor:$('exMonitor').checked
+    });
+  }catch(e){$('exError').textContent=e.message;return}
+  finally{$('exCancel').disabled=false}
+  $('exEditor').close();$('exFilter').value='all';await load();
+  $('exSaved').scrollIntoView({block:'nearest'});
+});
+
+function exchangeDraft(r){
+  const own=state.project.title,topic=state.exchanges.topic;
+  const text=r.lang==='zh'
+    ? '你好，'+r.name+' 团队！\n\n我在维护 '+own+'（'+r.own_target+'），想和你们讨论一个关于「'+topic+'」的资源合作。'+
+      '如果内容对双方读者都有帮助，我们可以在'+(r.own_page||'合适的资源页')+'介绍你们的网站 '+r.partner_target+'。'+
+      '你们是否也愿意在'+(r.partner_page||'相关页面')+'介绍我们？欢迎告知适合的页面和收录要求。谢谢！'
+    : 'Hello '+r.name+' team,\n\nI maintain '+own+' ('+r.own_target+'). Our readers are interested in '+topic+
+      '. Would you be open to sharing useful resources? We could feature '+r.partner_target+' on '+(r.own_page||'a relevant resource page')+
+      '. If our site would help your readers, would you consider listing it on '+(r.partner_page||'a related page')+'? Please let me know what you look for in a resource.\n\nThank you!';
+  $('exInvite').value=text;
+  const anchor=document.createElement('a');anchor.href=r.partner_target;anchor.rel='nofollow';anchor.textContent=r.name;
+  $('exMarkup').value=anchor.outerHTML;
+  $('exContact').replaceChildren(link(r.source_url||r.partner_target,r.source_url?'打开申请页 ↗':'打开对方网站 ↗'));
+  $('exCopied').textContent='';$('exDraft').showModal();$('exDraft').scrollTop=0;
+}
+async function copyExchange(field){
+  const area=$(field);
+  try{await navigator.clipboard.writeText(area.value);$('exCopied').textContent=field==='exInvite'?'邀请已复制':'链接代码已复制'}
+  catch{area.focus();area.select();$('exCopied').textContent='已选中文本，请手动复制。'}
+}
+$('exCloseDraft').onclick=()=>$('exDraft').close();
+$('exCopy').onclick=()=>copyExchange('exInvite');
+$('exCopyMarkup').onclick=()=>copyExchange('exMarkup');
 
 
 stats();render();if(token)login().catch(()=>{token='';sessionStorage.removeItem('linkwork_token');reveal(false)});
