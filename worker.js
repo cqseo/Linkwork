@@ -268,8 +268,12 @@ const niches = [
   ]],
   ['软件与在线工具', '软件使用者和开发者', ['directory','listicle','community'], [
     ['web tool','online tool','online tools','web app','tool online','在线工具','online calculator','online converter','word unscrambler'],
-    ['saas','software as a service','software','软件'],['ai tools','ai tool','ai generator','人工智能工具'],
-    ['llms.txt','openapi','mcp server','developer api']
+    ['saas','software as a service','software','软件'],['ai tools','ai tool','ai generator','人工智能工具','ai工具','ai 工具'],
+    ['developer tools','devtools','开发工具'],['open source','开源项目'],['llms.txt','openapi','mcp server','developer api']
+  ]],
+  ['技术博客与设计', '技术作者和设计师', ['community','guest','listicle'], [
+    ['tech blog','technical blog','技术博客','programming blog','编程博客'],['personal blog','个人博客'],
+    ['web design','网页设计'],['frontend','front end','前端开发']
   ]],
   ['休闲与健康服务', '门店顾客和行业从业者', ['profile','directory','association','partner'], [
     ['spa','head spa','wellness','水疗','头疗'],['massage','massage therapy','按摩'],['salon','美容室']
@@ -460,12 +464,24 @@ async function extendOnline(env,pr,profile,report,rows){
   rows.push(...sources.values());
 }
 
+// A translation, synonym or nested phrase must not count as another independent topic.
+const topicAliases=new Map(niches.flatMap(n=>n[3].flatMap(g=>g.map(t=>[t,g[0]]))));
+function uniqueTopics(tags){
+  const hits=[];
+  for(const t of [...tags].sort((a,b)=>b.length-a.length)){
+    const key=topicAliases.get(t)||t;
+    if(!hits.some(h=>(topicAliases.get(h)||h)===key||containsTopic(tokenize(h),t)))hits.push(t);
+  }
+  return hits;
+}
 function rating(row,profile,report,history){
-  const direct=row.hits.filter(t=>containsTopic(profile.primary,t));
-  const deep=direct.some(t=>t.includes(' ')||t.length>5);
+  const direct=uniqueTopics(row.hits.filter(t=>containsTopic(profile.primary,t)));
+  const specific=direct.some(t=>t.includes(' ')||/[\u3400-\u9fff]/.test(t)&&t.length>=3);
+  const topicScore=direct.length?(specific?34:29)+Math.min(6,3*(direct.length-1)):
+    row.hits.length===1&&row.hits[0]==='schema.org'?12:24;
   const proof=report.proofs.find(x=>relatedHost(domain(x.url),domain(row.url)));
   const signals=[
-    ['业务主题',direct.length?(deep?40:33):row.hits.length===1&&row.hits[0]==='schema.org'?12:24],
+    ['业务主题',topicScore],
     ['渠道与受众',profile.categories.includes(row.category)?20:0],
     ['适用市场',row.region==='global'?7:allowedRegion(row.region,report.region)?10:0],
     ['语言一致',profile.language&&row.lang===profile.language?10:0],
@@ -474,7 +490,7 @@ function rating(row,profile,report,history){
     ['历史存活记录',history.has(row.url)?5:0]
   ];
   return {url:row.url,origin:row.origin,source:row.source_url,checked:row.checked||'',
-    matched:[...new Set([...direct,...row.hits])].slice(0,4),proof,
+    matched:(direct.length?direct:uniqueTopics(row.hits)).slice(0,4),proof,
     score:signals.reduce((sum,item)=>sum+item[1],0),signals:signals.filter(s=>s[1])};
 }
 async function recommend(env,p){
@@ -528,9 +544,9 @@ async function recommend(env,p){
     "JOIN asset_checks c ON c.asset_id=a.id WHERE r.url IN (SELECT value FROM json_each(?)) AND a.state='live' AND c.status='live' LIMIT 100"
   ).bind(JSON.stringify(rows.map(r=>r.url))).all();
   const history=new Set(previous.results.map(r=>r.url)),byUrl=new Map(rows.map(row=>[row.url,row]));
-  const seen=new Set();
+  const seen=new Set(),free=url=>Number(byUrl.get(url).fee==='free');
   report.items=rows.map(row=>rating(row,profile,report,history))
-    .sort((a,b)=>b.score-a.score||a.url.localeCompare(b.url))
+    .sort((a,b)=>b.score-a.score||free(b.url)-free(a.url)||a.url.localeCompare(b.url))
     .filter(item=>{
       const h=domain(item.url);
       if(seen.has(h))return false;
@@ -626,7 +642,8 @@ async function exchangeInfo(db,pr,report){
       const host=domain(s.target);
       if(excluded.has(host)||relatedHost(host,domain(pr.url)))continue;
       const hits=JSON.parse(s.tags).filter(t=>profile.tags.includes(t)||containsTopic(profile.primary,t));
-      if(hits.length)matches.push({...s,hits,sameLanguage:s.lang===profile.language});
+      const direct=hits.filter(t=>containsTopic(profile.primary,t));
+      if(hits.length)matches.push({...s,hits:uniqueTopics(direct.length?direct:hits),sameLanguage:s.lang===profile.language});
     }
     matches.sort((a,b)=>Number(b.sameLanguage)-Number(a.sameLanguage)||b.hits.length-a.hits.length);
     return {records,matches,wordpress:await wordpressInfo(db,pr.id),language:profile.language==='zh'?'zh':'en',topic:profile.query};
@@ -662,7 +679,7 @@ async function discoverExchanges(env,pr,p){
       const hits=c.hits.filter(t=>containsTopic(tokenize(content),t));
       if(!hits.length)return;
       const snippet=content.slice(Math.max(0,invitation.index-35),invitation.index+110).replace(/\s+/g,' ');
-      matches.push({target:new URL(s.u).origin+'/',source_url:s.u,name:s.title,hits,
+      matches.push({target:new URL(s.u).origin+'/',source_url:s.u,name:s.title,hits:uniqueTopics(hits),
         lang:s.lang.toLowerCase().split(/[-_]/)[0]||lang,rules:'网页摘录 · '+snippet,online:true});
     }catch{unreadable++}
   }));

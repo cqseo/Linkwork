@@ -127,6 +127,30 @@ assert.deepEqual(results.matches.map(s=>s.target),['https://yes.example.org/']);
 assert.equal((await list()).records.length,1);
 assert.equal(one('SELECT count(*) n FROM resources').n,0);
 assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
+// Related synonyms and nested terms should not look like many separate topics.
+const sample='https://topics.example.org/';
+async function sampleReport(title){
+  urls.set(sample,()=>page(title));
+  const project=await api('projects',{url:sample});
+  await api('recommendations',{project_id:project.id});
+  const result=await api('projects/'+project.id);
+  return {...result,ranked:result.report.items.map(item=>({...item,name:result.resources.find(r=>r.id===item.id).name}))};
+}
+const mixed=await sampleReport('Indoor Playground | Outdoor Playground | Trampoline Park');
+assert.equal(mixed.ranked.length,5);
+assert.equal(mixed.ranked[0].name,'Playground Professionals');
+assert.deepEqual(mixed.ranked[0].matched.sort(),['indoor playground','outdoor playground']);
+assert.ok(mixed.ranked[0].score>mixed.ranked.find(r=>r.name==='IPEMA').score);
+assert.deepEqual(mixed.exchanges.matches.map(x=>x.name),['Playset Services']);
+const bilingual=await sampleReport('Outdoor Playground 户外游乐');
+const single=await sampleReport('Outdoor Playground');
+assert.equal(bilingual.ranked[0].score,single.ranked[0].score);
+assert.equal(bilingual.exchanges.matches[0].hits.length,1);
+const chinese=await sampleReport('免费AI工具导航');
+assert.ok(chinese.ranked.some(r=>r.name==='AI Tools Directory'&&r.route==='manual'));
+assert.ok(chinese.exchanges.matches.some(r=>r.name==='AI 制造局'));
+console.log('Distinct product topics, tie-breaks, bilingual aliases and separate exchange channels passed');
+
 db.exec('DROP TABLE exchanges; DROP TABLE exchange_sources');
 assert.equal(await list(),null);
 await cron();

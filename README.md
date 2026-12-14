@@ -1,4 +1,4 @@
-# Linkwork v0.10 · 自用外链工作台
+# Linkwork v0.11 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
 
@@ -14,9 +14,11 @@ node --experimental-vm-modules tests/preview.mjs --form
 
 | 输入 | 可以验证的操作 |
 | --- | --- |
-| `supplier.example.org` | 识别游乐设备，显示专业目录、行业协会和媒体三种渠道 |
+| `supplier.example.org` | 识别游乐设备，查看 5 个普通渠道和 1 个友链候选 |
 | `app.example.org` | 同时选择 Not Human Search 和 Demo Directory，预览、确认、查看两条模拟链接 |
 | `empty.example.org` | 体验无匹配结果，补充行业词 `flexible packaging` 后重新匹配 |
+
+试用友链时，在 `supplier.example.org` 项目下选择「友链交换 → 添加合作网站」。对方目标网址填 `https://installer.example.net/`，我方展示页填 `https://supplier.example.org/partners`，对方展示页填 `https://installer.example.net/links`。保存后点「核验」即可看到两个方向的测试链接。HTTP 本地预览只用于模拟操作，不能连接生产网站。
 
 ## 使用正式工作台
 
@@ -27,7 +29,7 @@ node --experimental-vm-modules tests/preview.mjs --form
 
 ### 评分依据
 
-匹配分上限 100。业务主题占 40，渠道和受众占 20，市场占 10，语言占 10，目录出处占 10，同行引用实证占 5，历史监测存活占 5。缺失证据的维度不加分。仅有结构化标记的匹配权重低于直接业务词。费用和自动提交能力独立展示。未接入流量、Google 收录或排名数据。
+匹配分上限 100。业务主题占 40，渠道和受众占 20，市场占 10，语言占 10，目录出处占 10，同行引用实证占 5，历史监测存活占 5。缺失证据的维度不加分。业务主题按直接命中的短语和独立主题数量计分，同义词、翻译和短语内重复词不累加。仅有结构化标记的匹配权重低于直接业务词。同分时优先显示已知免费渠道。费用和自动提交能力独立展示。未接入流量、Google 收录或排名数据。
 
 ### 发布方式
 
@@ -36,6 +38,26 @@ node --experimental-vm-modules tests/preview.mjs --form
 - **人工办理**　编辑联系、需要会员或本人认证、费用未知等渠道只准备资料。可创建任务并在取得公开网址后核验链接。新搜索候选的费用与自动化权限默认未知。
 
 公开 HTML 核验区分来源域名、目标主机、路径和查询参数。仅靠 JavaScript 渲染的链接可能需要人工复核。健康监测默认关闭，须在 Cloudflare 配置定时触发器并在「已发布外链」中开启。每次最多检查 5 条已记录链接。
+
+## 友链交换
+
+工作台的「友链交换」会显示当前项目的候选入口或需要复核的记录。初始数据分为 42 个外链渠道和 [14 个友链入口](data/exchange-seed.json)。候选基于项目页面、补充行业词和已有分析结果匹配，同语言优先。页面给出来源、查阅日期及对方要求。网站可能更改规则或停止受理，请先看原页。系统不承诺申请通过、获得流量或提升排名。
+
+1. 从候选中选「看要求 → 加入跟进」，也可手动添加合作方，只需填写对方目标网址。每个项目按对方主机去重，忽略 www。若行业不合适，回工作台补充关键词。无需密钥即可手动打开 Google 搜索。配置搜索服务后，还可在确认费用后发起一次搜索，最多读取 4 个网页核对行业和申请意向。联网线索加入跟进后才保存。
+2. 用「合作资料」生成和修改中英文邀请草稿，确认后自行联系。对方要求先挂链接时，可以复制 HTML 放到自有网站，或使用下方的 WordPress 同步。是否接受邀请由对方决定。优先选择对读者有帮助的资源，避免以排名为目的的大规模互换。参见 [Google 搜索的链接垃圾政策](https://developers.google.com/search/docs/essentials/spam-policies#link-spam)。
+3. 按实际沟通填写进度。对方同意后仍需核验。以我方网站 A、合作网站 B 为例，**我方展示页**是 A 上放置 B 链接的页面，**对方展示页**是 B 上放置 A 链接的页面。申请入口单独保存，可以和展示页不同。目标地址指希望用户点击链接后到达的页面。
+4. 点击「核验」可单独查一边或同时查两边。两页都找到指定目标才显示「双向已核验」。展示页须归属对应目标域名。比较协议、主机、路径、查询参数，忽略 www、片段和末尾斜杠。核验保存最近一次结果、可见锚文本、常用 rel 标记和上次找到的时间。目标或展示页变更后重新核验。记录独立保存，不计入普通发布任务和外链数。
+5. 已同意且两个展示页均已填写时，可单独勾选每 7 天核验。在 Cloudflare 配置定时触发器后，每次最多处理 2 组到期合作，独立于普通外链监测开关。遇到读取失败、展示页跳转等情况会标记待复核，约 1 天后重试。HTML 中未找到链接时请核查脚本渲染和访问限制。系统不会因一次检查失败自动撤链或发送催促信息。
+
+### 自有 WordPress 网站自动挂链（可选）
+
+1. 完成部署后，在「友链交换 → 接入 WordPress」里生成项目只读连接码。连接码只用于读取获准的展示信息。请妥善保存，勿写入文章、短代码或公开仓库。
+2. 在自有 WordPress 站点的「插件 → 安装插件 → 上传插件」上传 [linkwork-friends.zip](wordpress/linkwork-friends.zip) 并启用（PHP 7.4+）。在「设置 → 阅读 → Linkwork 友链」填入连接码并保存。插件需要能通过 HTTPS 访问工作台。若工作台有额外网关，需确保只读接口可从该 WordPress 服务访问。
+3. 在单篇文章或页面放入短代码 `[linkwork_friends]`。用发布后的固定链接填写合作记录的「我方展示页」。只有固定链接相符的页面会输出 HTML。
+4. 对需要展示的记录逐条点「挂到我方」，核对展示页和目标后确认。插件只会读取这些记录的网站名、目标网址和展示页，默认使用 `rel="nofollow"`。每个项目最多 50 条。插件按访问读取数据并缓存 5 分钟，失败时短暂缓存空结果。启用整页缓存时可能需要清理缓存。授权和公开显示分开，点击「核验」检查实际页面。
+5. 「撤下挂链」、暂停、拒绝、修改名称、任一目标网址或我方展示页都会撤销该条授权。断开连接会注销项目连接码并同时撤销全部授权，保留记录。重新连接后需逐条选择。手动粘贴的 HTML 仍需自行维护。
+
+[插件源码](wordpress/linkwork-friends.php) 与压缩包一起维护。运行 `python3 scripts/package-wordpress.py` 可以从源码重新生成压缩包。
 
 ## 部署与升级
 
@@ -50,15 +72,23 @@ node --experimental-vm-modules tests/preview.mjs --form
 
 新数据库依次执行 `schema.sql` 和 `migrations/` 下的编号 SQL。已有环境先核对已执行的迁移，备份当前数据库，在测试环境验证缺少的迁移后再应用。
 
-从 v0.9 升级时，确认 0002–0007 已完成，再执行 [0008_recommendations.sql](migrations/0008_recommendations.sql)。此迁移创建推荐记录和页面信号表，补入 26 个初始渠道，不覆盖已有目录记录及其标签。迁移后同步上传两个应用模块。重新打开项目并点击「生成推荐」，或重新输入网址以提取新信号。需要回退时可恢复旧模块并保留新增表。
+| 升级顺序 | 用途 |
+| --- | --- |
+| 完成 0002–0007 后执行 [0008_recommendations.sql](migrations/0008_recommendations.sql) | 创建推荐记录和页面信号，补入前 26 个渠道 |
+| [0009_link_exchanges.sql](migrations/0009_link_exchanges.sql) | 从 v0.10 升级时从这里开始，加入 16 个普通渠道、14 个友链入口和合作记录 |
+| [0010_wordpress_friends.sql](migrations/0010_wordpress_friends.sql) | 创建只读连接、授权表和撤销触发器。默认没有任何链接授权 |
+
+更新时保留已有目录及标签。完成迁移后同时发布两个应用模块，重新打开项目并点「重新匹配」。如需回退，请先断开 WordPress 连接并清理缓存，再恢复旧模块，保留新增表供以后使用。
 
 ## 验证和维护
 
 ```sh
 node --experimental-vm-modules tests/smoke.mjs
 node scripts/seed-migration.mjs --check
+node scripts/exchange-migration.mjs --check
+python3 scripts/package-wordpress.py --check
 ```
 
-测试使用 SQLite、模拟搜索结果、模拟 AI 和隔离的第三方响应。GitHub Actions 还在 Chrome 中检查 1440、390、320 像素布局与双渠道提交。安装了 Chrome 的本地环境可设置 `RUN_UI=1`，以及可选的 `CHROME_PATH`。真实平台页面和 Cloudflare 绑定仍需在对应环境验证。GitHub Actions 不会部署生产服务。
+测试使用 SQLite、模拟搜索结果、模拟 AI 和隔离的第三方响应。测试还需要 Python 3 核对插件包。GitHub Actions 使用 PHP 命令行和模拟 WordPress 函数验证短代码，在 Chrome 中检查双渠道提交、友链核验、WordPress 授权和 1440、1024、768、390、375、320 像素布局。安装了 Chrome 的本地环境可设置 `RUN_UI=1`，以及可选的 `CHROME_PATH`。真实平台页面和 Cloudflare 绑定仍需在对应环境验证。GitHub Actions 不会部署生产服务。
 
 归档采集见 [collector/README.md](collector/README.md)。原始域名和历史页面单独处理，经过复核的渠道再进入目录。现有版本以单人使用为前提，共享 D1 配额。商业化前需另行完成用户隔离、用量管理及上线评审。
