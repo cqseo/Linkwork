@@ -12,6 +12,7 @@ const published='https://directory.example.net/apps/1';
 const listing=target=>'https://nothumansearch.ai/site/'+new URL(target).hostname;
 const redLink='<a href="https://red.example.net/about" rel="nofollow">Red Play</a>';
 const blueLink='<a href="https://blue.example.net/">Blue Play</a>';
+urls.set('https://review.example.net/submit',()=>page('Add your company','','<form></form>'));
 urls.set('https://review.example.net/parks',async()=>{
   await new Promise(resolve=>setTimeout(resolve,200));
   return page('Equipment comparison','',redLink+blueLink+'<a href="/submit">Add your company</a>');

@@ -179,6 +179,20 @@ async function walkthrough(){
   all('.peerItem button').find(b=>b.textContent==='跟进友链').click();
   await until(()=>ui('exEditor').open&&ui('exSource').value.includes('community.example.net/apply'),'exchange handoff');
   ui('exCancel').click();await delay(60);
+  all('[data-tab=quality]')[0].click();
+  await until(()=>ui('qcItems').textContent.includes('竞品引用页'),'automatic lead capture');
+  all('#qcItems button').find(b=>b.textContent==='检查入口').click();
+  await until(()=>ui('qcItems').textContent.includes('发现申请提示'),'channel assessment');
+  expect(ui('qcItems').textContent.includes('75 分'),'channel score');
+  all('#qcItems summary')[0].click();
+  await widthCheck('review candidate');
+  all('#qcItems button').find(b=>b.textContent==='本项目忽略').click();
+  await until(()=>ui('qcItems').textContent.includes('暂无符合条件'),'dismiss candidate');
+  ui('qcFilter').value='ignored';ui('qcFilter').dispatchEvent(new Event('change'));
+  await until(()=>ui('qcItems').textContent.includes('恢复候选'),'restore option');
+  ui('qcScope').value='catalog';ui('qcScope').dispatchEvent(new Event('change'));
+  await until(()=>all('#qcItems article').length===20,'paginated quality');
+  await widthCheck('review library');
   all('[data-tab=competitors]')[0].click();
   ui('projects').value='1';ui('projects').dispatchEvent(new Event('change'));
   await until(()=>ui('peerScope').textContent.includes('app.example.org')&&!ui('peerStart').disabled,'switch from peers');
@@ -215,7 +229,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px channel quality, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){

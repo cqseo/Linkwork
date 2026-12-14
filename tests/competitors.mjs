@@ -81,6 +81,7 @@ assert.equal((await call('read')).run.counts.remaining,8);
 const concurrent=await Promise.all([call('next',job),call('next',job)]);
 assert.deepEqual(concurrent.map(r=>r.processed),[4,4]);
 assert.equal(requests.filter(x=>x.u===a).length,1);
+assert.ok((await api('quality/list',p)).items.some(x=>x.url==='https://first.example.org/add'&&x.origin==='competitor'));
 const run=(await call('read',job)).run;
 assert.deepEqual(run.counts,{total:12,remaining:0,found:7,failed:1,excluded:2,absent:2});
 assert.deepEqual(run.peers,peers);

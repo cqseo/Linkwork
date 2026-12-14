@@ -67,6 +67,7 @@ await api('recommendations',{...playId,online:true,use_ai:true,cost_confirm:true
 const ext=await api('projects/'+play.id);
 assert.equal(lookups,3);
 assert.equal(ext.report.warnings.length,1);
+assert.ok((await api('quality/list',playId)).items.some(x=>x.url===entry&&x.origin==='search'));
 assert.equal(ext.report.peers[0].host,peer);
 assert.deepEqual(ext.report.proofs,[{url:source,peer}]);
 assert.ok(ext.report.items.some(r=>r.url===entry&&r.proof.peer===peer&&r.route==='manual'));

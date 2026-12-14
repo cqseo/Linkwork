@@ -83,4 +83,5 @@ await import('./recommendations.mjs');
 await import('./exchanges.mjs');
 await import('./wordpress.mjs');
 await import('./competitors.mjs');
+await import('./quality.mjs');
 if(process.env.GITHUB_ACTIONS==='true'||process.env.RUN_UI==='1')await import('./ui.mjs');
