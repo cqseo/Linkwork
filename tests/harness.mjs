@@ -63,15 +63,20 @@ export async function fixture(){
   const DB={
     prepare(q){
       const stmt=db.prepare(q);
-      const bind=(...args)=>({bind,first:async()=>stmt.get(...args)??null,
-        all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:stmt.run(...args)})});
+      const bind=(...args)=>{
+        const runSync=()=>({meta:stmt.run(...args)});
+        return {bind,first:async()=>stmt.get(...args)??null,
+          all:async()=>({results:stmt.all(...args)}),run:async()=>runSync(),runSync};
+      };
       return bind();
     },
     async batch(stmts){
       db.exec('BEGIN');
       try{
         const results=[];
-        for(const s of stmts)results.push(await s.run());
+        // A single SQLite connection cannot begin another batch mid-transaction.
+        // Keep the batch atomic while the surrounding Worker requests race.
+        for(const s of stmts)results.push(s.runSync());
         db.exec('COMMIT');return results;
       }catch(e){db.exec('ROLLBACK');throw e}
     }

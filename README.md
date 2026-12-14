@@ -1,4 +1,4 @@
-# Linkwork v0.11 · 自用外链工作台
+# Linkwork v0.12 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
 
@@ -14,7 +14,7 @@ node --experimental-vm-modules tests/preview.mjs --form
 
 | 输入 | 可以验证的操作 |
 | --- | --- |
-| `supplier.example.org` | 识别游乐设备，查看 5 个普通渠道和 1 个友链候选 |
+| `supplier.example.org` | 识别游乐设备，查看 9 个普通渠道和 1 个友链候选 |
 | `app.example.org` | 同时选择 Not Human Search 和 Demo Directory，预览、确认、查看两条模拟链接 |
 | `empty.example.org` | 体验无匹配结果，补充行业词 `flexible packaging` 后重新匹配 |
 
@@ -39,9 +39,48 @@ node --experimental-vm-modules tests/preview.mjs --form
 
 公开 HTML 核验区分来源域名、目标主机、路径和查询参数。仅靠 JavaScript 渲染的链接可能需要人工复核。健康监测默认关闭，须在 Cloudflare 配置定时触发器并在「已发布外链」中开启。每次最多检查 5 条已记录链接。
 
+## 竞品外链
+
+录入项目后点「竞品外链」。首次打开时会带入此前联网推荐中识别出的同行和来源页，可直接修改。最多比较 3 个竞品域名。主域名匹配自身及子域名，输入子域名时只匹配它及下级域名，忽略 www 前缀。
+
+- **联网查找**　勾选后对每个域名执行 1 次可能收费的搜索，最多取前 8 个结果。搜索服务无法覆盖全部外链。部分搜索失败时保留其余结果。
+- **导入报告**　支持 Semrush 的 `Source URL`、Ahrefs 的 `Referring page URL` 等来源页列。可导入不超过 12 MB 的 CSV 或 TSV，支持 UTF-8 和带 BOM 的 UTF-16。文件在浏览器中解析，只发送来源网址。表头无法识别时可单独复制来源页列，请勿使用目标页列。
+- **粘贴网址**　每行一个公开来源页的完整网址。未配置搜索服务时，也可点击竞品域名下的搜索链接自行找页面。不要填写私有地址、带签名或密钥的链接。
+
+点击「开始核验」。优先覆盖不同来源网站，每轮最多核验 150 页，每批最多 4 页。大文件只取前 150 个不同来源网址，可分批导入。离开页面后可再打开历史记录继续，中断批次最长约 3 分钟后可以重查。支持单独重试读取失败的页面。历史下拉框展示最近 30 轮。
+
+### 看懂报告
+
+系统按来源主机归并，优先显示本轮未发现我方链接、且引用更多竞品的网站。在「查看引用页及锚文本」能看到实际来源、目标路径、锚文本、常见 rel 标记、页面 robots 声明及核验时间。每个引用页对每个竞品只展示一条直链样例，目标路径省略查询参数和片段。纯文字提及、中转链接、跨域跳转和搜索摘要均不算直链证据。动态渲染可能导致遗漏。
+
+| 标记 | 如何处理 |
+| --- | --- |
+| 本次未见我方 | 已查到的页面和项目已有的核验记录中没有我方直链。样本有限，不能推断整个来源网站 |
+| 已有我方链接 | 该网站的某个已查页面指向项目域名，或项目已有来自该来源主机的已核验外链、友链 |
+| 申请入口待核实 | 原页包含同站投稿或入驻线索，先确认平台是否收录、是否收费 |
+| 资源库入口 | 找到适用的同站渠道，须核对具体使用条件 |
+| 友链申请 | 可带入「友链交换」，核实对方条件并自行联系 |
+| 联系页面或仅有引用证据 | 可做选题或合作线索，尚不能确认可投稿 |
+
+点击「加入外链机会」会在当前项目保存一条待核实资源，不创建发布任务、不发送邀请。「导出证据」导出全部已找到的引用样例，包括筛选范围以外的已知来源。未测量真实流量、索引或排名收益。
+
+### 试跑
+
+本地预览中使用项目 `supplier.example.org`，竞品填 `red.example.net` 和 `blue.example.net`。粘贴下方 5 个模拟来源页，应得到 4 个引用网站，其中 3 个未见我方，1 个已有我方链接。第一项同时引用两个竞品并提供同站提交入口。
+
+```text
+https://review.example.net/parks
+https://reviews.example.org/list
+https://community.example.net/friends
+https://industry.example.net/news
+https://notes.example.net/article
+```
+
+已部署的联网环境可使用 [游乐行业样例 CSV](data/playground-referring-pages.csv)。竞品填 `weirooplay.com` 和 `dreamlandplayground.com`。这份文件汇总了 2026 年 12 月 14 日查阅的 4 个公开页面、6 组页面与竞品的引用关系。导入时仅使用来源网址，去重后重新核验，以本轮实际读取结果为准。
+
 ## 友链交换
 
-工作台的「友链交换」会显示当前项目的候选入口或需要复核的记录。初始数据分为 42 个外链渠道和 [14 个友链入口](data/exchange-seed.json)。候选基于项目页面、补充行业词和已有分析结果匹配，同语言优先。页面给出来源、查阅日期及对方要求。网站可能更改规则或停止受理，请先看原页。系统不承诺申请通过、获得流量或提升排名。
+工作台的「友链交换」会显示当前项目的候选入口或需要复核的记录。初始数据分为 80 个外链渠道和 [14 个友链入口](data/exchange-seed.json)。候选基于项目页面、补充行业词和已有分析结果匹配，同语言优先。页面给出来源、查阅日期及对方要求。网站可能更改规则或停止受理，请先看原页。系统不承诺申请通过、获得流量或提升排名。
 
 1. 从候选中选「看要求 → 加入跟进」，也可手动添加合作方，只需填写对方目标网址。每个项目按对方主机去重，忽略 www。若行业不合适，回工作台补充关键词。无需密钥即可手动打开 Google 搜索。配置搜索服务后，还可在确认费用后发起一次搜索，最多读取 4 个网页核对行业和申请意向。联网线索加入跟进后才保存。
 2. 用「合作资料」生成和修改中英文邀请草稿，确认后自行联系。对方要求先挂链接时，可以复制 HTML 放到自有网站，或使用下方的 WordPress 同步。是否接受邀请由对方决定。优先选择对读者有帮助的资源，避免以排名为目的的大规模互换。参见 [Google 搜索的链接垃圾政策](https://developers.google.com/search/docs/essentials/spam-policies#link-spam)。
@@ -78,6 +117,8 @@ node --experimental-vm-modules tests/preview.mjs --form
 | [0009_link_exchanges.sql](migrations/0009_link_exchanges.sql) | 从 v0.10 升级时从这里开始，加入 16 个普通渠道、14 个友链入口和合作记录 |
 | [0010_wordpress_friends.sql](migrations/0010_wordpress_friends.sql) | 创建只读连接、授权表和撤销触发器。默认没有任何链接授权 |
 
+从 v0.11 升级请先执行 [0011_competitor_research.sql](migrations/0011_competitor_research.sql) 建立竞品核验和历史记录表，再执行 [0012_catalog_growth.sql](migrations/0012_catalog_growth.sql) 补入 38 个普通渠道。可在 [渠道数据](data/catalog-seed-006.json) 查看各网站的入口、来源、限制及查阅日期。
+
 更新时保留已有目录及标签。完成迁移后同时发布两个应用模块，重新打开项目并点「重新匹配」。如需回退，请先断开 WordPress 连接并清理缓存，再恢复旧模块，保留新增表供以后使用。
 
 ## 验证和维护
@@ -86,9 +127,10 @@ node --experimental-vm-modules tests/preview.mjs --form
 node --experimental-vm-modules tests/smoke.mjs
 node scripts/seed-migration.mjs --check
 node scripts/exchange-migration.mjs --check
+node scripts/catalog-migration.mjs --check
 python3 scripts/package-wordpress.py --check
 ```
 
-测试使用 SQLite、模拟搜索结果、模拟 AI 和隔离的第三方响应。测试还需要 Python 3 核对插件包。GitHub Actions 使用 PHP 命令行和模拟 WordPress 函数验证短代码，在 Chrome 中检查双渠道提交、友链核验、WordPress 授权和 1440、1024、768、390、375、320 像素布局。安装了 Chrome 的本地环境可设置 `RUN_UI=1`，以及可选的 `CHROME_PATH`。真实平台页面和 Cloudflare 绑定仍需在对应环境验证。GitHub Actions 不会部署生产服务。
+测试使用 SQLite、模拟搜索结果、模拟 AI 和隔离的第三方响应。测试还需要 Python 3 核对插件包。GitHub Actions 使用 PHP 命令行和模拟 WordPress 函数验证短代码，在 Chrome 中检查竞品文件导入、暂停续查、证据和项目隔离、双渠道提交、友链核验、WordPress 授权和 1440、1024、768、390、375、320 像素布局。安装了 Chrome 的本地环境可设置 `RUN_UI=1`，以及可选的 `CHROME_PATH`。真实平台页面和 Cloudflare 绑定仍需在对应环境验证。GitHub Actions 不会部署生产服务。
 
 归档采集见 [collector/README.md](collector/README.md)。原始域名和历史页面单独处理，经过复核的渠道再进入目录。现有版本以单人使用为前提，共享 D1 配额。商业化前需另行完成用户隔离、用量管理及上线评审。
