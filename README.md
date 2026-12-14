@@ -1,14 +1,159 @@
-# Linkwork v0.9 — 自用外链工作台
+# Linkwork v0.13 · 自用外链工作台
 
-Cloudflare Workers + D1 + Workers AI + Browser Run. URL-first projects, categorized opportunities, shared topic-indexed catalog, explicit approvals, execution records, link verification and opt-in monitoring. Single owner only.
+输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
 
-## Deployment
-Upload worker.js as the main module and index.html as a text module. Bind DB, AI and BROWSER. Set ADMIN_TOKEN securely in Cloudflare; never commit credentials. Optional search configuration is explicit opt-in (may cost money). Apply schema.sql and numbered migrations in order to a new database; production migrations must be verified before use. The public shell contains no private records and is noindex. GitHub Actions runs mocked API checks; production deployment is via Cloudflare API.
+## 本机运行真实项目
 
-## Tested platform
-Not Human Search: official homepage form, URL only. Check existing listing first; preview, explicit consent, domain-level durable attempt lock, one submit, then independently verify the direct homepage link. Pending or uncertain results must not be resubmitted. Public listing existence is not evidence of Google indexing or ranking. First pilot independently verified in Cloudflare Browser Run; platform adapter integration is separately tested.
+使用 Node.js 22.13 或更新版本，在仓库根目录执行下列命令。只需在首次使用或更新依赖后执行 `npm ci`。
 
-Generic directory execution only supports explicitly permitted, confirmed free HTTPS forms and bounded fields; no CAPTCHA bypass, automatic signup, payment or spam. Never store credentials in shared catalog. Do not copy proprietary databases.
+```sh
+npm ci
+npm start
+```
 
-## Limitations
-Live end-to-end testing is incomplete. D1 daily quota is shared across the Cloudflare account. Optional evidence/usage tables may be missing until migration 0006 succeeds. Before public commercialization add tenant isolation, network egress controls, request limits, secret management, security review and billing.
+打开 [本机工作台](http://127.0.0.1:8787/)，使用启动时终端显示的随机管理密钥。服务仅监听本机，项目、密钥和本地 D1 存在用户目录的 `.linkwork` 下，重启保留。初次启动自动建表，升级只运行尚未登记的迁移。每 15 分钟检查已启用的定时任务，关闭进程后暂停。该实例独立于云端，支持访问真实公开网站和已授权的官方 API 提交。可通过环境变量 `BRAVE_SEARCH_API_KEY` 配置搜索。本地未绑定 Workers AI 和云浏览器，公网 WordPress 无法直接访问本机。
+
+## 自动采集与资源检查
+
+1. 联网推荐与竞品引用页核验会把合适的公开入口收进「资源检查 → 本项目候选」。已有资源库记录自动去重。引用页需要有真实竞品链接，已链接我方的样本和友链交换申请不进入普通候选。旧项目可点「补采历史记录」，读取最近 100 个已核实的竞品引用页和 100 条项目资源。
+2. 点击「检查全部到期入口」会对所选范围分批读取公开 HTML，每批最多 3 个，可在批次之间停止。列表筛选只影响显示。页面明确暂停申请、404／410、跨域跳转、外链交易等情况会被排除。403、超时与服务异常只暂缓自动提交，保留候选待复查。
+3. 入口评分独立于网站匹配分。公开 HTML 可读得 25 分，有标题加 10 分，有申请或投稿提示加 30 分，在有提示时发现表单加 10 分，有成功上线并经回访核验的记录加 25 分。普通搜索框也可能是表单，仍需打开入口核实规则。分数不代表权重、流量、收录、自动发布许可或排名收益。
+4. 「本项目忽略」只影响当前项目。「全局暂停」影响所有项目。恢复后可重新检查。审核可读的入口时，选择市场、语言并补充行业标签即可加入全球资源库，后续在其他项目重新匹配。不会共享草稿、任务、私有备注或发布授权。
+5. 定时检查与每日检索默认关闭，均依赖定时触发器。启用全局检查后每次处理最多 3 个到期入口，正常检查间隔 7 天，临时失败 1 天后重试。启用每日检索需确认费用，每次触发最多轮到一个到期项目，每项目每 24 小时最多调用一次搜索，最多处理 8 个结果。检索和检查不会自动发布或联系站长。
+
+
+## 离线试用
+
+本机使用 Node.js 22.13 或更新版本，无需安装 npm 依赖。
+
+```sh
+node --experimental-vm-modules tests/preview.mjs --form
+```
+
+打开 [本地预览](http://127.0.0.1:8787/)，用 `test-only` 进入。此命令只提供模拟数据，所有提交均在内存中处理，停止进程后清空。正式服务请使用单独生成的管理员密钥。
+
+| 输入 | 可以验证的操作 |
+| --- | --- |
+| `supplier.example.org` | 识别游乐设备，查看 9 个普通渠道和 1 个友链候选 |
+| `app.example.org` | 同时选择 Not Human Search 和 Demo Directory，预览、确认、查看两条模拟链接 |
+| `empty.example.org` | 体验无匹配结果，补充行业词 `flexible packaging` 后重新匹配 |
+
+试用友链时，在 `supplier.example.org` 项目下选择「友链交换 → 添加合作网站」。对方目标网址填 `https://installer.example.net/`，我方展示页填 `https://supplier.example.org/partners`，对方展示页填 `https://installer.example.net/links`。保存后点「核验」即可看到两个方向的测试链接。HTTP 本地预览只用于模拟操作，不能连接生产网站。
+
+## 使用正式工作台
+
+1. 在「工作台」输入有权管理的网站。默认只读取该页面和自有资源库，推荐阶段不提交资料。可在「调整行业与市场」补充关键词或限定市场。
+2. 可选「AI 分析」和「联网扩展与同行分析」。前者调用 Workers AI，后者向已配置的搜索服务发送业务关键词和相似网站域名，可能产生费用。最多执行 4 次搜索，选取 2 个相似网站候选并读取最多 4 个潜在引用页面。只有在公开 HTML 读到指向相似域名的链接才记录证据。同行关系仍需确认。
+3. 打开「为何推荐」核对匹配词、评分明细和来源。历史项目中已存在的资源会保留原备注和任务。重新匹配更新本次推荐列表。之前的资源仍可在「外链机会」查看。
+4. 选择一个渠道或勾选最多 3 个渠道。每个渠道独立记录执行情况。只有实际公开页面中的目标链接通过核验后，才会进入已上线统计。审核中、未确认和重复记录均可回访，不自动重发。
+
+### 评分依据
+
+匹配分上限 100。业务主题占 40，渠道和受众占 20，市场占 10，语言占 10，目录出处占 10，同行引用实证占 5，历史监测存活占 5。缺失证据的维度不加分。业务主题按直接命中的短语和独立主题数量计分，同义词、翻译和短语内重复词不累加。仅有结构化标记的匹配权重低于直接业务词。同分时优先显示已知免费渠道。费用和自动提交能力独立展示。未接入流量、Google 收录或排名数据。
+
+### 发布方式
+
+- **官方 API**　[Not Human Search](https://nothumansearch.ai/about) 只提交网站首页。检查公开详情页后按域名加锁，写入前再次检查。结果不明确时请在任务中回访。原有的浏览器适配仍兼容，但不会在 API 失败时自动切换并重发。
+- **表单待预览**　限资源已标记免费、允许自动化的同源 HTTPS 目录表单。先确认授权，自动识别字段、填入已保存资料或生成简介，核对实际字段后再确认发送。预览有效期 30 分钟，资料变更、重新预览或已尝试的任务不能复用旧确认。登录、验证码、付款、上传及不确定字段交给人工处理。
+- **人工办理**　编辑联系、需要会员或本人认证、费用未知等渠道只准备资料。可创建任务并在取得公开网址后核验链接。新搜索候选的费用与自动化权限默认未知。
+
+公开 HTML 核验区分来源域名、目标主机、路径和查询参数。仅靠 JavaScript 渲染的链接可能需要人工复核。健康监测默认关闭，须在 Cloudflare 配置定时触发器并在「已发布外链」中开启。每次最多检查 5 条已记录链接。
+
+## 竞品外链
+
+录入项目后点「竞品外链」。首次打开时会带入此前联网推荐中识别出的同行和来源页，可直接修改。最多比较 3 个竞品域名。主域名匹配自身及子域名，输入子域名时只匹配它及下级域名，忽略 www 前缀。
+
+- **联网查找**　勾选后对每个域名执行 1 次可能收费的搜索，最多取前 8 个结果。搜索服务无法覆盖全部外链。部分搜索失败时保留其余结果。
+- **导入报告**　支持 Semrush 的 `Source URL`、Ahrefs 的 `Referring page URL` 等来源页列。可导入不超过 12 MB 的 CSV 或 TSV，支持 UTF-8 和带 BOM 的 UTF-16。文件在浏览器中解析，只发送来源网址。表头无法识别时可单独复制来源页列，请勿使用目标页列。
+- **粘贴网址**　每行一个公开来源页的完整网址。未配置搜索服务时，也可点击竞品域名下的搜索链接自行找页面。不要填写私有地址、带签名或密钥的链接。
+
+点击「开始核验」。优先覆盖不同来源网站，每轮最多核验 150 页，每批最多 4 页。大文件只取前 150 个不同来源网址，可分批导入。离开页面后可再打开历史记录继续，中断批次最长约 3 分钟后可以重查。支持单独重试读取失败的页面。历史下拉框展示最近 30 轮。
+
+### 看懂报告
+
+系统按来源主机归并，优先显示本轮未发现我方链接、且引用更多竞品的网站。在「查看引用页及锚文本」能看到实际来源、目标路径、锚文本、常见 rel 标记、页面 robots 声明及核验时间。每个引用页对每个竞品只展示一条直链样例，目标路径省略查询参数和片段。纯文字提及、中转链接、跨域跳转和搜索摘要均不算直链证据。动态渲染可能导致遗漏。
+
+| 标记 | 如何处理 |
+| --- | --- |
+| 本次未见我方 | 已查到的页面和项目已有的核验记录中没有我方直链。样本有限，不能推断整个来源网站 |
+| 已有我方链接 | 该网站的某个已查页面指向项目域名，或项目已有来自该来源主机的已核验外链、友链 |
+| 申请入口待核实 | 原页包含同站投稿或入驻线索，先确认平台是否收录、是否收费 |
+| 资源库入口 | 找到适用的同站渠道，须核对具体使用条件 |
+| 友链申请 | 可带入「友链交换」，核实对方条件并自行联系 |
+| 联系页面或仅有引用证据 | 可做选题或合作线索，尚不能确认可投稿 |
+
+点击「加入外链机会」会在当前项目保存一条待核实资源，不创建发布任务、不发送邀请。「导出证据」导出全部已找到的引用样例，包括筛选范围以外的已知来源。未测量真实流量、索引或排名收益。
+
+### 试跑
+
+本地预览中使用项目 `supplier.example.org`，竞品填 `red.example.net` 和 `blue.example.net`。粘贴下方 5 个模拟来源页，应得到 4 个引用网站，其中 3 个未见我方，1 个已有我方链接。第一项同时引用两个竞品并提供同站提交入口。
+
+```text
+https://review.example.net/parks
+https://reviews.example.org/list
+https://community.example.net/friends
+https://industry.example.net/news
+https://notes.example.net/article
+```
+
+已部署的联网环境可使用 [游乐行业样例 CSV](data/playground-referring-pages.csv)。竞品填 `weirooplay.com` 和 `dreamlandplayground.com`。这份文件汇总了 2026 年 12 月 14 日查阅的 4 个公开页面、6 组页面与竞品的引用关系。导入时仅使用来源网址，去重后重新核验，以本轮实际读取结果为准。
+
+## 友链交换
+
+工作台的「友链交换」会显示当前项目的候选入口或需要复核的记录。初始数据分为 80 个外链渠道和 [14 个友链入口](data/exchange-seed.json)。候选基于项目页面、补充行业词和已有分析结果匹配，同语言优先。页面给出来源、查阅日期及对方要求。网站可能更改规则或停止受理，请先看原页。系统不承诺申请通过、获得流量或提升排名。
+
+1. 从候选中选「看要求 → 加入跟进」，也可手动添加合作方，只需填写对方目标网址。每个项目按对方主机去重，忽略 www。若行业不合适，回工作台补充关键词。无需密钥即可手动打开 Google 搜索。配置搜索服务后，还可在确认费用后发起一次搜索，最多读取 4 个网页核对行业和申请意向。联网线索加入跟进后才保存。
+2. 用「合作资料」生成和修改中英文邀请草稿，确认后自行联系。对方要求先挂链接时，可以复制 HTML 放到自有网站，或使用下方的 WordPress 同步。是否接受邀请由对方决定。优先选择对读者有帮助的资源，避免以排名为目的的大规模互换。参见 [Google 搜索的链接垃圾政策](https://developers.google.com/search/docs/essentials/spam-policies#link-spam)。
+3. 按实际沟通填写进度。对方同意后仍需核验。以我方网站 A、合作网站 B 为例，**我方展示页**是 A 上放置 B 链接的页面，**对方展示页**是 B 上放置 A 链接的页面。申请入口单独保存，可以和展示页不同。目标地址指希望用户点击链接后到达的页面。
+4. 点击「核验」可单独查一边或同时查两边。两页都找到指定目标才显示「双向已核验」。展示页须归属对应目标域名。比较协议、主机、路径、查询参数，忽略 www、片段和末尾斜杠。核验保存最近一次结果、可见锚文本、常用 rel 标记和上次找到的时间。目标或展示页变更后重新核验。记录独立保存，不计入普通发布任务和外链数。
+5. 已同意且两个展示页均已填写时，可单独勾选每 7 天核验。在 Cloudflare 配置定时触发器后，每次最多处理 2 组到期合作，独立于普通外链监测开关。遇到读取失败、展示页跳转等情况会标记待复核，约 1 天后重试。HTML 中未找到链接时请核查脚本渲染和访问限制。系统不会因一次检查失败自动撤链或发送催促信息。
+
+### 自有 WordPress 网站自动挂链（可选）
+
+1. 完成部署后，在「友链交换 → 接入 WordPress」里生成项目只读连接码。连接码只用于读取获准的展示信息。请妥善保存，勿写入文章、短代码或公开仓库。
+2. 在自有 WordPress 站点的「插件 → 安装插件 → 上传插件」上传 [linkwork-friends.zip](wordpress/linkwork-friends.zip) 并启用（PHP 7.4+）。在「设置 → 阅读 → Linkwork 友链」填入连接码并保存。插件需要能通过 HTTPS 访问工作台。若工作台有额外网关，需确保只读接口可从该 WordPress 服务访问。
+3. 在单篇文章或页面放入短代码 `[linkwork_friends]`。用发布后的固定链接填写合作记录的「我方展示页」。只有固定链接相符的页面会输出 HTML。
+4. 对需要展示的记录逐条点「挂到我方」，核对展示页和目标后确认。插件只会读取这些记录的网站名、目标网址和展示页，默认使用 `rel="nofollow"`。每个项目最多 50 条。插件按访问读取数据并缓存 5 分钟，失败时短暂缓存空结果。启用整页缓存时可能需要清理缓存。授权和公开显示分开，点击「核验」检查实际页面。
+5. 「撤下挂链」、暂停、拒绝、修改名称、任一目标网址或我方展示页都会撤销该条授权。断开连接会注销项目连接码并同时撤销全部授权，保留记录。重新连接后需逐条选择。手动粘贴的 HTML 仍需自行维护。
+
+[插件源码](wordpress/linkwork-friends.php) 与压缩包一起维护。运行 `python3 scripts/package-wordpress.py` 可以从源码重新生成压缩包。
+
+## 部署与升级
+
+| 配置 | 用途 |
+| --- | --- |
+| `worker.js` + `index.html` | 入口 ES 模块和同名文本模块，需一起发布 |
+| `DB` | 必需的 Cloudflare D1 绑定 |
+| `ADMIN_TOKEN` | 必需的 Cloudflare Secret，禁止写入仓库 |
+| `AI` | 可选，启用业务分析、文案生成或可用的联网搜索服务 |
+| `BRAVE_SEARCH_API_KEY` | 可选搜索服务密钥，有此配置时优先使用 |
+| `BROWSER` | 可选，目录表单使用 Browser Run 脚本能力，官方 API 无此依赖 |
+
+新数据库依次执行 `schema.sql` 和 `migrations/` 下的编号 SQL。已有环境先核对已执行的迁移，备份当前数据库，在测试环境验证缺少的迁移后再应用。
+
+| 升级顺序 | 用途 |
+| --- | --- |
+| 完成 0002–0007 后执行 [0008_recommendations.sql](migrations/0008_recommendations.sql) | 创建推荐记录和页面信号，补入前 26 个渠道 |
+| [0009_link_exchanges.sql](migrations/0009_link_exchanges.sql) | 从 v0.10 升级时从这里开始，加入 16 个普通渠道、14 个友链入口和合作记录 |
+| [0010_wordpress_friends.sql](migrations/0010_wordpress_friends.sql) | 创建只读连接、授权表和撤销触发器。默认没有任何链接授权 |
+
+从 v0.11 升级请先执行 [0011_competitor_research.sql](migrations/0011_competitor_research.sql) 建立竞品核验和历史记录表，再执行 [0012_catalog_growth.sql](migrations/0012_catalog_growth.sql) 补入 38 个普通渠道。可在 [渠道数据](data/catalog-seed-006.json) 查看各网站的入口、来源、限制及查阅日期。
+
+最后执行 [0013_channel_quality.sql](migrations/0013_channel_quality.sql)，初始化待检查入口和候选表。v0.12 只需补此文件。v0.9 已完成 0007 时应依次执行 0008–0013。
+
+更新时保留已有目录及标签。完成迁移后同时发布两个应用模块，重新打开项目并点「重新匹配」。如需回退，请先断开 WordPress 连接并清理缓存，再恢复旧模块，保留新增表供以后使用。
+
+## 验证和维护
+
+```sh
+npm ci
+npm test
+node scripts/seed-migration.mjs --check
+node scripts/exchange-migration.mjs --check
+node scripts/catalog-migration.mjs --check
+python3 scripts/package-wordpress.py --check
+```
+
+本机运行测试覆盖从 0007 到最新表结构的升级、旧任务保留、工作台登录保护、真实 HTML 解析、入口复用、定时触发和重启。其他测试使用 SQLite、模拟搜索结果、模拟 AI 和隔离的第三方响应。测试还需要 Python 3 核对插件包。GitHub Actions 使用 PHP 命令行和模拟 WordPress 函数验证短代码，在 Chrome 中检查竞品文件导入、暂停续查、证据和项目隔离、双渠道提交、友链核验、WordPress 授权和 1440、1024、768、390、375、320 像素布局。安装了 Chrome 的本地环境可设置 `RUN_UI=1`，以及可选的 `CHROME_PATH`。真实平台页面和 Cloudflare 绑定仍需在对应环境验证。GitHub Actions 不会部署生产服务。
+
+归档采集见 [collector/README.md](collector/README.md)。原始域名和历史页面单独处理，经过复核的渠道再进入目录。现有版本以单人使用为前提，共享 D1 配额。商业化前需另行完成用户隔离、用量管理及上线评审。
