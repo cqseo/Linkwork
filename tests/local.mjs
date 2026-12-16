@@ -8,6 +8,12 @@ const dir=mkdtempSync(join(tmpdir(),'linkwork-upgrade-'));
 let instance;
 const outboundService=async req=>{
   assert.equal(req.method,'GET');
+  if(req.url==='https://www.producthunt.com/products/sample-tool'){
+    return new Response('<a rel="ugc" href="https://vendor.example.org/?ref=producthunt&amp;utm_source=producthunt">Visit website</a>',{headers:{'content-type':'text/html'}});
+  }
+  if(req.url==='https://phindex.si/en/products/vendor.example.org'){
+    return new Response('<a href="https://vendor.example.org/?ref=phindex.si">Visit</a>',{headers:{'content-type':'text/html'}});
+  }
   if(req.url==='https://external.example.org/profile'){
     return new Response('<a rel="nofollow" href="https://vendor.example.org/?utm_source=demo">Website</a>',{headers:{'content-type':'text/html'}});
   }
@@ -69,12 +75,15 @@ try{
   const audit=await api('assets/audit',{...runner,sources:['https://external.example.org/profile']});
   assert.equal(audit.results[0].state,'verified');
   await api('automation/settings',runner);
-  await api('automation/queue',{...runner,sources:['https://external.example.org/profile']});
+  await api('automation/queue',{...runner,sources:[
+    'https://external.example.org/profile','https://www.producthunt.com/products/sample-tool',
+    'https://phindex.si/en/products/vendor.example.org','https://none.example.org/mention'
+  ]});
   await instance.tick();
   const auto=(await api('projects/'+pr.id)).automation;
   assert.equal(auto.trigger,'scheduled');
   assert.equal(auto.summary.checked,3);
-  assert.equal(auto.summary.audit[0].state,'verified');
+  assert.deepEqual(auto.summary.audit.map(item=>item.state),['verified','verified','verified','not_found']);
   assert.deepEqual(auto.queued,[]);
   assert.deepEqual(auto.summary.errors,[]);
   assert.equal(auto.summary.followup,'none');
@@ -86,7 +95,11 @@ try{
   await api('automation/settings',{...runner,enabled:false});
   assert.equal((await api('projects/'+pr.id)).automation.enabled,false);
   assert.equal((await api('projects/1')).resources[0].task_state,'pending');
-  assert.equal((await api('projects/'+pr.id)).assets[0].attr,'nofollow');
+  const links=(await api('projects/'+pr.id)).assets;
+  assert.deepEqual(links.map(a=>a.attr).sort(),['follow','nofollow','ugc']);
+  const referral=await api('assets/audit',{...runner,sources:['https://www.producthunt.com/products/sample-tool']});
+  assert.equal(referral.results[0].state,'verified');
+  assert.equal(referral.results[0].attr,'ugc');
   const saved=await api('quality/list',{...project,filter:'saved'});
   assert.equal(saved.matched,1);
   assert.equal(saved.items[0].url,'https://journal.example.net/apply');

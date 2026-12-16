@@ -110,7 +110,7 @@ const known=(sources,extra={},status)=>audit.api('assets/audit',{...params,sourc
 await known([target],{},400);
 await known([clean],{confirm:false},400);
 await known([clean],{target:'https://other.example.org/'},400);
-await known([clean,utm,hop,clean],{},400);
+await known([clean,utm,hop,clean,hop],{},400);
 await known([clean+'?secret=x'],{},400);
 assert.equal(audit.requests.length,1);
 audit.urls.set(clean,()=>page('Tool','','<a href="'+target+'" rel="noopener">Visit</a>'));
@@ -158,3 +158,21 @@ assert.equal(again.audit,undefined);
 assert.ok(audit.requests.every(r=>r.method==='GET'));
 assert.deepEqual(audit.db.prepare('PRAGMA foreign_key_check').all(),[]);
 console.log('Existing backlinks: Traditional Chinese tools, direct vs redirect, UTM, nofollow, deduplication and rechecks passed');
+
+// Match the observed public referral formats, without treating arbitrary ref values as analytics.
+const hunt='https://www.producthunt.com/products/sample-tool',phindex='https://phindex.si/en/products/media.example.org';
+const linkWith=(source,query,rel='noopener')=>audit.urls.set(source,()=>page('Tool','','<a href="'+target+'?'+query+'" rel="'+rel+'">Visit</a>'));
+linkWith(hunt,'ref=producthunt&amp;utm_source=producthunt','ugc noreferrer noopener');
+linkWith(phindex,'ref=phindex.si');
+linkWith(hop,'ref=producthunt&utm_source=producthunt');
+const refs=await known([hunt,phindex,hop]);
+assert.deepEqual(refs.results.map(r=>r.state),['verified','verified','not_found']);
+assert.equal(refs.results[0].attr,'ugc');
+assert.equal((await readAudit()).assets.filter(a=>a.live_url===hunt&&a.target_url===target).length,1);
+linkWith(hunt,'ref=producthunt&ref=producthunt');
+linkWith(phindex,'ref=phindex.si&item=2');
+assert.deepEqual((await known([hunt,phindex])).results.map(r=>r.state),['not_found','not_found']);
+linkWith(hunt,'ref=phindex.si');
+assert.equal((await known([hunt])).results[0].state,'not_found');
+assert.ok(audit.requests.every(r=>r.method==='GET'));
+console.log('Directory-specific referrals, encoded separators, UGC, functional queries and repeated keys passed');
