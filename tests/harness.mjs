@@ -58,7 +58,10 @@ export async function fixture(){
     context:vm.createContext({Response,Request,URL,AbortSignal,TextEncoder,Blob,console,
       crypto:{randomUUID,subtle:{timingSafeEqual}},fetch:offline,HTMLRewriter:FixtureRewriter})});
   const stub=new vm.SyntheticModule(['default'],function(){this.setExport('default',html)},{context:mod.context});
-  await mod.link(async s=>{assert.equal(s,'./index.html');return stub});
+  await mod.link(async spec=>{
+    if(spec==='./data/prospects.mjs')return new vm.SourceTextModule(read('data/prospects.mjs'),{context:mod.context});
+    assert.equal(spec,'./index.html');return stub;
+  });
   await mod.evaluate();
   const DB={
     prepare(q){

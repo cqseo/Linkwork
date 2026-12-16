@@ -1,4 +1,5 @@
 import HTML from './index.html';
+import prospects from './data/prospects.mjs';
 const cats={directory:'垂直导航 / 目录站',community:'相关社区 / 论坛',guest:'垂直博客 / 投稿站',listicle:'资源页 / 清单页',profile:'Profile / 问答平台',media:'新闻 / 行业媒体',association:'行业协会 / 商会',partner:'商业合作伙伴'};
 const attrs=['unknown','follow','nofollow','sponsored','ugc'];
 const fees=['unknown','free','paid'];
@@ -8,7 +9,7 @@ const clip=(v,n=1500)=>String(v??'').trim().slice(0,n);
 function url(v){const s=clip(v,2048); if(!s)throw Error('请输入网址');const u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(u.hostname)||/\.(local|internal|localhost|test|invalid|example|onion)$/i.test(u.hostname))throw Error('只允许公开域名');u.hash='';return u.href}
 const domain=u=>new URL(u).hostname.replace(/^www\./,'').toLowerCase();
 const id=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw Error('无效 ID');return n};
-async function fetchHTML(value){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.20 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
+async function fetchHTML(value){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.21 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
 async function scan(value,withInvite=false){const {u,r}=await fetchHTML(value);let title='',description='',lang='',topics='',robots='',links=[],forms=0;let active=null,base='',invitation='';
   // A public Schema.org context is evidence of machine-readable markup only.
   // Never store script contents or infer platform approval from them.
@@ -438,7 +439,7 @@ function publicCandidate(value){
   }catch{return null}
 }
 const linkSeller=/buy backlinks?|sell backlinks?|link farm|guest post packages|backlink packages|cheap backlinks?|link building services|dofollow (backlinks?|directory list)|[0-9]{2,}\+? (free )?(directory submission|guest posting) sites|购买外链|批量外链/i;
-const manualHosts=['postlaunchkit.com','launchsignal.ai','curlship.com','built.indie.pit.world','makeroo.app','launch.ignlab.net','saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
+const manualHosts=['listedstartups.com','postlaunchkit.com','launchsignal.ai','curlship.com','built.indie.pit.world','makeroo.app','launch.ignlab.net','saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
 function submitRoute(r,target){
   const host=domain(r.url);
   if(r.category!=='directory'||r.fee!=='free'||!r.url.startsWith('https:'))return 'manual';
@@ -627,6 +628,7 @@ async function recommend(env,p){
     const hits=tags.filter(t=>containsTopic(words,t));
     if(hits.length)rows.push({...r,hits,source_url:r.url,origin:'project'});
   }
+  rows.forEach(refreshListedGuide);
   const previous=await db.prepare(
     "SELECT DISTINCT r.url FROM resources r JOIN tasks t ON t.resource_id=r.id JOIN assets a ON a.task_id=t.id "+
     "JOIN asset_checks c ON c.asset_id=a.id WHERE r.url IN (SELECT value FROM json_each(?)) AND a.state='live' AND c.status='live' LIMIT 100"
@@ -1362,6 +1364,48 @@ async function addProjectLeads(db,pr,p){
   return {requested:urls.length,added,skipped:urls.length-added};
 }
 
+// Only the selected project can see its dispositions. Listing this static
+// collection does not insert rows, enqueue checks or contact a directory.
+const prospectSources={
+  p:'https://github.com/prajwal89/awesome-directories-list',
+  a:'https://github.com/alvinunreal/awesome-submitlist',
+  b:'https://github.com/mezmer90/saas-directories'
+};
+const prospectCategories={media:'media',community:'community',market:'directory',review:'listicle',design:'directory',
+  launch:'directory',saas:'directory',ai:'directory',directory:'directory'};
+async function projectProspects(db,pr,p,save){
+  if(!pr||pr.url!==p.target)throw Error('当前网站已变化，请刷新');
+  if(save&&(p.confirm!==true||!Array.isArray(p.urls)||!p.urls.length||p.urls.length>3||
+    new Set(p.urls).size!==p.urls.length))throw Error('请确认 1–3 条不同的线索');
+  const candidates=save?prospects.filter(([u])=>p.urls.includes(u)):prospects;
+  if(save&&candidates.length!==p.urls.length)throw Error('请从线索库中选择入口');
+  const saved=await db.prepare("SELECT url FROM catalog UNION ALL SELECT url FROM resources WHERE project_id=? "+
+    "UNION ALL SELECT url FROM channel_leads WHERE project_id=? UNION ALL SELECT live_url FROM assets WHERE project_id=? "+
+    "UNION ALL SELECT url FROM channel_checks WHERE paused=1 OR state IN ('blocked','unavailable')")
+    .bind(pr.id,pr.id,pr.id).all();
+  // Index parent names once so a project's history need not be scanned
+  // again for each candidate. Sibling sites remain independent.
+  const seen=new Set(),parents=new Set();
+  const ancestors=h=>{
+    const labels=h.split('.');
+    return labels.slice(1,-1).map((_,i)=>labels.slice(i+1).join('.'));
+  };
+  const exclude=h=>{seen.add(h);for(const name of ancestors(h))parents.add(name)};
+  exclude(domain(pr.url));
+  for(const row of saved.results){
+    try{exclude(domain(row.url))}catch{}
+  }
+  const available=candidates.filter(([u])=>{
+    const h=domain(u);
+    return !seen.has(h)&&!parents.has(h)&&!ancestors(h).some(name=>seen.has(name));
+  });
+  if(!save)return {total:prospects.length,items:available,sources:prospectSources};
+  const rows=available.map(([url,name,topic,key])=>({name,url,category:prospectCategories[topic],
+    origin:'prospect',source_url:prospectSources[key]}));
+  const added=await recordLeads(db,pr,rows);
+  return {added,skipped:p.urls.length-added};
+}
+
 async function qualityAction(env,path,p){
   const db=env.DB,catalog=p.scope==='catalog';
   const setting=await db.prepare('SELECT enabled FROM channel_settings WHERE id=1').first();
@@ -1373,6 +1417,7 @@ async function qualityAction(env,path,p){
   const pr=p.project_id?await db.prepare('SELECT * FROM projects WHERE id=?').bind(id(p.project_id)).first():null;
   if(!pr&&(!catalog||['collect','daily','approve','dismiss'].includes(path)))throw Error('请先选择网站');
   const args=catalog?[]:[pr.id],scope=catalog?catalogScope:leadScope;
+  if(path==='prospects'||path==='save-prospects')return projectProspects(db,pr,p,path==='save-prospects');
   if(path==='collect'){
     const old=await db.prepare("SELECT evidence FROM competitor_pages c JOIN competitor_runs r ON r.id=c.run_id WHERE r.project_id=? AND c.state='found' ORDER BY c.id DESC LIMIT 100").bind(pr.id).all();
     const resources=await db.prepare('SELECT name,category,url FROM resources WHERE project_id=? ORDER BY id DESC LIMIT 100').bind(pr.id).all();
@@ -1437,7 +1482,60 @@ async function qualityAction(env,path,p){
 
 // These free public APIs have different payloads. Never route their forms through
 // the generic browser submitter. v0.17 CurlShip grants keep their original format.
+const listedEntry='https://listedstartups.com/docs/agents';
+const oldListedNote='仅人工。填写真实资料和所属关系。平台另有发布接口，当前未接入。';
+const listedNote='专用接口。仅限真实产品，成功后立即公开产品资料、Linkwork 署名和修改记录。';
+// Recognize only the original v0.20 seed or the same seed with its source
+// suffix. A custom paid/manual decision never becomes an eligible listing.
+const legacyListedNotes=[oldListedNote,oldListedNote+'；来源：'+listedEntry+'；资料核查日期：2026-12-16；须重新核实资格及规则',
+  oldListedNote+' 来源 '+listedEntry];
+function refreshListedGuide(row){
+  if(row.url===listedEntry&&row.category==='directory'&&row.fee==='unknown'&&
+    legacyListedNotes.includes(row.notes)){
+    row.fee='free';row.notes=listedNote;
+  }
+  return row;
+}
+const listedCategories=['Image Tools','Design Tools','Developer Tools','Productivity','Utilities','Social Media'];
+const listedSlug=s=>typeof s==='string'&&s.length>=2&&s.length<=80&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s);
+function listedProfile(p,check=false){
+  const fields=['name','category','slug','tagline','description'];
+  const text=(v,min,max)=>typeof v==='string'&&v.trim()===v&&v.length>=min&&v.length<=max&&!/[\x00-\x1f\x7f<>]/.test(v);
+  if(!text(p?.name,2,120)||!listedSlug(p.slug)||Object.keys(p).some(k=>!fields.includes(k))||
+    !check&&(!listedCategories.includes(p.category)||!text(p.tagline,5,160)||!text(p.description,20,4000)))
+    throw Error('请核对产品资料，公开路径只允许小写英文字母、数字和单连字符');
+  const {name,category,slug,tagline,description}=p;
+  return {name,category,slug,tagline,description};
+}
+function listedId(cfg,item,profileUrl){
+  const slug=listingId(item,cfg),expected=listingUrl(cfg,slug);
+  if(item.listing_type!=='product'||![expected,'/'+cfg.path+slug].includes(profileUrl))throw Error('产品页面不匹配');
+  return slug;
+}
+async function listedLookup(cfg,profile){
+  const {name,slug}=listedProfile(profile,true);
+  for(const term of new Set([cfg.host,name,slug])){
+    const query='listings?listing_type=product&view=compact&limit=20&q='+encodeURIComponent(term);
+    const {status,data}=await listingJson(cfg,query);
+    if(status!==200||!Array.isArray(data?.listings)||data.has_more!==false||
+       data.count!==data.listings.length||data.total_count!==data.count||data.count>20)
+      throw Error('无法确认全部匹配项');
+    let match=null;
+    for(const item of data.listings){
+      if(item?.listing_type!=='product'||!listedSlug(item.slug)||typeof item.name!=='string'||
+         typeof item.url!=='string'||!/^https?:\/\//i.test(item.url))throw Error('目录数据不完整');
+      if(relatedHost(domain(item.url),cfg.host)||item.name.toLowerCase()===name.toLowerCase()||item.slug===slug){
+        if(match)throw Error('多个匹配项');
+        match=listedId(cfg,item,item.profile_url);
+      }
+    }
+    if(match)return match;
+  }
+  return null;
+}
+
 const listingSites=[
+  {key:'listedstartups',name:'Listed Startups',entry:listedEntry,path:'products/',endpoint:'listings',attr:'unknown'},
   {key:'postlaunchkit',name:'PostLaunchKit',entry:'https://postlaunchkit.com/directory/submit/',path:'directory/',suffix:'/',endpoint:'v1/submit',attr:'nofollow'},
   {key:'launchsignal',name:'LaunchSignal',entry:'https://launchsignal.ai/',path:'l/',endpoint:'v1/products',attr:'unknown'},
   {key:'curlship',name:'CurlShip',entry:'https://curlship.com/',path:'l/',endpoint:'submit',attr:'nofollow'},
@@ -1554,7 +1652,8 @@ async function finishSignal(db,row,cfg,draft){
 }
 function listingDraft(cfg,p){
   const draft={website:cfg.target};
-  if(cfg.key!=='builtindie')draft.email=managementEmail(p.email);
+  if(!['builtindie','listedstartups'].includes(cfg.key))draft.email=managementEmail(p.email);
+  if(cfg.key==='listedstartups')draft.profile=listedProfile(p.profile);
   if(cfg.key==='makeroo')draft.profile=makerProfile(p.profile);
   if(['postlaunchkit','launchsignal'].includes(cfg.key))draft.profile=productProfile(cfg,p.profile);
   return draft;
@@ -1564,11 +1663,16 @@ function listingPayload(cfg,draft){
   if(cfg.key==='builtindie')return {url};
   if(cfg.key==='curlship')return {url,email:draft.email};
   const {name,tagline,description,category,pricing,platform}=draft.profile;
+  if(cfg.key==='listedstartups')return {
+    listing:{listing_type:'product',name,slug:draft.profile.slug,tagline,description,url,categories:[category],type_data:{}},
+    attribution:{agent_name:'Linkwork'}
+  };
   if(cfg.key==='postlaunchkit')return {url,name,one_liner:tagline,why_try:description,category,contact:draft.email};
   if(cfg.key==='launchsignal')return {url,name,description,category,email:draft.email};
   return {url,name,tagline,description,category,pricing,platforms:[platform],makerEmail:draft.email};
 }
 function validListing(cfg,value){
+  if(cfg.key==='listedstartups')return listedSlug(value);
   return cfg.key==='curlship'?Number.isSafeInteger(value)&&value>0:
     typeof value==='string'&&/^[a-z0-9][a-z0-9-]{0,119}$/.test(value);
 }
@@ -1632,6 +1736,7 @@ async function makerLookup(cfg,profile){
 }
 async function listingLookup(cfg,profile){
   try{
+    if(cfg.key==='listedstartups')return await listedLookup(cfg,profile);
     if(cfg.key==='postlaunchkit')return await kitLookup(cfg,profile);
     if(cfg.key==='launchsignal')throw Error('需先授权预检');
     if(cfg.key==='makeroo')return await makerLookup(cfg,profile);
@@ -1680,8 +1785,8 @@ async function queueListings(db,p){
     if(!site||seen.has(site.entry))throw Error('请移除重复或不支持的目录');
     seen.add(site.entry);
     const keys=['entry'];
-    if(site.key!=='builtindie')keys.push('email');
-    if(['makeroo','postlaunchkit','launchsignal'].includes(site.key))keys.push('profile');
+    if(!['builtindie','listedstartups'].includes(site.key))keys.push('email');
+    if(['makeroo','postlaunchkit','launchsignal','listedstartups'].includes(site.key))keys.push('profile');
     if(Object.keys(item).some(k=>!keys.includes(k)))throw Error(site.name+' 含有未授权字段');
     const cfg=listingConfig(site,target),draft=listingDraft(cfg,item);
     return {entry:site.entry,name:site.name,attr:site.attr,route:site.key,host:cfg.host,listingHost:domain(site.entry),
@@ -1698,7 +1803,8 @@ async function queueListings(db,p){
     LEFT JOIN resources r ON r.project_id=p.id AND r.url=(a.value->>'entry')
     LEFT JOIN tasks t ON t.resource_id=r.id
     LEFT JOIN execution_plans e ON e.task_id=t.id
-    WHERE (r.id IS NULL OR (r.category='directory' AND r.fee='free'))
+    WHERE (r.id IS NULL OR (r.category='directory' AND (r.fee='free' OR
+      ((a.value->>'route')='listedstartups' AND r.fee='unknown' AND r.notes IN (SELECT value FROM json_each(?))))))
       AND (t.id IS NULL OR t.state='ready') AND e.attempt_at IS NULL
       AND (e.task_id IS NULL OR json_extract(e.recipe_json,'$.adapter')=(a.value->>'route')||'-free')
       AND NOT EXISTS(SELECT 1 FROM platform_attempts WHERE platform=(a.value->>'route') AND host=(a.value->>'host'))
@@ -1708,14 +1814,15 @@ async function queueListings(db,p){
         lower(replace(replace(replace(live_url,'https://',''),'http://',''),'www.','')) LIKE (a.value->>'listingHost')||'/%')
       AND (SELECT count(*) FROM tasks q JOIN resources u ON u.id=q.resource_id WHERE u.project_id=p.id AND q.state='scheduled')+?<=3
   ), approved AS (SELECT * FROM eligible WHERE (SELECT COUNT(*) FROM eligible)=?) `;
-  const write=sql=>db.prepare(gate+sql).bind(rows,pid,target,n,n);
+  const write=sql=>db.prepare(gate+sql).bind(rows,pid,target,JSON.stringify(legacyListedNotes),n,n);
   // Keep the JSON key order in sync with deliveryGrant; the dispatcher checks
   // the snapshot byte for byte and separately revalidates each payload.
   const result=await db.batch([
     write(`INSERT INTO resources(project_id,name,url,category,reason,fee,attr,notes,entry_verified,checked)
       SELECT pid,payload->>'name',payload->>'entry','directory','官方免费收录接口','free',payload->>'attr',
         '仅使用免费 API，不添加徽章',1,CURRENT_TIMESTAMP FROM approved WHERE 1
-      ON CONFLICT(project_id,url) DO UPDATE SET entry_verified=1`),
+      ON CONFLICT(project_id,url) DO UPDATE SET entry_verified=1,fee='free',
+        notes=CASE WHEN resources.fee='unknown' THEN excluded.notes ELSE resources.notes END`),
     write("INSERT OR IGNORE INTO tasks(resource_id) SELECT rid FROM approved"),
     write(`INSERT INTO execution_plans(task_id,draft_json,recipe_json,preview_json,preview_at,outcome_json)
       SELECT tid,payload->>'draft',payload->>'recipe',payload->>'preview',CURRENT_TIMESTAMP,
@@ -1786,9 +1893,11 @@ async function finishListing(db,row,cfg,draft,existing){
   let receipt={source:'uncertain'};
   try{
     const {status,data}=await listingJson(cfg,cfg.endpoint,listingPayload(cfg,draft));
-    if(cfg.key==='postlaunchkit'&&status===202&&data?.status==='pending_review'&&kitId(data.id))
+    if(cfg.key==='listedstartups'&&status===201&&data?.status==='published'&&data.listing?.slug===draft.profile.slug)
+      receipt={listing:listedId(cfg,data.listing,data.profile_url),source:'created'};
+    else if(cfg.key==='postlaunchkit'&&status===202&&data?.status==='pending_review'&&kitId(data.id))
       receipt={source:'created',review:true,submission:data.id};
-    else if(status===409)receipt={source:['makeroo','postlaunchkit'].includes(cfg.key)?'uncertain':'existing'};
+    else if(status===409)receipt={source:['makeroo','postlaunchkit','listedstartups'].includes(cfg.key)?'uncertain':'existing'};
     else if(status>=400&&status<500)receipt={source:'rejected'};
     else if(cfg.key==='curlship'&&data?.ok===true&&!data.checkout_url&&(status===200||data.listing?.tier==='free'))
       receipt={listing:listingId(data.listing,cfg),source:status===201?'created':'existing'};
@@ -2218,7 +2327,7 @@ export default {async scheduled(event,env,ctx){
   ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
 if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.20',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.21',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -2228,7 +2337,7 @@ if(path==='/api/catalog/list'){
  const q=new URL(req.url).searchParams,cat=q.get('category'),reg=q.get('region'),lang=q.get('language'),after=clip(q.get('after'),2048);
  const conditions=['url>?'],params=[after];if(cat&&Object.hasOwn(cats,cat)){conditions.push('category=?');params.push(cat)}if(reg&&reg!=='any'){conditions.push('region=?');params.push(market(reg))}if(lang&&lang!=='any'){conditions.push('lang=?');params.push(clip(lang,10))}
  const rows=await all('SELECT * FROM catalog WHERE '+conditions.join(' AND ')+' ORDER BY url LIMIT 26',...params);
- const items=rows.slice(0,25),checks=await qualityMap(db,items,q.has('project_id')?id(q.get('project_id')):0);for(const item of items)item.quality=checks.get(item.url);return json({items,next:rows.length>25?items[24].url:null});
+ const items=rows.slice(0,25).map(refreshListedGuide),checks=await qualityMap(db,items,q.has('project_id')?id(q.get('project_id')):0);for(const item of items)item.quality=checks.get(item.url);return json({items,next:rows.length>25?items[24].url:null});
 }
 if(path==='/api/usage'){
  try{const rows=await all("SELECT * FROM browser_usage WHERE day>=date('now','-6 days') ORDER BY day DESC");return json({available:true,rows,note:'仅记录脚本 API 报告的浏览器毫秒数；不是账单或完整账号用量。'})}catch(e){if(/no such table/i.test(String(e)))return json({available:false,rows:[],note:'使用量数据表尚未初始化'});throw e}
@@ -2245,6 +2354,7 @@ if(m){
     const checks=await qualityMap(db,[...resources,...listingSites.map(s=>({url:s.entry}))],pid);
     project.held_directories=listingSites.map(s=>s.entry).filter(entry=>hold(checks.get(entry))||checks.get(entry)?.dismissed);
     for(const r of resources){
+      refreshListedGuide(r);
       if(listingSite(r.url)){
         delete r.draft_json;
         if(!r.attempt_at)delete r.outcome_json;

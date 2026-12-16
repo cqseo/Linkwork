@@ -68,7 +68,7 @@ export async function start({dir=join(homedir(),'.linkwork'),port=8787,outboundS
   const mf=new Miniflare({
     host:'127.0.0.1',port,cf:false,compatibilityDate:'2026-07-30',modulesRoot:root,
     modules:[{type:'ESModule',path:join(root,'local-entry.mjs'),contents:localModule(files||migrations())},
-      {type:'ESModule',path:join(root,'worker.js')},{type:'Text',path:join(root,'index.html')}],
+      {type:'ESModule',path:join(root,'worker.js')},{type:'ESModule',path:join(root,'data/prospects.mjs')},{type:'Text',path:join(root,'index.html')}],
     d1Databases:['DB'],d1Persist:join(dir,'db'),
     bindings:{LOCAL_NONCE:nonce,ADMIN_TOKEN:token,BRAVE_SEARCH_API_KEY:process.env.BRAVE_SEARCH_API_KEY||''},
     outboundService:outboundService||{network:{allow:['public'],tlsOptions:{trustBrowserCas:true}}}

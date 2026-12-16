@@ -9,6 +9,22 @@ let instance;
 let scheduledPosts=0,curlPosts=0,indiePosts=0;
 const editorial=[];
 const outboundService=async req=>{
+  if(req.url.startsWith('https://listedstartups.com/api/listings?')){
+    assert.equal(req.method,'GET');
+    return Response.json({count:0,total_count:0,has_more:false,listings:[]});
+  }
+  if(req.url==='https://listedstartups.com/api/listings'){
+    assert.equal(req.method,'POST');
+    const body=await req.json();
+    assert.equal(body.listing.url,'https://glow.example.net/');
+    assert(!JSON.stringify(body).includes('@'));
+    editorial.push('listed');
+    return Response.json({status:'published',listing:body.listing,profile_url:'/products/glow'},{status:201});
+  }
+  if(req.url==='https://listedstartups.com/products/glow'){
+    assert.equal(req.method,'GET');
+    return new Response('<html><title>Glow</title><a href="https://glow.example.net/">Glow</a></html>',{headers:{'Content-Type':'text/html'}});
+  }
   if(req.url==='https://postlaunchkit.com/api/v1/projects?q=Glow'){
     assert.equal(req.method,'GET');
     return Response.json({count:0,next:null,results:[]});
@@ -114,6 +130,8 @@ try{
   const pr=await api('projects',{url:'https://vendor.example.org/'});
   assert.equal(pr.title,'Indoor Playground');
   const project={project_id:pr.id};
+  const collection=await api('quality/prospects',{...project,target:pr.url});
+  assert.equal(collection.total,835);assert.equal(collection.items.length,835);
   const url='https://submit.example.org/apply';
   await api('resources',{...project,url,category:'directory',name:'Listing',fee:'unknown',attr:'unknown'});
   await api('quality/collect',project);
@@ -203,18 +221,20 @@ try{
   await api('submissions/directories',{...params,items:[
     {entry:'https://postlaunchkit.com/directory/submit/',email:'review@glow.example.net',
       profile:{...product,category:'design-media',tagline:'Draw in a web browser'}},
-    {entry:'https://launchsignal.ai/',email:'contact@glow.example.net',profile:{...product,category:'Design'}}
+    {entry:'https://launchsignal.ai/',email:'contact@glow.example.net',profile:{...product,category:'Design'}},
+    {entry:'https://listedstartups.com/docs/agents',
+      profile:{...product,slug:'glow',category:'Image Tools',tagline:'Draw in a web browser'}}
   ]});
   await instance.close();instance=await start(options);
   assert.equal(editorial.length,0);
   await instance.tick();await instance.tick();
-  assert.deepEqual(editorial,['kit','check','signal']);
+  assert.deepEqual(editorial,['kit','check','signal','listed']);
   const pending=await api('projects/'+glow.id);
-  assert.equal(pending.automation.history[0].accepted,2);
-  assert.equal(pending.automation.history[0].verified,0);
-  assert.equal(pending.assets.length,0);
+  assert.equal(pending.automation.history[0].accepted,3);
+  assert.equal(pending.automation.history[0].verified,1);
+  assert.deepEqual(pending.assets.map(x=>x.live_url),['https://listedstartups.com/products/glow']);
   assert(!JSON.stringify(pending).includes('@glow.example.net'));
-  console.log('workerd + D1: PostLaunchKit and LaunchSignal preflight, handoff and private pending receipts passed');
+  console.log('workerd + D1: three reviewed products, two pending receipts, one verified Listed Startups link passed');
   console.log('workerd + D1: authorized scheduled delivery survived restart and ran once');
   console.log('workerd + D1: upgrade from schema 0007, preserved tasks, HTML scan, approval, matching, checked project leads, project scheduling, cron, restart passed');
 }finally{

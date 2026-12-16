@@ -276,8 +276,29 @@ async function walkthrough(){
   await until(()=>!ui('catalogLoad').disabled&&all('#catalogList input').length===25,'catalog records');
   all('#catalogList input')[0].click();
   expect(!ui('catalogAdd').disabled,'selected for active site');
+  ui('prospectLoad').click();
+  await until(()=>!ui('projects').disabled&&all('#prospectRows input').length===15,'prospect list');
+  expect(ui('catalogPanel').hidden&&ui('prospectCount').textContent.includes('835'),'unverified pool separate from catalog');
+  await widthCheck('unverified prospects');
+  all('#prospectRows input').slice(0,3).forEach(b=>b.click());
+  expect(all('#prospectRows input:disabled').length===12&&!ui('prospectSave').disabled,'prospect cap');
+  ui('prospectNext').click();
+  expect(ui('prospectSave').disabled&&ui('prospectPage').textContent.includes('第 2 /'),'no hidden selection');
+  selectFilter('prospectTopic','launch');
+  expect(ui('prospectPage').textContent.includes('第 1 /'),'topic returns to page one');
+  ui('prospectQuery').value='10words.io';ui('prospectQuery').dispatchEvent(new Event('input'));
+  expect(all('#prospectRows input').length===1,'search by prospect host');
+  all('#prospectRows input')[0].click();
+  frame.contentWindow.confirm=()=>false;ui('prospectSave').click();
+  await until(()=>!ui('projects').disabled&&!ui('prospectSave').disabled,'cancel prospect import');
+  frame.contentWindow.confirm=()=>true;ui('prospectSave').click();
+  await until(()=>!ui('projects').disabled&&!all('#prospectRows input').length,'save hides existing prospect');
+  frame.contentWindow.confirm=originalConfirm;
+  ui('prospectQuery').value='';ui('prospectQuery').dispatchEvent(new Event('input'));
+  all('#prospectRows input')[0].click();
   selectFilter('projects','2');
   await until(()=>!ui('projects').disabled&&ui('catalogAdd').disabled&&!all('#catalogList input').length,'project switch clears catalog selection');
+  expect(ui('prospectPanel').hidden&&!all('#prospectRows input').length&&ui('prospectSave').disabled,'project switch clears unverified prospects');
   all('[data-tab=overview]')[0].click();
   expect(ui('autoToggle').textContent==='开启定时运行','automatic runs disabled by default');
   frame.contentWindow.confirm=()=>false;
@@ -368,7 +389,19 @@ async function walkthrough(){
     revoke()[0].click();
     await until(()=>!ui('projects').disabled&&revoke().length===n,'revoke grouped grants independently');
   }
-  expect(all('.directoryOptions input').length===5&&!ui('signalCheck'),'five opt-in directories and no pre-approval dry run');
+  expect(all('.directoryOptions input').length===6&&!ui('signalCheck'),'six opt-in directories and no pre-approval dry run');
+  ui('listedPick').click();ui('listedReuse').click();
+  expect(ui('listed-slug').value==='supplier-studio'&&!ui('listedEmail')&&!ui('listed-category').value,'no email, review slug and category');
+  ui('listed-category').value='Image Tools';
+  ui('directoryPreview').click();
+  await until(()=>ui('directoryReview')?.open&&!ui('projects').disabled,'public product preview');
+  const publicPreview=ui('directoryReview').textContent;
+  expect(publicPreview.includes('/products/supplier-studio')&&publicPreview.includes('立即公开')&&
+    publicPreview.includes('Linkwork')&&!publicPreview.includes('@'),'immediate publication disclosed');
+  await widthCheck('listed startups consent');
+  ui('directoryBack').click();
+  await until(()=>!ui('directoryReview'),'back from product preview');
+  ui('listedPick').click();
   ui('kitPick').click();ui('signalPick').click();ui('indiePick').click();
   expect(ui('curlPick').disabled&&ui('makerPick').disabled,'three slots maximum');
   ui('indiePick').click();
@@ -457,7 +490,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, five directories, separate and batch approvals, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, six directories, prospect filters, separate and batch approvals, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){
