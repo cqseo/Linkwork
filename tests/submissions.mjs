@@ -1,0 +1,138 @@
+import {fixture,page} from './harness.mjs';
+import assert from 'node:assert/strict';
+const {api,app,db,urls,env,requests}=await fixture();
+const target='https://owner.example.org/',project_id=1;
+const user={project_id,target,confirm:true,permission:true};
+urls.set(target,()=>page('Example Product','Useful business software'));
+await api('projects',{url:target});
+const tick=async()=>{
+  const work=[];
+  await app.scheduled({},env,{waitUntil:p=>work.push(p)});
+  await Promise.all(work);
+};
+const enable=enabled=>api('automation/settings',{...user,enabled});
+const run=()=>api('automation/run',user);
+const due=()=>db.exec('UPDATE project_automation SET next_run=CURRENT_TIMESTAMP');
+const read=()=>api('projects/1');
+const status=tid=>db.prepare('SELECT state FROM tasks WHERE id=?').get(tid).state;
+const add=async entry=>{
+  await api('import',{...user,items:[{name:new URL(entry).hostname,url:entry,category:'directory',fee:'free'}]});
+  const r=(await read()).resources.find(x=>x.url===entry);
+  return {...user,entry,id:r.id,...await api('recommendations/task',{...user,id:r.id,entry})};
+};
+const nhs='https://nothumansearch.ai/',listing=nhs+'site/owner.example.org';
+let writes=0;
+urls.set(nhs,()=>page('Submit your site'));
+urls.set(listing,()=>new Response('',{status:404}));
+urls.set(nhs+'api/v1/submit',opts=>{
+  writes++;
+  assert.deepEqual(JSON.parse(opts.body),{url:target});
+  return new Response('',{status:202});
+});
+const nhsTask=await add(nhs);
+const previewApi=async()=>({...nhsTask,preview_id:(await api('platform/preview',{...nhsTask,transport:'api'})).preview_id});
+const queue=(p,status)=>api('submissions/queue',p,status);
+const cancel=(p,status)=>api('submissions/cancel',p,status);
+const first=await previewApi();
+await queue(first,400);
+await enable(true);
+for(const patch of [{confirm:false},{permission:false},{entry:'https://bad.example.org/'},{target:nhs},{preview_id:'stale'},{project_id:2}]){
+  await queue({...first,...patch},400);
+}
+assert.equal((await queue(first)).state,'scheduled');
+await queue(first,400);
+await api('platform/submit',{...first,transport:'api'},400);
+await api('task-status',{...first,state:'ready'},400);
+await cancel({...first,project_id:2},400);
+await cancel(first);
+assert.equal(status(first.task_id),'ready');
+await queue(first);
+await enable(false);
+assert.equal(status(first.task_id),'ready');
+await tick();assert.equal(writes,0);
+await enable(true);
+await queue(first);
+db.exec("UPDATE tasks SET updated=datetime('now','-25 hours')");
+await tick();assert.equal(status(first.task_id),'ready');assert.equal(writes,0);
+await queue(first);
+db.exec("UPDATE execution_plans SET draft_json=json_set(draft_json,'$.name','Changed')");
+due();await tick();assert.equal(writes,0);
+assert.equal(status(first.task_id),'ready');
+const second=await previewApi();
+await queue(second);
+db.prepare("INSERT OR REPLACE INTO channel_checks(url,paused) VALUES(?,1)").run(nhs);
+due();await tick();assert.equal(writes,0);
+assert.equal(status(second.task_id),'ready');
+db.prepare('DELETE FROM channel_checks WHERE url=?').run(nhs);
+const attempted=[];
+env.BROWSER={script:async code=>{
+  const entry=code.includes('one.example.net')?'https://one.example.net/apply':'https://two.example.net/apply';
+  let result;
+  if(code.includes('"submit":false')){
+    result={state:'previewed',url:entry,action:entry,values:[{name:'website',value:target}],posts:0};
+  }else{
+    attempted.push(entry);
+    result=entry.includes('one.')?{state:'needs_human',reason:'Verification required',posts:0}:{state:'pending',reason:'Submitted',posts:1};
+  }
+  return Response.json({success:true,result});
+}};
+async function form(name){
+  const task=await add('https://'+name+'.example.net/apply');
+  await api('draft',task);
+  const preview=await api('execution-preview',{...task,recipe:{action:task.entry,fields:[{name:'website',source:'website'}]}});
+  return {...task,preview_id:preview.preview_id};
+}
+const one=await form('one'),two=await form('two');
+const final=await previewApi();
+await queue(final);await queue(one);await queue(two);
+await api('draft/save',{...one,draft:{name:'Changed',description:'Changed'}},400);
+await api('execute-one',two,400);
+due();
+await run();
+assert.equal(writes,0);assert.equal(attempted.length,0);
+db.exec("UPDATE execution_plans SET preview_at=datetime('now','-5 hours')");
+await Promise.all([tick(),tick()]);
+assert.equal(writes,1);
+assert.deepEqual(attempted,[one.entry,two.entry]);
+assert.equal(status(one.task_id),'needs_human');
+assert.equal(status(two.task_id),'pending');
+assert.equal(status(final.task_id),'pending');
+assert.deepEqual((await read()).automation.summary.submissions.map(r=>r.state),['pending','needs_human','pending']);
+due();await tick();assert.equal(writes,1);assert.equal(attempted.length,2);
+assert.equal(requests.filter(r=>r.method!=='GET').length,1);
+db.prepare("UPDATE tasks SET state='scheduled' WHERE id=?").run(one.task_id);
+db.prepare("UPDATE execution_plans SET attempt_at=datetime('now','-12 minutes') WHERE task_id=?").run(one.task_id);
+due();await tick();
+assert.equal(status(one.task_id),'needs_human');assert.equal(attempted.length,2);
+console.log('Scheduled grants: scope, preview, consent, cancellation, expiry, pause, concurrent triggers and partial failures passed');
+
+const ign='https://launch.ignlab.net/',slug=ign+'t/example-product';
+await api('import',{...user,items:[{url:ign,name:'Ignlab',category:'directory',fee:'free'}]});
+const resource=(await read()).resources.find(x=>x.url===ign);
+assert.equal(resource.submission_route,'manual');
+await api('recommendations/task',{...user,entry:ign,id:resource.id},400);
+const receipt={...user,id:resource.id,name:'Example Product'};
+await api('submissions/ignlab-receipt',{...receipt,name:'https://launch.ignlab.net/thanks.html?edit=sample'},400);
+await api('submissions/ignlab-receipt',{...receipt,confirm:false},400);
+await api('submissions/ignlab-receipt',{...receipt,target:'https://wrong.example.org/'},400);
+assert.equal((await api('submissions/ignlab-receipt',receipt)).state,'pending');
+await api('submissions/ignlab-receipt',receipt,400);
+const tid=db.prepare('SELECT id FROM tasks WHERE resource_id=?').get(resource.id).id;
+const age=()=>db.prepare("UPDATE execution_plans SET updated=datetime('now','-6 hours') WHERE task_id=?").run(tid);
+assert.equal((await run()).ignlab,undefined);
+age();urls.set(slug,()=>new Response('',{status:404}));
+assert.equal((await run()).ignlab,'pending');
+age();urls.set(slug,()=>page('Other product','','<a href="'+target+'other">Demo</a>'));
+assert.equal((await run()).ignlab,'pending');
+assert.equal((await read()).assets.length,0);
+age();urls.set(slug,()=>page('Example Product','','<a href="'+target+'?utm_source=launch" rel="nofollow">Visit</a>'));
+due();await tick();
+assert.equal(status(tid),'verified');
+const after=await read();
+assert.equal(after.assets[0].live_url,slug);assert.equal(after.assets[0].attr,'nofollow');
+assert.equal(after.automation.summary.ignlab,'verified');
+age();due();await tick();
+assert.equal((await read()).assets.length,1);
+assert.equal(requests.filter(x=>x.u.startsWith(ign)&&x.method!=='GET').length,0);
+assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+console.log('Ignlab receipt: pending, cooldown, wrong path, proof, deduplication and zero public writes passed');

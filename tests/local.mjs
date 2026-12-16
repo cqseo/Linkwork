@@ -6,7 +6,15 @@ import {tmpdir} from 'node:os';
 
 const dir=mkdtempSync(join(tmpdir(),'linkwork-upgrade-'));
 let instance;
+let scheduledPosts=0;
 const outboundService=async req=>{
+  if(req.url==='https://nothumansearch.ai/api/v1/submit'){
+    assert.equal(req.method,'POST');
+    assert.deepEqual(await req.json(),{url:'https://job.example.net/'});
+    scheduledPosts++;
+    return new Response('',{status:202});
+  }
+  if(req.url==='https://nothumansearch.ai/site/job.example.net')return new Response('',{status:404});
   assert.equal(req.method,'GET');
   if(req.url==='https://www.producthunt.com/products/sample-tool'){
     return new Response('<a rel="ugc" href="https://vendor.example.org/?ref=producthunt&amp;utm_source=producthunt">Visit website</a>',{headers:{'content-type':'text/html'}});
@@ -104,6 +112,23 @@ try{
   assert.equal(saved.matched,1);
   assert.equal(saved.items[0].url,'https://journal.example.net/apply');
   assert.ok(saved.items[0].resource_id);
+  const scheduled=await api('projects',{url:'https://job.example.net/'});
+  const taskParams={project_id:scheduled.id,target:scheduled.url,entry:'https://nothumansearch.ai/',confirm:true,permission:true};
+  await api('import',{...taskParams,items:[{url:taskParams.entry,name:'Not Human Search',category:'directory',fee:'free'}]});
+  const entry=(await api('projects/'+scheduled.id)).resources.find(row=>row.url===taskParams.entry);
+  const task=await api('recommendations/task',{...taskParams,id:entry.id});
+  const preview=await api('platform/preview',{...taskParams,task_id:task.task_id,transport:'api'});
+  await api('automation/settings',{...taskParams,enabled:true});
+  await api('submissions/queue',{...taskParams,task_id:task.task_id,preview_id:preview.preview_id});
+  await instance.close();instance=await start(options);
+  assert.equal(scheduledPosts,0);
+  await instance.tick();
+  await instance.tick();
+  assert.equal(scheduledPosts,1);
+  const submitted=await api('projects/'+scheduled.id);
+  assert.equal(submitted.automation.summary.submissions[0].state,'pending');
+  assert.equal(submitted.assets.length,0);
+  console.log('workerd + D1: authorized scheduled delivery survived restart and ran once');
   console.log('workerd + D1: upgrade from schema 0007, preserved tasks, HTML scan, approval, matching, checked project leads, project scheduling, cron, restart passed');
 }finally{
   await instance?.close();

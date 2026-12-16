@@ -8,7 +8,7 @@ const clip=(v,n=1500)=>String(v??'').trim().slice(0,n);
 function url(v){const s=clip(v,2048); if(!s)throw Error('请输入网址');const u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(u.hostname)||/\.(local|internal|localhost|test|invalid|example|onion)$/i.test(u.hostname))throw Error('只允许公开域名');u.hash='';return u.href}
 const domain=u=>new URL(u).hostname.replace(/^www\./,'').toLowerCase();
 const id=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw Error('无效 ID');return n};
-async function fetchHTML(value){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.15.1 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
+async function fetchHTML(value){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.16 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
 async function scan(value,withInvite=false){const {u,r}=await fetchHTML(value);let title='',description='',lang='',topics='',robots='',links=[],forms=0;let active=null,base='',invitation='';
   // A public Schema.org context is evidence of machine-readable markup only.
   // Never store script contents or infer platform approval from them.
@@ -432,7 +432,7 @@ function publicCandidate(value){
   }catch{return null}
 }
 const linkSeller=/buy backlinks?|sell backlinks?|link farm|guest post packages|backlink packages|cheap backlinks?|link building services|dofollow (backlinks?|directory list)|[0-9]{2,}\+? (free )?(directory submission|guest posting) sites|购买外链|批量外链/i;
-const manualHosts=['saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
+const manualHosts=['launch.ignlab.net','saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
 function submitRoute(r,target){
   const host=domain(r.url);
   if(r.category!=='directory'||r.fee!=='free'||!r.url.startsWith('https:'))return 'manual';
@@ -1417,7 +1417,194 @@ async function qualityAction(env,path,p){
 }
 
 
-// Project automation never calls a submission, AI or paid search adapter.
+// Each scheduled send is a separate, revocable grant for one reviewed payload.
+// A project check, catalog approval or task on its own is never a grant.
+const IGN_ORIGIN='https://launch.ignlab.net';
+const deliveryQuery="SELECT t.id,t.state,t.updated>=datetime('now','-24 hours') AS fresh,r.project_id,r.url entry,r.entry_verified,r.fee,r.category,r.notes,"+
+  "p.url target,e.draft_json,e.recipe_json,e.preview_json,e.preview_at,e.attempt_at,e.outcome_json "+
+  "FROM tasks t JOIN resources r ON r.id=t.resource_id JOIN projects p ON p.id=r.project_id "+
+  "JOIN execution_plans e ON e.task_id=t.id WHERE r.project_id=? ";
+function reviewedDelivery(row){
+  const route=submitRoute({...row,url:row.entry},row.target);
+  const preview=JSON.parse(row.preview_json),draft=JSON.parse(row.draft_json);
+  if(!row.entry_verified||row.attempt_at||!preview.preview_id||preview.state!=='previewed'||draft.website!==row.target)
+    throw Error('请先完成本项目的有效预览');
+  if(route==='api'&&preview.mode==='official_api'&&preview.target===row.target){
+    return {route,preview,cfg:nhsTarget(row.target)};
+  }
+  if(route==='form'){
+    const recipe=cleanRecipe(JSON.parse(row.recipe_json),row.entry);
+    const values=recipe.fields.map(f=>({name:f.name,value:draft[f.source]}));
+    if(preview.url===row.entry&&preview.action===recipe.action&&preview.posts===0&&
+      JSON.stringify(preview.values)===JSON.stringify(values))return {route,preview,recipe,draft:cleanDraft(draft,row.target)};
+  }
+  throw Error('该入口或预览不支持定时提交，请人工核实');
+}
+function deliveryGrant(row,route){
+  return JSON.stringify({mode:'scheduled_once',project:row.project_id,task:row.id,
+    target:row.target,entry:row.entry,route,draft:row.draft_json,recipe:row.recipe_json,preview:row.preview_json});
+}
+async function scheduleSubmission(db,p){
+  const pid=id(p.project_id),tid=id(p.task_id);
+  if(p.confirm!==true||p.permission!==true)throw Error('需明确确认该平台允许自动化并授权本次公开提交');
+  const row=await db.prepare(deliveryQuery+"AND t.id=? AND t.state='ready' AND e.preview_at>=datetime('now','-30 minutes')")
+    .bind(pid,tid).first();
+  if(!row||p.target!==row.target||p.entry!==row.entry)throw Error('预览已过期、已排队或项目发生变化');
+  const {route,preview}=reviewedDelivery(row);
+  if(preview.preview_id!==p.preview_id)throw Error('预览已变更');
+  await guardChannel(db,row.entry,pid);
+  const grant=deliveryGrant(row,route);
+  const result=await db.batch([
+    db.prepare("UPDATE execution_plans SET outcome_json=?,updated=CURRENT_TIMESTAMP WHERE task_id=? AND attempt_at IS NULL "+
+      "AND draft_json=? AND recipe_json=? AND preview_json=? AND preview_at=? AND EXISTS "+
+      "(SELECT 1 FROM tasks t JOIN resources r ON r.id=t.resource_id JOIN project_automation a ON a.project_id=r.project_id "+
+      "WHERE t.id=? AND t.state='ready' AND r.project_id=? AND a.enabled=1 AND r.url=? AND r.entry_verified=1)")
+      .bind(grant,tid,row.draft_json,row.recipe_json,row.preview_json,row.preview_at,tid,pid,row.entry),
+    db.prepare("UPDATE tasks SET state='scheduled',updated=CURRENT_TIMESTAMP,detail='已授权下一轮定时提交一次，24 小时后失效' "+
+      "WHERE id=? AND state='ready' AND EXISTS (SELECT 1 FROM execution_plans WHERE task_id=? AND outcome_json=? AND attempt_at IS NULL)")
+      .bind(tid,tid,grant)
+  ]);
+  if(!result[1].meta.changes)throw Error('请开启项目定时运行并刷新预览状态');
+  return {state:'scheduled',reason:'已排队，下轮定时提交一次，可在工作台取消'};
+}
+function cancelDelivery(db,pid,tid=null,grant=null,detail='已取消定时提交，未发送'){
+  return db.prepare("UPDATE tasks SET state='ready',updated=CURRENT_TIMESTAMP,detail=? WHERE state='scheduled' "+
+    "AND resource_id IN (SELECT id FROM resources WHERE project_id=?) "+
+    "AND id IN (SELECT task_id FROM execution_plans WHERE attempt_at IS NULL"+
+    (tid===null?'':' AND task_id=?')+(grant===null?'':' AND outcome_json=?')+")")
+    .bind(detail,pid,...(tid===null?[]:[tid]),...(grant===null?[]:[grant]));
+}
+async function dispatchApproved(env,job){
+  const db=env.DB,pid=job.project_id,results=[];
+  // A process may have exited after reserving an attempt. Never replay it.
+  await db.prepare("UPDATE tasks SET state='needs_human',detail='上次执行中断，请核对平台结果，未自动重试',updated=CURRENT_TIMESTAMP "+
+    "WHERE state='scheduled' AND resource_id IN (SELECT id FROM resources WHERE project_id=?) "+
+    "AND id IN (SELECT task_id FROM execution_plans WHERE attempt_at<=datetime('now','-10 minutes'))").bind(pid).run();
+  const rows=(await db.prepare(deliveryQuery+"AND t.state='scheduled' AND e.attempt_at IS NULL ORDER BY t.updated,t.id LIMIT 3")
+    .bind(pid).all()).results;
+  for(const row of rows){
+    const tid=row.id;
+    let reserved=false;
+    try{
+      if(!row.fresh)throw Error('授权已过期');
+      const d=reviewedDelivery(row);
+      if(deliveryGrant(row,d.route)!==row.outcome_json)throw Error('授权内容已变更');
+      await guardChannel(db,row.entry,pid);
+      const existing=await db.prepare("SELECT 1 FROM assets WHERE project_id=? AND state='live' AND "+
+        "lower(replace(replace(replace(live_url,'https://',''),'http://',''),'www.','')) LIKE ? LIMIT 1")
+        .bind(pid,domain(row.entry)+'/%').first();
+      if(existing)throw Error('该站已有有效外链');
+      if(d.route==='form'&&!env.BROWSER?.script)throw Error('云浏览器不可用');
+      // Revoke, pause and preview changes win up to the atomic reservation.
+      const lock=await db.prepare("UPDATE execution_plans SET attempt_at=CURRENT_TIMESTAMP,updated=CURRENT_TIMESTAMP "+
+        "WHERE task_id=? AND attempt_at IS NULL AND outcome_json=? AND recipe_json=? AND draft_json=? AND preview_json=? "+
+        "AND EXISTS (SELECT 1 FROM tasks t JOIN resources r ON r.id=t.resource_id JOIN projects p ON p.id=r.project_id "+
+        "JOIN project_automation j ON j.project_id=p.id WHERE t.id=? AND t.state='scheduled' AND p.id=? AND p.url=? "+
+        "AND r.url=? AND r.entry_verified=1 AND r.fee='free' AND r.category='directory' AND r.notes=? "+
+        "AND j.enabled=1 AND j.claim=? AND j.lease>CURRENT_TIMESTAMP AND t.updated>=datetime('now','-24 hours')) "+
+        "AND NOT EXISTS (SELECT 1 FROM channel_checks WHERE url=? AND (paused=1 OR state IN ('blocked','unavailable'))) "+
+        "AND NOT EXISTS (SELECT 1 FROM channel_leads WHERE project_id=? AND url=? AND dismissed=1)")
+        .bind(tid,row.outcome_json,row.recipe_json,row.draft_json,row.preview_json,tid,pid,row.target,row.entry,row.notes,
+          job.claim,row.entry,pid,row.entry).run();
+      if(!lock.meta.changes)throw Error('授权已撤销或检查状态变化');
+      reserved=true;
+      let result;
+      if(d.route==='api'){
+        const unique=await db.prepare("INSERT OR IGNORE INTO platform_attempts(platform,host,task_id,state) VALUES('nothumansearch',?,?,'attempting')")
+          .bind(d.cfg.host,tid).run();
+        if(!unique.meta.changes)throw Error('该域名已有申请');
+        result=await finishNhs(env,row,d.cfg,d.preview);
+      }else result=await finishDirectory(env,row,d.recipe,d.draft);
+      results.push({task_id:tid,state:result.state});
+    }catch(e){
+      const reason=reserved?'已锁定本次任务，需核实结果，不自动重试':'已跳过，未提交。'+clip(e.message,110);
+      if(reserved)await db.prepare("UPDATE tasks SET state='needs_human',detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state='scheduled'").bind(reason,tid).run();
+      else await cancelDelivery(db,pid,tid,row.outcome_json,reason).run();
+      results.push({task_id:tid,state:reserved?'needs_human':'skipped'});
+    }
+  }
+  return results;
+}
+
+// Record only the name shown publicly. Do not request a receipt URL or edit key.
+async function trackIgnlab(db,p){
+  const pid=id(p.project_id),rid=id(p.id),name=clip(p.name,160);
+  if(p.confirm!==true||!name||/https?:|[/?#=&]|[a-f0-9]{32}/i.test(name))throw Error('请确认已提交，只填写公开产品名称');
+  const entry=IGN_ORIGIN+'/';
+  const detail='已人工提交，等候 Ignlab 公开直链。回访不会重发。';
+  const results=await db.batch([
+    db.prepare("INSERT OR IGNORE INTO tasks(resource_id,state,detail) SELECT r.id,'pending',? FROM resources r "+
+      "JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND r.id=? AND r.url=? AND p.url=?")
+      .bind(detail,pid,rid,entry,p.target),
+    db.prepare("INSERT OR IGNORE INTO execution_plans(task_id,draft_json,recipe_json,attempt_at,outcome_json) "+
+      "SELECT t.id,?,?,CURRENT_TIMESTAMP,? FROM tasks t JOIN resources r ON r.id=t.resource_id JOIN projects p ON p.id=r.project_id "+
+      "WHERE r.id=? AND r.project_id=? AND r.url=? AND p.url=? AND t.state='pending' AND t.detail=?")
+      .bind(JSON.stringify({name,website:p.target}),JSON.stringify({adapter:'ignlab-manual'}),
+        JSON.stringify({state:'pending',mode:'manual',reason:detail}),rid,pid,entry,p.target,detail)
+  ]);
+  if(!results[1].meta.changes)throw Error('已有任务或项目信息变化，请刷新核对');
+  return {state:'pending'};
+}
+
+// Ignlab accepts manual submissions. Read a public listing only, never an edit link.
+async function followIgnlab(db,pr){
+  const task=await db.prepare(deliveryQuery+"AND r.url=? AND t.state='pending' AND e.attempt_at IS NOT NULL "+
+    "AND e.updated<=datetime('now','-1 hour') LIMIT 1").bind(pr.id,IGN_ORIGIN+'/').first();
+  if(!task||JSON.parse(task.recipe_json).adapter!=='ignlab-manual')return;
+  const draft=JSON.parse(task.draft_json);
+  if(draft.website!==pr.url)return;
+  const slug=String(draft.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const claim=await db.prepare("UPDATE execution_plans SET updated=CURRENT_TIMESTAMP WHERE task_id=? "+
+    "AND updated<=datetime('now','-1 hour') RETURNING attempt_at<datetime('now','-7 days') expired").bind(task.id).first();
+  if(!claim)return;
+  let state='pending',reason='还未找到公开直链，稍后回访';
+  if(!slug||slug.length>120||claim.expired){
+    state='needs_human';reason='请核对 Ignlab 实际展示页，未重复提交';
+  }else{
+    const listing=IGN_ORIGIN+'/t/'+slug;
+    try{
+      const page=await scan(listing);
+      const link=page.u===listing&&page.links.find(a=>backlinkTarget(a,page,pr.url));
+      if(link){
+        await db.batch([
+          db.prepare("INSERT INTO assets(project_id,task_id,live_url,target_url,attr,anchor) "+
+            "SELECT ?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM tasks WHERE id=? AND state='pending') "+
+            "ON CONFLICT(project_id,live_url,target_url) DO UPDATE SET state='live',checked=CURRENT_TIMESTAMP,attr=excluded.attr,anchor=excluded.anchor")
+            .bind(pr.id,task.id,listing,pr.url,attr(link.rel),clip(link.anchor,200),task.id),
+          db.prepare("INSERT OR IGNORE INTO asset_checks(asset_id,status,last_attempt,next_check,detail) "+
+            "SELECT id,'live',CURRENT_TIMESTAMP,datetime('now','+7 days'),'已确认公开直链' FROM assets WHERE project_id=? AND live_url=? AND target_url=?")
+            .bind(pr.id,listing,pr.url),
+          db.prepare("UPDATE tasks SET state='verified',detail='Ignlab 公开页面已核验',updated=CURRENT_TIMESTAMP WHERE id=? AND state='pending'").bind(task.id),
+          db.prepare("UPDATE execution_plans SET outcome_json=? WHERE task_id=?").bind(JSON.stringify({state:'verified',public_url:listing}),task.id)
+        ]);
+        return 'verified';
+      }
+    }catch(e){if(!/HTTP 404/.test(e.message))reason='暂时无法核验 Ignlab 展示页，未重发'}
+  }
+  await db.prepare("UPDATE tasks SET state=?,detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state='pending'").bind(state,reason,task.id).run();
+  return state;
+}
+
+async function finishNhs(env,task,cfg,preview){
+ const db=env.DB,tid=task.id;
+ let out;
+ try{out=preview.mode==='official_api'?await nhsApi(cfg,true):await browserScript(env,'async ({page})=>('+nhsBrowser.toString()+')({page},'+JSON.stringify({...cfg,submit:true})+')')}catch(e){out={state:'needs_human',public_url:cfg.listing,reason:'结果不确定，禁止重试：'+clip(e.message,160)}}
+ const next=out.state==='pending'||out.state==='existing'?'pending':'needs_human';
+ try{await db.batch([db.prepare("UPDATE platform_attempts SET state=?,outcome_json=?,updated=CURRENT_TIMESTAMP WHERE platform='nothumansearch' AND host=?").bind(next,JSON.stringify(out),cfg.host),db.prepare('UPDATE execution_plans SET outcome_json=?,updated=CURRENT_TIMESTAMP WHERE task_id=?').bind(JSON.stringify(out),tid),db.prepare("UPDATE tasks SET state=?,detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state!='verified'").bind(next,clip(out.reason,500),tid)])}catch(e){return {...out,state:next,persisted:false,note:'提交结果保存受阻；域名锁已保存，禁止重复提交，请独立核验'}}
+ if(next==='pending'){try{const verified=await verifyNhs(db,task,cfg);if(verified.state==='verified')return verified}catch{}}
+ return {...out,state:next,persisted:true,note:'提交与外链上线分开；请回访核验'};
+}
+
+async function finishDirectory(env,task,recipe,draft){
+  const db=env.DB,tid=task.id;
+  let outcome;
+  try{outcome=await browserScript(env,formCode(task.entry,recipe,draft,true))}catch(e){outcome={state:'needs_human',reason:'执行结果不确定；不会自动重试：'+clip(e.message,200)}}
+  const next=outcome.state==='pending'?'pending':'needs_human';
+  await db.batch([db.prepare('UPDATE execution_plans SET outcome_json=?,updated=CURRENT_TIMESTAMP WHERE task_id=?').bind(JSON.stringify(outcome),tid),db.prepare("UPDATE tasks SET state=?,detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state!='verified'").bind(next,clip(outcome.reason,500),tid)]);
+  return {...outcome,state:next,note:'已发出请求不代表外链上线；使用核验发布地址确认真实链接'};
+}
+
+// Manual checks never dispatch a grant. Only a scheduled project can do so.
 const missingAutomation=e=>/no such table: (?:main\.)?project_automation/i.test(String(e));
 async function automationStatus(db,pid){
   try{
@@ -1481,7 +1668,8 @@ async function followPendingListing(db,pr,job){
   return (await verifyNhs(db,task,cfg)).state;
 }
 
-async function runAutomation(db,pid=null){
+async function runAutomation(env,pid=null){
+  const db=env.DB;
   const manual=pid!==null,claim=crypto.randomUUID();
   if(manual)await db.prepare('INSERT OR IGNORE INTO project_automation(project_id) VALUES(?)').bind(pid).run();
   const free='(lease IS NULL OR lease<=CURRENT_TIMESTAMP)';
@@ -1513,21 +1701,32 @@ async function runAutomation(db,pid=null){
         summary.audit=audit.results.map(({source,state})=>({source,state}));
       }catch{summary.errors.push('来源页核验未完成，请重新核对网址')}
     }
+    if(!manual){
+      try{
+        const sent=await dispatchApproved(env,job);
+        if(sent.length)summary.submissions=sent;
+      }catch{summary.errors.push('请在发布任务中核对定时提交结果')}
+    }
+    try{
+      const ignlab=await followIgnlab(db,pr);
+      if(ignlab)summary.ignlab=ignlab;
+    }catch{summary.errors.push('Ignlab 回访未完成')}
     try{summary.followup=await followPendingListing(db,pr,job)}
     catch{summary.errors.push('待审核链接回访未完成')}
   }finally{
     await db.prepare("UPDATE project_automation SET last_run=CURRENT_TIMESTAMP,last_trigger=?,summary=?,claim=NULL,lease=NULL,"+
       "audit_queue=CASE WHEN audit_queue=? THEN NULL ELSE audit_queue END,"+
-      "next_run=CASE WHEN ? THEN datetime('now','+1 hour') ELSE ? END WHERE project_id=? AND claim=?")
-      .bind(manual?'manual':'scheduled',JSON.stringify(summary),job.audit_queue,+!!summary.errors.length,job.next_due,job.project_id,claim).run();
+      "next_run=CASE WHEN ? AND enabled=1 AND EXISTS(SELECT 1 FROM tasks t JOIN resources r ON r.id=t.resource_id WHERE r.project_id=project_automation.project_id AND t.state='scheduled') THEN next_run WHEN ? THEN datetime('now','+1 hour') ELSE ? END WHERE project_id=? AND claim=?")
+      .bind(manual?'manual':'scheduled',JSON.stringify(summary),job.audit_queue,+manual,+!!summary.errors.length,job.next_due,job.project_id,claim).run();
   }
   return summary;
 }
-async function automationAction(db,path,p){
+async function automationAction(env,path,p){
+  const db=env.DB;
   const pid=id(p.project_id);
   const pr=await db.prepare('SELECT url FROM projects WHERE id=?').bind(pid).first();
   if(!pr||p.target!==pr.url)throw Error('当前项目已变更，请刷新确认');
-  if(path==='run'&&p.confirm===true)return runAutomation(db,pid);
+  if(path==='run'&&p.confirm===true)return runAutomation(env,pid);
   if(path==='queue'){
     const {sources}=await auditRequest(db,p);
     const queued=await db.prepare("UPDATE project_automation SET audit_queue=? WHERE project_id=? AND enabled=1 AND audit_queue IS NULL")
@@ -1541,21 +1740,23 @@ async function automationAction(db,path,p){
     return automationStatus(db,pid);
   }
   if(path==='settings'&&typeof p.enabled==='boolean'&&(!p.enabled||p.confirm===true)){
-    await db.prepare("INSERT INTO project_automation(project_id,enabled) VALUES(?,?) "+
-      "ON CONFLICT(project_id) DO UPDATE SET enabled=excluded.enabled,audit_queue=CASE WHEN excluded.enabled=0 THEN NULL ELSE audit_queue END").bind(pid,+p.enabled).run();
+    const setting=db.prepare("INSERT INTO project_automation(project_id,enabled) VALUES(?,?) "+
+      "ON CONFLICT(project_id) DO UPDATE SET enabled=excluded.enabled,audit_queue=CASE WHEN excluded.enabled=0 THEN NULL ELSE audit_queue END").bind(pid,+p.enabled);
+    if(p.enabled)await setting.run();
+    else await db.batch([setting,cancelDelivery(db,pid)]);
     return automationStatus(db,pid);
   }
   throw Error('请确认本项目的自动运行设置');
 }
 
 export default {async scheduled(event,env,ctx){
-  ctx.waitUntil(runAutomation(env.DB).catch(e=>{if(!missingAutomation(e))throw e}));
+  ctx.waitUntil(runAutomation(env).catch(e=>{if(!missingAutomation(e))throw e}));
   ctx.waitUntil(qualityCron(env));
   ctx.waitUntil(monitorExchanges(env.DB));
   ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
 if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.15.1',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.16',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -1571,7 +1772,7 @@ if(path==='/api/usage'){
  try{const rows=await all("SELECT * FROM browser_usage WHERE day>=date('now','-6 days') ORDER BY day DESC");return json({available:true,rows,note:'仅记录脚本 API 报告的浏览器毫秒数；不是账单或完整账号用量。'})}catch(e){if(/no such table/i.test(String(e)))return json({available:false,rows:[],note:'使用量数据表尚未初始化'});throw e}
 }
 if(path==='/api/monitor/settings')return json({enabled:Boolean((await one('SELECT enabled FROM monitor_settings WHERE id=1'))?.enabled)});
-if(path==='/api/capabilities')return json({search:Boolean(env.BRAVE_SEARCH_API_KEY)||typeof env.AI?.websearch==='function',catalog:true,monitor:true,search_provider:env.BRAVE_SEARCH_API_KEY?'brave':typeof env.AI?.websearch==='function'?'cloudflare':'none',ai:Boolean(env.AI),browser:Boolean(env.BROWSER?.quickAction),browser_scripts:typeof env.BROWSER?.script==='function',recommendations:true,nhs_api:true,automatic_submission:false,controlled_directory_submission:true});
+if(path==='/api/capabilities')return json({search:Boolean(env.BRAVE_SEARCH_API_KEY)||typeof env.AI?.websearch==='function',catalog:true,monitor:true,search_provider:env.BRAVE_SEARCH_API_KEY?'brave':typeof env.AI?.websearch==='function'?'cloudflare':'none',ai:Boolean(env.AI),browser:Boolean(env.BROWSER?.quickAction),browser_scripts:typeof env.BROWSER?.script==='function',recommendations:true,nhs_api:true,automatic_submission:false,approved_scheduled_submission:true,controlled_directory_submission:true});
 if(path==='/api/projects')return json(await all('SELECT * FROM projects ORDER BY id DESC'));
 const m=path.match(/^\/api\/projects\/(\d+)$/);
 if(m){
@@ -1599,8 +1800,16 @@ return json({error:'Not found'},404)}
 if(req.method!=='POST')return json({error:'Method not allowed'},405);
 if(req.headers.get('Origin')&&req.headers.get('Origin')!==new URL(req.url).origin)return json({error:'Invalid origin'},403);
 const body=await req.text();if(body.length>(path==='/api/competitors/start'?320000:50000))throw Error('请求过大');const p=JSON.parse(body);
+if(path==='/api/submissions/ignlab-receipt')return json(await trackIgnlab(db,p));
+if(path==='/api/submissions/queue')return json(await scheduleSubmission(db,p));
+if(path==='/api/submissions/cancel'){
+  if(p.confirm!==true)throw Error('请确认取消授权');
+  const changed=await cancelDelivery(db,id(p.project_id),id(p.task_id)).run();
+  if(!changed.meta.changes)throw Error('任务已开始或已取消，请核对状态');
+  return json({state:'ready'});
+}
 if(path.startsWith('/api/automation/')){
-  try{return json(await automationAction(db,path.slice('/api/automation/'.length),p))}
+  try{return json(await automationAction(env,path.slice('/api/automation/'.length),p))}
   catch(e){if(missingAutomation(e))throw Error('请先应用 0014_project_automation.sql');throw e}
 }
 if(path.startsWith('/api/quality/')){
@@ -1622,6 +1831,7 @@ if(['/api/platform/preview','/api/platform/submit','/api/platform/verify'].inclu
  const task=await one('SELECT t.id,t.state,r.project_id,r.url entry,r.entry_verified,r.category,r.fee,p.url target,p.title,p.description FROM tasks t JOIN resources r ON r.id=t.resource_id JOIN projects p ON p.id=r.project_id WHERE t.id=? AND p.id=?',tid,pid);
  if(!task||task.entry!==NHS_ORIGIN+'/'||!task.entry_verified||task.category!=='directory'||task.fee!=='free')throw Error('只支持已核实的 Not Human Search 免费目录任务');
  const cfg=nhsTarget(task.target);
+ if(task.state==='scheduled')throw Error('请先取消定时提交');
  if(path==='/api/platform/verify')return json(await verifyNhs(db,task,cfg));
  if(p.confirm!==true)throw Error('请确认拥有目标网站发布授权');
  const prior=await one("SELECT * FROM platform_attempts WHERE platform='nothumansearch' AND host=?",cfg.host);
@@ -1645,12 +1855,7 @@ if(['/api/platform/preview','/api/platform/submit','/api/platform/verify'].inclu
  if(!lock.meta.changes)return json({state:'duplicate_guard',public_url:cfg.listing,reason:'已有提交或预览失效，未提交'});
  const attempt=await run("UPDATE execution_plans SET attempt_at=CURRENT_TIMESTAMP WHERE task_id=? AND attempt_at IS NULL",tid);
  if(!attempt.meta.changes)return json({state:'needs_human',public_url:cfg.listing,reason:'执行锁发生冲突，未提交'});
- let out;
- try{out=preview.mode==='official_api'?await nhsApi(cfg,true):await browserScript(env,'async ({page})=>('+nhsBrowser.toString()+')({page},'+JSON.stringify({...cfg,submit:true})+')')}catch(e){out={state:'needs_human',public_url:cfg.listing,reason:'结果不确定，禁止重试：'+clip(e.message,160)}}
- const next=out.state==='pending'||out.state==='existing'?'pending':'needs_human';
- try{await db.batch([db.prepare("UPDATE platform_attempts SET state=?,outcome_json=?,updated=CURRENT_TIMESTAMP WHERE platform='nothumansearch' AND host=?").bind(next,JSON.stringify(out),cfg.host),db.prepare('UPDATE execution_plans SET outcome_json=?,updated=CURRENT_TIMESTAMP WHERE task_id=?').bind(JSON.stringify(out),tid),db.prepare("UPDATE tasks SET state=?,detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state!='verified'").bind(next,clip(out.reason,500),tid)])}catch(e){return json({...out,state:next,persisted:false,note:'提交结果保存受阻；域名锁已保存，禁止重复提交，请独立核验'})}
- if(next==='pending'){try{const verified=await verifyNhs(db,task,cfg);if(verified.state==='verified')return json(verified)}catch{}}
- return json({...out,state:next,persisted:true,note:'提交与外链上线分开；请回访核验'});
+ return json(await finishNhs(env,task,cfg,preview));
 }
 
 if(path==='/api/browser-form-test'){
@@ -1664,7 +1869,7 @@ if(['/api/draft','/api/draft/save','/api/execution-preview','/api/execute-one'].
   if(!task||!task.entry_verified)throw Error('任务不存在或入口未确认');
   const old=await one('SELECT * FROM execution_plans WHERE task_id=?',tid);
   if(path==='/api/draft'||path==='/api/draft/save'){
-    if(old?.attempt_at)throw Error('已执行过，不覆盖执行凭证');
+    if(task.state==='scheduled'||old?.attempt_at)throw Error('定时任务或已执行任务不能修改资料');
     let raw=path==='/api/draft/save'?p.draft:{name:task.title,description:task.description||task.topics};
     if(path==='/api/draft'&&p.ai===true){
       if(!env.AI)throw Error('AI 未配置');
@@ -1696,11 +1901,7 @@ if(['/api/draft','/api/draft/save','/api/execution-preview','/api/execute-one'].
   const recipe=cleanRecipe(JSON.parse(old.recipe_json),task.entry);
   const lock=await run("UPDATE execution_plans SET attempt_at=CURRENT_TIMESTAMP,updated=CURRENT_TIMESTAMP WHERE task_id=? AND attempt_at IS NULL AND preview_at=? AND draft_json=? AND recipe_json=? AND preview_json=? AND EXISTS(SELECT 1 FROM tasks WHERE id=? AND state='ready')",tid,old.preview_at,old.draft_json,old.recipe_json,old.preview_json,tid);
   if(!lock.meta.changes)throw Error('任务已执行或状态已变化');
-  let outcome;
-  try{outcome=await browserScript(env,formCode(task.entry,recipe,draft,true))}catch(e){outcome={state:'needs_human',reason:'执行结果不确定；不会自动重试：'+clip(e.message,200)}}
-  const next=outcome.state==='pending'?'pending':'needs_human';
-  await db.batch([db.prepare('UPDATE execution_plans SET outcome_json=?,updated=CURRENT_TIMESTAMP WHERE task_id=?').bind(JSON.stringify(outcome),tid),db.prepare("UPDATE tasks SET state=?,detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state!='verified'").bind(next,clip(outcome.reason,500),tid)]);
-  return json({...outcome,state:next,note:'已发出请求不代表外链上线；使用核验发布地址确认真实链接'});
+  return json(await finishDirectory(env,task,recipe,draft));
 }
 
 
@@ -1743,7 +1944,7 @@ if(path==='/api/analyze-ai'){
 if(path==='/api/import'){const pid=id(p.project_id),pr=await one('SELECT id,url FROM projects WHERE id=?',pid);if(!pr)throw Error('项目不存在');if(!Array.isArray(p.items)||p.items.length<1||p.items.length>30)throw Error('每批导入 1–30 条');const stmts=[];const seen=new Set();for(const item of p.items){const u=url(item.url);if(domain(pr.url)===domain(u)||!Object.hasOwn(cats,item.category))throw Error('存在无效类目或目标站自身链接');if(seen.has(u))continue;seen.add(u);stmts.push(db.prepare('INSERT OR IGNORE INTO resources(project_id,name,url,category,reason,fee,attr,notes) VALUES(?,?,?,?,?,?,?,?)').bind(pid,clip(item.name,200)||domain(u),u,item.category,clip(item.reason),fees.includes(item.fee)?item.fee:'unknown',attrs.includes(item.attr)?item.attr:'unknown',clip(item.notes)))}const res=await db.batch(stmts);return json({added:res.reduce((n,x)=>n+(x.meta?.changes||0),0),received:p.items.length,note:'导入的资源均为候选，未自动确认发布规则'})}
 if(path==='/api/tasks/batch'){const pid=id(p.project_id);if(p.confirm!==true||!Array.isArray(p.ids)||!p.ids.length||p.ids.length>30)throw Error('请确认并选择 1–30 条资源');const ids=[...new Set(p.ids.map(id))];const res=await db.batch(ids.map(n=>db.prepare("INSERT OR IGNORE INTO tasks(resource_id,state,detail) SELECT id,'ready','等待执行；未提交' FROM resources WHERE id=? AND project_id=? AND entry_verified=1").bind(n,pid)));return json({created:res.reduce((n,x)=>n+(x.meta?.changes||0),0),requested:ids.length})}
 if(path==='/api/resources/edit'){const pid=id(p.project_id),rid=id(p.id);if(!fees.includes(p.fee)||!attrs.includes(p.attr))throw Error('属性无效');const r=await run('UPDATE resources SET fee=?,attr=?,reason=?,notes=? WHERE project_id=? AND id=?',p.fee,p.attr,clip(p.reason),clip(p.notes),pid,rid);if(!r.meta.changes)throw Error('资源不存在');return json({ok:true})}
-if(path==='/api/task-status'){const tid=id(p.task_id),pid=id(p.project_id);if(!['ready','pending','failed','needs_human'].includes(p.state))throw Error('状态无效，已发布必须通过链接核验');const r=await run("UPDATE tasks SET state=?,detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state!='verified' AND resource_id IN (SELECT id FROM resources WHERE project_id=?)",p.state,clip(p.detail,500),tid,pid);if(!r.meta.changes)throw Error('任务不存在或已经核验');return json({ok:true})}
+if(path==='/api/task-status'){const tid=id(p.task_id),pid=id(p.project_id);if(!['ready','pending','failed','needs_human'].includes(p.state))throw Error('状态无效，已发布必须通过链接核验');const r=await run("UPDATE tasks SET state=?,detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state NOT IN ('verified','scheduled') AND resource_id IN (SELECT id FROM resources WHERE project_id=?)",p.state,clip(p.detail,500),tid,pid);if(!r.meta.changes)throw Error('任务不存在或已经核验');return json({ok:true})}
 
 if(path==='/api/projects'){
   const s=await scan(p.url);
@@ -1820,7 +2021,7 @@ if(path==='/api/check'){
 if(path==='/api/approve'){if(p.confirm!==true)throw Error('需确认入口及平台发布规则');const r=await run('UPDATE resources SET entry_verified=1,checked=CURRENT_TIMESTAMP WHERE id=?',id(p.id));if(!r.meta.changes)throw Error('资源不存在');return json({ok:true})}
 if(path==='/api/tasks'){const r=await one('SELECT * FROM resources WHERE id=?',id(p.id));if(!r?.entry_verified)throw Error('先核实入口及规则');await run("INSERT OR IGNORE INTO tasks(resource_id,state,detail) VALUES(?,'ready','等待人工或浏览器执行')",r.id);return json(await one('SELECT * FROM tasks WHERE resource_id=?',r.id))}
 if(path==='/api/assets/audit')return json(await auditExisting(db,p));
-if(path==='/api/verify'){const t=await one('SELECT t.*,r.project_id,r.url source,p.url target FROM tasks t JOIN resources r ON r.id=t.resource_id JOIN projects p ON p.id=r.project_id WHERE t.id=?',id(p.task_id));if(!t)throw Error('任务不存在');const s=await scan(p.live_url);if(domain(s.u)!==domain(t.source)||domain(s.u)===domain(t.target))throw Error('发布证据必须属于外部来源域名');const found=new Map();
+if(path==='/api/verify'){const t=await one('SELECT t.*,r.project_id,r.url source,p.url target FROM tasks t JOIN resources r ON r.id=t.resource_id JOIN projects p ON p.id=r.project_id WHERE t.id=?',id(p.task_id));if(!t||t.state==='scheduled')throw Error('任务不存在或已排队，请先取消定时提交');const s=await scan(p.live_url);if(domain(s.u)!==domain(t.source)||domain(s.u)===domain(t.target))throw Error('发布证据必须属于外部来源域名');const found=new Map();
 for(const a of s.links){
   const href=backlinkTarget(a,s,t.target);
   if(href)found.set(href,{target_url:href,attr:attr(a.rel),anchor:clip(a.anchor,200)});
