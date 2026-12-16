@@ -279,6 +279,14 @@ async function walkthrough(){
   ui('prospectLoad').click();
   await until(()=>!ui('projects').disabled&&all('#prospectRows input').length===15,'prospect list');
   expect(ui('catalogPanel').hidden&&ui('prospectCount').textContent.includes('835'),'unverified pool separate from catalog');
+  expect(ui('prospectCount').textContent.includes('已核对规则 32')&&ui('prospectCount').textContent.includes('803'),'review progress');
+  selectFilter('prospectRule','free');
+  expect(all('#prospectRows input').length===10&&all('#prospectRows .ruleSummary a').length===10,'free options with sources');
+  selectFilter('prospectRule','paid');
+  expect(all('#prospectRows input').length===2&&ui('prospectRows').textContent.includes('29 美元'),'paid restrictions');
+  selectFilter('prospectRule','unknown');
+  expect(ui('prospectPage').textContent.includes('803 条')&&!all('#prospectRows .ruleSummary a').length,'unverified filter');
+  selectFilter('prospectRule','all');
   await widthCheck('unverified prospects');
   all('#prospectRows input').slice(0,3).forEach(b=>b.click());
   expect(all('#prospectRows input:disabled').length===12&&!ui('prospectSave').disabled,'prospect cap');
@@ -389,7 +397,19 @@ async function walkthrough(){
     revoke()[0].click();
     await until(()=>!ui('projects').disabled&&revoke().length===n,'revoke grouped grants independently');
   }
-  expect(all('.directoryOptions input').length===6&&!ui('signalCheck'),'six opt-in directories and no pre-approval dry run');
+  expect(all('.directoryOptions input').length===7&&!ui('signalCheck'),'seven non-marketing choices and no pre-approval dry run');
+  expect(!ui('seventhPick')&&!ui('seventhSend')&&ui('seventhPanel').textContent.includes('限营销工具'),'scope disclosure');
+  ui('elifPick').click();ui('elifReuse').click();
+  expect(ui('elif-name').value==='Supplier Studio'&&!ui('elifEmail').value&&!ui('elif-category').value,'reuse public fields only');
+  ui('elif-category').value='Design & Creative';ui('elifEmail').value='contact@supplier.example.org';
+  ui('directoryPreview').click();
+  await until(()=>ui('directoryReview')?.open&&!ui('projects').disabled,'DevElif approval');
+  expect(ui('directoryReview').textContent.includes('Design & Creative')&&ui('directoryReview').textContent.includes('提交成功即公开')&&
+    ui('directoryReview').textContent.includes('contact@supplier.example.org'),'exact public details and private contact');
+  await widthCheck('DevElif review');
+  ui('directoryBack').click();
+  await until(()=>!ui('directoryReview'),'back from DevElif preview');
+  ui('elifPick').click();
   ui('listedPick').click();ui('listedReuse').click();
   expect(ui('listed-slug').value==='supplier-studio'&&!ui('listedEmail')&&!ui('listed-category').value,'no email, review slug and category');
   ui('listed-category').value='Image Tools';
@@ -490,7 +510,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, six directories, prospect filters, separate and batch approvals, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, eight directories with eligibility, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){

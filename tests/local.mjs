@@ -8,7 +8,22 @@ const dir=mkdtempSync(join(tmpdir(),'linkwork-upgrade-'));
 let instance;
 let scheduledPosts=0,curlPosts=0,indiePosts=0;
 const editorial=[];
+let sitePosts=0;
+const mockHtml=body=>new Response('<html><body>'+body+'</body></html>',{headers:{'Content-Type':'text/html'}});
 const outboundService=async req=>{
+  if(req.url==='https://develif.com/browse?q=icons.example.net'){
+    assert.equal(req.method,'GET');
+    return mockHtml('<input type="search" name="q" value="icons.example.net">'+(sitePosts?
+      '<a href="/s/icons">Icons</a>':'<div class="q-empty"><p>No sites listed yet.</p></div>'));
+  }
+  if(req.url==='https://develif.com/api/submit'){
+    assert.equal(req.method,'POST');const body=await req.json();
+    assert.equal(body.url,'https://icons.example.net/');assert.equal(body.locale,'en');
+    sitePosts++;return Response.json({ok:true});
+  }
+  if(req.url==='https://develif.com/s/icons'){
+    return mockHtml('<a href="https://icons.example.net/">Open</a>');
+  }
   if(req.url.startsWith('https://listedstartups.com/api/listings?')){
     assert.equal(req.method,'GET');
     return Response.json({count:0,total_count:0,has_more:false,listings:[]});
@@ -234,6 +249,17 @@ try{
   assert.equal(pending.automation.history[0].verified,1);
   assert.deepEqual(pending.assets.map(x=>x.live_url),['https://listedstartups.com/products/glow']);
   assert(!JSON.stringify(pending).includes('@glow.example.net'));
+  const icon=await api('projects',{url:'https://icons.example.net/'});
+  const grantIcon={project_id:icon.id,target:icon.url,confirm:true,permission:true};
+  await api('automation/settings',{...grantIcon,enabled:true});
+  await api('develif/queue',{...grantIcon,entry:'https://develif.com/',email:'team@icons.example.net',
+    profile:{name:'Icons',description:'Create icons in the browser for free.',category:'Design & Creative'}});
+  await instance.close();instance=await start(options);
+  assert.equal(sitePosts,0);await instance.tick();await instance.tick();
+  const live=await api('projects/'+icon.id);
+  assert.equal(sitePosts,1);
+  assert.deepEqual(live.assets.map(a=>a.live_url),['https://develif.com/s/icons']);
+  console.log('workerd + D1: DevElif HTML search and evidence verified across restart');
   console.log('workerd + D1: three reviewed products, two pending receipts, one verified Listed Startups link passed');
   console.log('workerd + D1: authorized scheduled delivery survived restart and ran once');
   console.log('workerd + D1: upgrade from schema 0007, preserved tasks, HTML scan, approval, matching, checked project leads, project scheduling, cron, restart passed');

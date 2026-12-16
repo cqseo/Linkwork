@@ -20,6 +20,8 @@ class FixtureRewriter {
         ['html',/<html([^>]*)>/gi],['title',/<title([^>]*)>(.*?)<\/title>/gi],
         ['meta[name=description]',/<meta( name="description"[^>]*)>/gi],
         ['h1,h2',/<h[12]([^>]*)>(.*?)<\/h[12]>/gi],['form',/<form([^>]*)>/gi],
+        ['input[name="q"]',/<input([^>]*name="q"[^>]*)>/gi],
+        ['.q-empty p',/<div( class="q-empty")><p>(.*?)<\/p><\/div>/gi],
         ['base[href]',/<base ([^>]*)>/gi],
         ['p,li,h3,h4,blockquote',/<(?:p|li|h3|h4|blockquote)([^>]*)>(.*?)<\/(?:p|li|h3|h4|blockquote)>/gi],
         ['a[href]',/<a ([^>]*)>(.*?)<\/a>/gi],

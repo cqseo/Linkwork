@@ -96,4 +96,5 @@ await import('./batches.mjs');
 await import('./reviewed-directories.mjs');
 await import('./prospects.mjs');
 await import('./listed-startups.mjs');
+await import('./eligibility.mjs');
 if(process.env.GITHUB_ACTIONS==='true'||process.env.RUN_UI==='1')await import('./ui.mjs');

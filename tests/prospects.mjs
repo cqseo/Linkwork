@@ -12,6 +12,14 @@ const before=requests.length;
 const pool=await list();
 assert.equal(pool.total,835);
 assert.deepEqual(pool.items,prospects);
+assert.equal(Object.keys(pool.reviews).length,32);
+for(const [key,r] of Object.entries(pool.reviews)){
+  assert(prospects.some(([u])=>u===key));
+  assert.equal(new URL(r.source).protocol,'https:');
+  assert(r.flags.length&&r.flags.every(f=>['free','login','manual','badge','paid','wait','specific'].includes(f)));
+  assert(!(r.flags.includes('free')&&r.flags.includes('paid')));
+  assert.equal(r.checked,'2026-12-16');
+}
 const domains=new Set();
 const host=u=>new URL(u).hostname.replace(/^www\./,'');
 for(const r of db.prepare('SELECT url FROM catalog').all())domains.add(host(r.url));
@@ -52,4 +60,7 @@ urls.set(other,()=>page('Second'));await api('projects',{url:other});
 const scoped=await list({project_id:2,target:other});
 assert.equal(scoped.items.length,pool.total-1);
 assert(scoped.items.some(x=>x[0]===a));
+const reviewed='https://www.toools.design/suggest-a-tool';
+assert.equal((await save([reviewed])).added,1);
+assert.deepEqual((await api('quality/list',{...project,query:'toools.design'})).items[0].review,pool.reviews[reviewed]);
 console.log('Unverified prospects: validated sources, scoped selection, deduplication, no automatic visits or submissions');

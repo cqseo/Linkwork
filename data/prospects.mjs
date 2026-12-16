@@ -837,3 +837,40 @@ export default [
   ["https://developer.zapier.com/","Zapier App Directory","market","a"],
   ["https://www.zdnet.com/","ZDNet","media","b"]
 ];
+
+// Editorial checks of the published rules. This does not confer permission to submit.
+// Key by exact entry, not by name or a shared hosting domain.
+export const reviews=Object.fromEntries([
+  ["https://appsumo.com/",["specific"],"面向可销售的软件和应用。先评估是否适合做产品交易。","https://appsumo.com/sell/"],
+  ["https://awesome.tools/",["badge"],"免费收录要求可见徽章，另有域名、引用和流量门槛。","https://awesome.tools/submit"],
+  ["https://awesomeindie.com/",["free","login"],"免费账号有一个发布名额。平台先生成资料，审核后排期。","https://awesomeindie.com/submit"],
+  ["https://bestwebdesigntools.com/submit/",["free","manual"],"设计工具或模板可免费送审。准备英文资料、网址和联系邮箱。","https://bestwebdesigntools.com/submit"],
+  ["https://feedmystartup.com/submit-your-startup/",["manual"],"走创业项目表单，也可另投约 700 字的原创介绍。","https://feedmystartup.com/submit-your-startup/"],
+  ["https://firsto.co/",["free"],"有免费排期，可能等待数月。不要误选加速方案。","https://firsto.co/"],
+  ["https://www.framer.com/help/articles/how-to-publish-a-plugin/",["specific"],"仅适用于 Framer 插件。提交前核对插件、作者信息和价格。","https://www.framer.com/help/articles/how-to-publish-a-plugin/"],
+  ["https://hunt0.com/",["free","login"],"面向 AI 工具与软件产品。登录后可选每周免费队列，徽章加速另计。","https://hunt0.com/submit"],
+  ["https://indiehunt.io/",["badge"],"免费计划要先在自己的网站挂徽章，普通链接默认 nofollow。","https://indiehunt.io/"],
+  ["https://inventlist.com/sites/new",["login"],"进入新建页面须登录，首次注册会创建与 Nodepad 共用的账号。","https://inventlist.com/sites/new"],
+  ["https://www.killerstartups.com/submit-startup",["manual"],"先加入社区，再填写创业项目和团队故事。","https://www.killerstartups.com/submit-startup"],
+  ["https://tools.launchllama.co/",["manual"],"匿名接口只能创建草稿，需本人核对。发布和徽章需分别处理。","https://tools.launchllama.co/developers"],
+  ["https://www.launchvault.dev/projects/submit",["login"],"发布页先要求登录，支持 Google、GitHub 或已有账号。","https://www.launchvault.dev/projects/submit"],
+  ["https://makerhunt.io/",["free","specific"],"限 AI 项目。免徽章的免费方案为 nofollow，请核对所选方案。","https://makerhunt.io/submit"],
+  ["https://maxibestof.one/submit",["paid"],"普通提交收取 9 美元另加税，付费会员另计。付费不保证入选。","https://maxibestof.one/submit"],
+  ["https://open-launch.com/",["badge","wait"],"免费名额已排至 2027 年，需挂徽章。当前不宜安排免费发布。","https://open-launch.com/pricing"],
+  ["https://peerpush.net/",["free","login"],"先注册账号，免费申请可能长时间排队，排期前不会公开。","https://peerpush.net/"],
+  ["https://productfame.com/",["free","login"],"登录后准备产品资料并选择排期。免费渠道走常规队列。","https://productfame.com/products/submit"],
+  ["https://shinylaunch.com/",["login"],"提交入口需要账号登录，平台审核后决定是否收录。","https://shinylaunch.com/submit"],
+  ["https://shipybara.com/",["login"],"申请页面需要登录，可用 Google 或 GitHub 账号继续。","https://shipybara.com/projects/submit"],
+  ["https://sidehunt.io/",["free"],"面向独立产品的每周发布，免费和其他方案分别列出。需再确认链接条件。","https://sidehunt.io/submit"],
+  ["https://sideprojects.net/",["free","login"],"可免费提交个人项目，创建项目需先登录。","https://sideprojects.net/projects/submit"],
+  ["https://www.sitelike.org/add-site",["manual"],"只填首页域名，核对标题、简介及关键词。需本人完成页面验证。","https://www.sitelike.org/add-site"],
+  ["https://sololaunches.com/",["free","login"],"面向独立开发者，登录后可走免费渠道，排名影响链接权益。","https://sololaunches.com/sign-in"],
+  ["https://tailkits.com/submit-product/",["paid"],"基础目录申请为一次性 29 美元，需人工审阅。","https://tailkits.com/submit-product/"],
+  ["https://www.tinylaun.ch/",["login"],"发布前须登录。获取特定链接权益另有徽章要求。","https://www.tinylaunch.com/dashboard/products/new"],
+  ["https://www.toools.design/suggest-a-tool",["manual"],"仅评审有实际设计用途的工具。简介限 120 字符，需填写定价类型。","https://www.toools.design/suggest-a-tool"],
+  ["https://developers.miro.com/docs/miro-marketplace",["specific"],"限 Miro 应用。近两个月每月活跃用户均须超过 50，安装组织超过 10 家。","https://developers.miro.com/docs/miro-marketplace"],
+  ["https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements",["specific"],"限 HubSpot 集成，需说明数据共享及授权范围，平台人工审核。","https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements"],
+  ["https://developer.sketch.com/plugins/publish-a-plugin",["specific"],"仅适用于 Sketch 插件。手工发布要提供插件包和更新清单。","https://developer.sketch.com/plugins/publish-a-plugin"],
+  ["https://docs.n8n.io/integrations/creating-nodes/deploy/submit-community-nodes/",["specific","login"],"限 n8n 社区节点。需先发布 npm 包并提供来源证明，登录创作者中心送审。","https://docs.n8n.io/integrations/creating-nodes/deploy/submit-community-nodes/"],
+  ["https://developers.webflow.com/submit",["specific"],"仅接受 Webflow 应用送审，填写前先核对该市场规范。","https://developers.webflow.com/submit"]
+].map(([url,flags,note,source])=>[url,{flags,note,source,checked:'2026-12-16'}]));
