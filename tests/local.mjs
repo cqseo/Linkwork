@@ -6,8 +6,21 @@ import {tmpdir} from 'node:os';
 
 const dir=mkdtempSync(join(tmpdir(),'linkwork-upgrade-'));
 let instance;
-let scheduledPosts=0;
+let scheduledPosts=0,curlPosts=0;
 const outboundService=async req=>{
+  if(req.url==='https://curlship.com/api/listings?q=job.example.net&limit=10'){
+    assert.equal(req.method,'GET');
+    return Response.json({ok:true,listings:[]});
+  }
+  if(req.url==='https://curlship.com/api/submit'){
+    assert.equal(req.method,'POST');
+    assert.deepEqual(await req.json(),{url:'https://job.example.net/',email:'admin@job.example.net'});
+    curlPosts++;
+    return Response.json({ok:true,listing:{id:45,url:'https://job.example.net/',tier:'free'}},{status:201});
+  }
+  if(req.url==='https://curlship.com/l/45'){
+    return new Response('<a href="https://job.example.net/?ref=curlship" rel="nofollow">Job</a>',{headers:{'content-type':'text/html'}});
+  }
   if(req.url==='https://nothumansearch.ai/api/v1/submit'){
     assert.equal(req.method,'POST');
     assert.deepEqual(await req.json(),{url:'https://job.example.net/'});
@@ -120,14 +133,24 @@ try{
   const preview=await api('platform/preview',{...taskParams,task_id:task.task_id,transport:'api'});
   await api('automation/settings',{...taskParams,enabled:true});
   await api('submissions/queue',{...taskParams,task_id:task.task_id,preview_id:preview.preview_id});
+  const grant={...taskParams,entry:'https://curlship.com/',email:'admin@job.example.net'};
+  const queued=await api('curlship/queue',grant);
+  await api('submissions/cancel',{project_id:scheduled.id,task_id:queued.task_id,confirm:true});
+  await api('curlship/queue',grant);
   await instance.close();instance=await start(options);
+  assert.equal(curlPosts,0);
   assert.equal(scheduledPosts,0);
   await instance.tick();
   await instance.tick();
   assert.equal(scheduledPosts,1);
   const submitted=await api('projects/'+scheduled.id);
   assert.equal(submitted.automation.summary.submissions[0].state,'pending');
-  assert.equal(submitted.assets.length,0);
+  assert.equal(curlPosts,1);
+  assert.equal(submitted.automation.summary.submissions[1].state,'verified');
+  assert.equal(submitted.assets.length,1);
+  assert.equal(submitted.assets[0].live_url,'https://curlship.com/l/45');
+  assert.equal(submitted.assets[0].attr,'nofollow');
+  assert(!JSON.stringify(submitted).includes(grant.email));
   console.log('workerd + D1: authorized scheduled delivery survived restart and ran once');
   console.log('workerd + D1: upgrade from schema 0007, preserved tasks, HTML scan, approval, matching, checked project leads, project scheduling, cron, restart passed');
 }finally{

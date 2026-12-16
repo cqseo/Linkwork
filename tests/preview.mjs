@@ -5,6 +5,7 @@ import {fixture,page} from './harness.mjs';
 import {pathToFileURL} from 'node:url';
 export async function preview(withForm=false,testHandler=null){
 const {app,env,urls,api}=await fixture();
+urls.set('https://curlship.com/api/listings?q=supplier.example.org&limit=10',()=>Response.json({ok:true,listings:[]}));
 const website='https://app.example.org/';
 const supplier='https://supplier.example.org/';
 const entry='https://directory.example.net/submit';
