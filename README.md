@@ -1,4 +1,4 @@
-# Linkwork v0.25 · 自用外链工作台
+# Linkwork v0.26 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
 
@@ -122,12 +122,24 @@ Ignlab 通过官网人工提交。在外链机会中点击「登记已提交的�
 
 ### 官网已核对
 
-进入「全球资源库 → GitHub 外链名单 → 官网已核对」查看费用、申请条件和官网依据。2026 年 12 月 16 日核对的 12 个渠道中，9 个提供免费入口，Open Makers 和 Conversion Gems 的产品收录费用待核实，[IndieLogs](https://www.indielogs.com/) 已收费。免费入口不保证收录、链接属性或排名。LaunchBoosts 仅收 AI 工具，TechDirectory 和 Business Tool Vault 各有企业或产品要求。
+进入「全球资源库 → GitHub 外链名单 → 官网已核对」查看费用、申请条件和官网依据。2026 年 12 月 16 日核对的 20 个渠道中，17 个提供免费入口，Open Makers 和 Conversion Gems 的产品收录费用待核实，[IndieLogs](https://www.indielogs.com/) 已收费。免费入口不保证收录、链接属性或排名。LaunchBoosts 仅收 AI 工具，TechDirectory 和 Business Tool Vault 各有企业或产品要求。
 
 - 官网结论保存在 [github-guides.mjs](data/github-guides.mjs)。按费用筛选时优先使用核对结果，仍可查看 GitHub 上的原始标记。同步不会刷新人工核对日期。来源地址或要求变化时暂停对应操作。
 - 「准备申请资料」按渠道显示本项目的名称、网址和介绍，文字可在弹窗内修改后复制。本人在官网登录、填写身份、核对条款并提交，之后可点「我已在官网提交，登记待审核」。这一步只登记一次，不向平台发送内容。
 - [DealMyApp Quick List](https://dealmyapp.com/quicklist) 可在「查看验证流程」内单独申请一封验证邮件。需要 HTTPS 首页、最近两天成功同步的双来源免费名单，以及支持多步骤脚本的 Cloudflare 浏览器。请先查重、阅读[平台规则](https://dealmyapp.com/how-it-works)与[条款](https://dealmyapp.com/terms)，确认网站和收件邮箱的管理权。仅明确确认后才通过云浏览器发送首页和邮箱，可能消耗浏览器额度。此次邮箱不写入 D1，也不沿用其他平台的授权。
 - 同一站点只尝试一次。遇到表单变化、验证挑战或结果不确定时，请自行核对，定时器不会重发。本人完成邮件验证和提交后，在「发布任务」点「我已完成邮箱验证」登记待审核。获得公开收录页后再点「核验发布地址」，核验通过后才统计已生效外链。
+
+### 免注册渠道与提交接口
+
+「免注册免徽章」仅显示已核对、当前项目尚未登记的免费入口。优先显示不要求邮箱的 [Free Instead](https://freeinstead.app/submit/) 和 [RealRank](https://www.realrank.lol/submit)。[SaaSolution](https://saasolution.io/submit/) 和 [Zearches](https://zearches.com/) 需要联系邮箱。四家均由本人在官网填写提交。DealMyApp 走上面的邮箱验证流程。已接入接口的数量只统计当前 GitHub 名单内的渠道。
+
+「已接入接口 → RoboDebut」提供一次性提交。请先阅读[平台条款](https://robodebut.com/terms)与[接口要求](https://robodebut.com/llms.txt)。平台要求长期展示可见徽章，并由人工审核。没有徽章时可选其他渠道，Linkwork 不会修改网站。
+
+1. 点「只检查首页徽章」。仅请求本项目 HTTPS 首页，检查原始 HTML 中的标准徽章，不执行脚本，不跟随重定向。自定义徽章或跳转首页可能无法识别，页面样式与实际可见性需本人核对。
+2. 确认没有在审或已收录记录，核对首页、名称、标语、描述、分类和本次联系邮箱。确认后复查徽章，在数据库中锁定该域名，再向官方接口提交一次。仅支持最近两天成功同步且来源标注未变化的名单。不会加入其他服务，不自动重发。
+3. 如平台签发查询回执，使用当前工作台密钥加密保存，按项目、任务和域名隔离。请在「发布任务 → 查询审核进度」跟进，换密钥后旧回执将无法读取。审核通过后仍须核验实际链接。联系方式不会写入提交记录。
+
+[Arcapush](https://arcapush.com/submit)、[saasuji](https://www.saasuji.com/agent-guide) 和 [WhatAreYouBuilding.AI](https://whatareyoubuilding.ai/mcp) 的提交接口需要本人登录授权。工作台只提供申请资料和官网入口，不接收这些账号的令牌。
 
 ## 自动采集与资源检查
 
@@ -276,7 +288,7 @@ https://notes.example.net/article
 
 升级到 v0.24 最后执行 [0017_github_sync.sql](migrations/0017_github_sync.sql)。它只新增共享名单快照表和一条初始配置。已执行 0016 的实例只需补这一项。从已完成 0007 的 v0.9 升级请依次应用 0008–0017。v0.12 需补 0013–0017。已完成 0013 的 v0.13 或 v0.14 需补 0014–0017。
 
-v0.24 升级到 v0.25 无需新增数据库迁移。更新时保留已有目录及标签。完成迁移后同时发布 `worker.js`、`index.html`、`data/prospects.mjs`、`data/github-sync.mjs` 和 `data/github-guides.mjs`，重新打开项目并点「重新匹配」。如需回退，请先断开 WordPress 连接并清理缓存，再恢复旧模块，保留新增表供以后使用。
+v0.24 或 v0.25 升级到 v0.26 无需新增数据库迁移。更新时保留已有目录及标签。完成迁移后同时发布 `worker.js`、`index.html`、`data/prospects.mjs`、`data/github-sync.mjs` 和 `data/github-guides.mjs`，重新打开项目并点「重新匹配」。如需回退，请先断开 WordPress 连接并清理缓存，再恢复旧模块，保留新增表供以后使用。
 
 ## 验证和维护
 

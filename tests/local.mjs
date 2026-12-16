@@ -14,7 +14,26 @@ const mockHtml=body=>new Response('<html><body>'+body+'</body></html>',{headers:
 let listSubmits=0,neuronSubmits=0;
 const listOrigin='https://listicle.fulinlabs.com/';
 const feeds=githubFiles(true);
+const badge='<a href="https://robodebut.com"><img src="https://robodebut.com/badge.svg" width="180"></a>';
+let home='',roboPosts=0,statusChecks=0,roboState='pending_review';
 const outboundService=async req=>{
+  if(req.url==='https://robo-timeout.org/')return mockHtml(badge);
+  if(req.url==='https://robo-demo.org/')return mockHtml('<title>Example</title>'+home);
+  if(req.url==='https://robodebut.com/api/v1/listings'){
+    assert.equal(req.method,'POST');roboPosts++;
+    const body=await req.json();
+    assert.deepEqual(Object.keys(body).sort(),['category','contact_email','description','homepage_url','name','tagline']);
+    if(body.homepage_url==='https://robo-timeout.org/')return new Response('',{status:503});
+    assert.equal(body.homepage_url,'https://robo-demo.org/');
+    assert.equal(body.contact_email,'contact@robo-demo.org');
+    return Response.json({status:'pending_review',status_receipt:'test-private-robo',optional_linkbunny_invitation:'ignore-me'});
+  }
+  if(req.url==='https://robodebut.com/api/v1/submissions/status'){
+    assert.equal(req.method,'POST');statusChecks++;
+    assert.deepEqual(await req.json(),{status_receipt:'test-private-robo'});
+    return Response.json({status:roboState,listing_url:'https://robodebut.com/p/local-example'});
+  }
+  if(req.url==='https://robodebut.com/p/local-example')return mockHtml('<a href="https://robo-demo.org/">Example</a>');
   if(feeds.has(req.url)){
     assert.equal(req.method,'GET');assert(!req.headers.has('Authorization'));
     return new Response(feeds.get(req.url));
@@ -145,13 +164,13 @@ const outboundService=async req=>{
   const title=new URL(req.url).hostname==='vendor.example.org'?'Indoor Playground':'Submit your business';
   return new Response('<html lang="en"><title>'+title+'</title><form></form></html>',{headers:{'content-type':'text/html'}});
 };
-async function api(path,p){
+async function api(path,p,expected=200){
   const res=await fetch(new URL('api/'+path,instance.address),{
     method:p?'POST':'GET',headers:{Authorization:'Bearer '+instance.token,'Content-Type':'application/json'},
     body:p?JSON.stringify(p):undefined
   });
   const result=await res.json();
-  assert.equal(res.status,200,path+' '+JSON.stringify(result));
+  assert.equal(res.status,expected,path+' '+JSON.stringify(result));
   return result;
 }
 try{
@@ -179,7 +198,7 @@ try{
   const sync=await api('github/sync',{...project,target:'https://vendor.example.org/'});
   assert(!sync.error&&sync.items.some(x=>x.flags.includes('cross')));
   assert.equal(sync.sources.length,4);
-  assert.equal(sync.items.filter(x=>x.guide).length,12);
+  assert.equal(sync.items.filter(x=>x.guide).length,20);
   const manual=sync.items.find(x=>x.key==='inuidea.com');
   const handoff=await api('github/receipt',{project_id:1,target:'https://old.example.org/',
     url:manual.url,entry:manual.guide.entry,revision:sync.revision,reviewed:manual.guide.date,confirm:true,submitted:true});
@@ -187,6 +206,40 @@ try{
   const recorded=await api('projects/1');
   assert.equal(recorded.resources.find(x=>x.url===manual.guide.entry).task_state,'pending');
   assert.equal(recorded.assets.length,0);
+  const robo=sync.items.find(x=>x.key==='robodebut.com');
+  const targetHome='https://robo-demo.org/';
+  const roboId=(await api('projects',{url:targetHome})).id;
+  const baseRobo={project_id:roboId,target:targetHome,revision:sync.revision,url:robo.url,entry:robo.guide.entry,
+    reviewed:robo.guide.date,confirm:true};
+  const applyRobo={...baseRobo,permission:true,ownMailbox:true,checkedDuplicate:true,badgeVisible:true,
+    email:'contact@robo-demo.org',profile:{name:'Sample',tagline:'Simple example',description:'Test a proposed listing in the local suite.',category:'others'}};
+  for(home of ['',badge.replace('href=', 'rel="nofollow" href='),'<template>'+badge+'</template>',
+    '<div hidden>'+badge+'</div>',badge.replace('badge.svg','other.svg'),'<meta name="robots" content="none">'+badge]){
+    assert.equal((await api('github/badge',baseRobo)).ready,false,home);
+    await api('github/robodebut',applyRobo,400);
+  }
+  home=badge;
+  assert.equal((await api('github/badge',baseRobo)).ready,true);
+  for(const change of [{permission:false},{confirm:false},{checkedDuplicate:false},{ownMailbox:false},{badgeVisible:false},
+      {entry:'https://robo-demo.org/'},{revision:'stale'},{target:'https://other.org/'},{email:''},{profile:{}}]){
+    await api('github/robodebut',{...applyRobo,...change},400);
+  }
+  assert.equal(roboPosts,0);
+  const set=await Promise.allSettled([api('github/robodebut',applyRobo),api('github/robodebut',applyRobo)]);
+  assert.equal(set.filter(x=>x.status==='fulfilled').length,1,JSON.stringify(set.map(x=>x.reason?.message)));
+  assert.equal(roboPosts,1);
+  const rview=await api('projects/'+roboId);
+  assert.equal(rview.assets.length,0);
+  assert(!/contact@robo-demo|test-private-robo|ignore-me/.test(JSON.stringify([rview,set])));
+  const rt=rview.resources.find(r=>r.name==='RoboDebut');
+  assert.equal(rt.task_state,'pending');
+  assert(JSON.parse(rt.outcome_json).hasReceipt);
+  const statusBody={...baseRobo,task_id:rt.task_id};
+  await api('github/robo-status',{...statusBody,project_id:1,target:'https://old.example.org/'},400);
+  assert.equal(statusChecks,0);
+  assert(!(await api('github/robo-status',statusBody)).listing);
+  await api('github/robodebut',applyRobo,400);
+  assert.equal(roboPosts,1);
   const collection=await api('quality/prospects',{...project,target:pr.url});
   assert.equal(collection.total,835);assert.equal(collection.items.length,835);
   const url='https://submit.example.org/apply';
@@ -224,6 +277,19 @@ try{
   assert.equal(auto.summary.followup,'none');
   await instance.close();instance=await start(options);
   assert.equal((await api('quality/list',catalog)).total,202);
+  roboState='approved';
+  const approved=await api('github/robo-status',statusBody);
+  assert.equal(approved.listing,'https://robodebut.com/p/local-example');
+  assert.equal((await api('projects/'+roboId)).assets.length,0);
+  assert.equal((await api('verify',{task_id:rt.task_id,live_url:approved.listing})).links.length,1);
+  assert.equal(roboPosts,1);assert.equal(statusChecks,2);
+  const retryTarget='https://robo-timeout.org/';
+  const once={...applyRobo,project_id:(await api('projects',{url:retryTarget})).id,target:retryTarget};
+  assert.equal((await api('github/robodebut',once)).outcome,'uncertain');
+  await api('github/robodebut',once,400);
+  await instance.tick();
+  assert.equal(roboPosts,2);
+  console.log('workerd + D1: RoboDebut badge, single-use grant, private receipt across restart, review and backlink proof passed');
   assert.deepEqual((await api('projects/'+pr.id)).automation,auto);
   await instance.tick();
   assert.deepEqual((await api('projects/'+pr.id)).automation,auto);

@@ -281,6 +281,8 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 #ghGuide .ghField{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px}
 #ghGuide .ghField button{font-size:12px;padding:4px 9px;min-height:28px}
 #ghGuide .ghField input,#ghGuide textarea{grid-column:1/-1;margin:0;min-width:0}
+#roboFields:not([hidden]){display:grid;gap:12px}
+#roboFields label{display:grid;gap:5px}
 #ghGuide .ghConsent{display:flex;align-items:center;gap:9px;font-size:13px;cursor:pointer}
 #ghGuide .ghConsent input{width:auto;margin:0;accent-color:var(--green)}
 #ghGuide .error:empty{display:none}
@@ -320,7 +322,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1>进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
 <div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="competitors"><svg><use href="#i-search"/></svg>竞品外链</button><button data-tab="exchanges"><svg><use href="#i-logo"/></svg>友链交换<span class="spacer"></span><small id="navExchanges" style="color:inherit"></small></button><button data-tab="quality"><svg><use href="#i-check"/></svg>资源检查</button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
-<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.25 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.26 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
 <div id="view-overview"><div class="page-intro"><div><div class="eyebrow">Overview</div><h1 style="margin-top:5px">外链工作台</h1><p>发现适合你的网站的推广机会，管理每一条发布成果。</p></div><button id="refresh" class="secondary">刷新数据</button></div>
 <section class="panel welcome" id="addPanel"><div><div class="eyebrow">01 / Website analysis</div><h2>输入网址，找到值得申请的外链</h2><p>自动识别业务和潜在受众，按相关性排列渠道，列出费用和发布要求。</p><div class="urlbar"><input id="website" placeholder="https://your-website.com" aria-label="网站网址" inputmode="url"><button id="addProject" class="primary">查找外链 <svg><use href="#i-arrow"/></svg></button></div><div class="discoveryOptions">
 <label title="使用 Workers AI 分析网页内容"><input id="optAI" type="checkbox" disabled> AI 分析</label>
@@ -753,10 +755,13 @@ $('prospectSave').onclick=action(async()=>{
   message('已加入检查 '+r.added+' 条，跳过 '+r.skipped+' 条。可在「资源检查 → 本项目候选」查看。');
 },prospectSelection);
 const ghFees={free:'标为免费',conditional:'有条件免费',paid:'付费',conflict:'费用冲突',unknown:'费用待核实'};
-const ghRules={editorial:'平台审核',email:'联系邮箱',maker:'本人资料',logo:'需要标志',cross:'两份名单均标免费',standard:'普通目录标免费',login:'登录或注册',badge:'互链或徽章提示',
+const ghRules={accountless:'免注册',agentAuth:'接口需账号授权',editorial:'平台审核',email:'联系邮箱',maker:'本人资料',logo:'需要标志',cross:'两份名单均标免费',standard:'普通目录标免费',login:'登录或注册',badge:'互链或徽章提示',
   charge:'收费提示',specific:'限特定项目',broken:'来源报告异常',reported:'历史记录异常',restricted:'入口不适用',excluded:'项目或检查限制',history:'历史异常待核实'};
-const ghGroups={focus:'优先查看',reviewed:'官网已核对',cross:'名单均标免费',new:'新候选',adapter:'已接入',known:'已有资源',held:'异常与排除'};
+const ghGroups={focus:'优先查看',simple:'免注册免徽章',reviewed:'官网已核对',cross:'名单均标免费',new:'新候选',adapter:'已接入接口',known:'已有资源',held:'异常与排除'};
 function ghInGroup(r,group){
+  if(group==='simple')return r.group==='new'&&r.guide&&!r.guide.unavailable&&r.fee==='free'&&
+    r.flags.includes('accountless')&&!r.flags.includes('badge');
+  if(group==='adapter')return r.group==='adapter'||r.guide?.mode==='robodebut'&&!r.guide.unavailable&&r.group!=='held';
   if(group==='reviewed')return Boolean(r.guide);
   if(group==='focus')return r.group==='adapter'||r.group==='new'&&!r.guide?.unavailable;
   if(group==='cross')return r.group==='new'&&r.flags.includes('cross');
@@ -782,6 +787,16 @@ function ghSelect(){
   for(const b of $('ghRows').querySelectorAll('input'))b.disabled=!b.checked&&n>=3;
 }
 function taskPrimary(r){
+  const proof=parseRecord(r.outcome_json);
+  if(proof?.mode==='robodebut'&&r.task_state!=='verified'&&(proof.hasReceipt||proof.listing)){
+    return btn(proof.listing?'核验收录页':'查询审核进度',async()=>{
+      const out=proof.listing?proof:await api('github/robo-status',{task_id:r.task_id,project_id:pid,target:state.project.url,confirm:true});
+      if(!out.listing){message(out.detail);return}
+      if(!confirm('已有公开收录页。现在核验是否真正链接到本项目？\n'+out.listing))return;
+      const result=await api('verify',{task_id:r.task_id,live_url:out.listing});
+      await load();message('实际核验到 '+result.links.length+' 条项目链接。');
+    });
+  }
   if(r.url!=='https://dealmyapp.com/quicklist'||r.task_state!=='needs_human'||
      parseRecord(r.outcome_json)?.mode!=='quicklist_email')return btn('发布工作台',async()=>openExecution(r));
   const completed=btn('我已完成邮箱验证',async()=>{
@@ -816,6 +831,46 @@ function ghField(key,text){
   box.append(el('strong',label),copy,field);
   return box;
 }
+function roboControls(body,back,alert,common,send){
+  const note=el('p','先读取当前项目的 HTTPS 首页，仅检查原始 HTML 中的标准徽章，不会提交。','hint');
+  const panel=el('div');panel.hidden=true;panel.id='roboFields';
+  const check=btn('只检查首页徽章',async()=>{
+    panel.hidden=true;alert.textContent='';back.disabled=true;
+    try{
+      const {ready}=await api('github/badge',common);
+      note.textContent=ready?'已识别标准徽章。请本人确认实际可见，提交前会再次检查。':
+        '未确认合规的标准徽章，已停止。未提交，也没有修改网站。可选择「免注册免徽章」中的渠道。';
+      panel.hidden=!ready;
+    }catch(e){alert.textContent=e.message+' 未提交。'}
+    finally{back.disabled=false}
+  });
+  check.id='roboCheck';
+  const category=el('select'),email=el('input');
+  const catLabel=el('label','产品分类'),emailLabel=el('label','审核联系邮箱（不公开）');
+  category.append(new Option('请选择分类',''));
+  for(const [k,t] of Object.entries({'developer-tools':'开发工具',ai:'AI',productivity:'效率',marketing:'营销',design:'设计',analytics:'分析',others:'其他'}))
+    category.append(new Option(t,k));
+  email.type='email';email.required=true;email.maxLength=254;email.autocomplete='off';
+  catLabel.append(category);emailLabel.append(email);
+  panel.append(catLabel,emailLabel,el('p','名称与标语各 1–80 字符，简介 20–2000 字符。只发送上方公开资料、分类和本次邮箱。','hint'));
+  const checks=[];
+  for(const text of ['我已核对官网，当前项目没有收录，也没有待审申请。','我有权提交网站和使用此邮箱，已阅读平台条款。','我已确认首页徽章实际可见，并会长期保留。']){
+    const line=el('label',undefined,'ghConsent'),box=el('input');
+    box.type='checkbox';checks.push(box);line.append(box,document.createTextNode(text));panel.append(line);
+  }
+  const valid=()=>category.value&&email.validity.valid&&checks.every(c=>c.checked);
+  const refresh=()=>{submit.disabled=!valid()};
+  const submit=btn('向 RoboDebut 提交一次',async()=>{
+    if(!valid()||panel.hidden)return;
+    const val=k=>$('ghField-'+k).value.trim();
+    const profile={name:val('name'),tagline:val('tagline'),description:val('description'),category:category.value};
+    if(!confirm(['确认向 RoboDebut 免费提交一次？',common.target,...Object.values(profile),'联系邮箱 '+email.value,
+       '平台会人工审核并可能发送通知。不修改网站、不购买服务、不自动重试。'].join('\n')))return;
+    await send('robodebut',{profile,email:email.value,permission:true,ownMailbox:true,checkedDuplicate:true,badgeVisible:true});
+  },refresh);
+  submit.id='roboSubmit';submit.className='primary';panel.oninput=refresh;panel.onchange=refresh;
+  refresh();panel.append(submit);body.append(check,note,panel);
+}
 function ghGuide(r){
   if(!ghData||state?.project.url!==ghData.target||pid!==ghData.project_id||busy)return;
   const {target,project_id,revision}=ghData,g=r.guide,quick=g.mode==='quicklist';
@@ -832,7 +887,7 @@ function ghGuide(r){
   dialog.append(head,body);
   body.append(el('p',g.note),el('p',g.next),links);
   const fields=ghPublicFields();
-  if(!quick)body.append(el('small','取自本项目的公开资料，可修改后复制。修改只在本窗口有效。'));
+  if(!quick)body.append(el('small',g.mode==='robodebut'?'以下为拟公开资料，请核对后再提交。':'取自本项目的公开资料，可修改后复制。修改只在本窗口有效。'));
   for(const key of g.fields)body.append(ghField(key,fields[key]));
   const alert=el('p','','error');alert.setAttribute('role','alert');
   const common={target,project_id,revision,entry:g.entry,url:r.url,reviewed:g.date,confirm:true};
@@ -850,7 +905,7 @@ function ghGuide(r){
     catch{closeGithub();message(result.detail+' 请刷新查看发布任务。');return}
     message(result.detail);
   }
-  const manual=btn('我已在官网提交，登记待审核',async()=>{
+  const manual=btn(g.mode==='robodebut'?'已通过其他客户端提交，登记待审核':'我已在官网提交，登记待审核',async()=>{
     if(confirm('确认你已经自行向 '+g.name+' 提交了 '+target+'？此操作只登记一次待审核任务，不会再次发送。'))
       await send('receipt',{submitted:true});
   });
@@ -858,6 +913,10 @@ function ghGuide(r){
   if(r.group!=='new'){
     body.append(el('p','该项目已有记录，请在资源检查或发布任务中跟进。','hint'));
   }else{
+    if(g.mode==='robodebut'){
+      if(ghData.recent&&!ghData.error&&!ghData.running)roboControls(body,back,alert,common,send);
+      else body.append(el('p','需要最近两天成功同步的名单。请刷新名单后再检查。','hint'));
+    }
     if(quick){
       const canUse=capabilities.browser_scripts&&ghData.recent&&!ghData.running&&!ghData.error&&
         r.flags.includes('cross')&&target==='https://'+new URL(target).hostname+'/';
@@ -884,13 +943,14 @@ function ghGuide(r){
         email.oninput=ready;ready();body.append(request);
       }else body.append(el('p','申请邮件需要可用的云浏览器、HTTPS 首页及最近两天成功同步的双来源免费名单。可直接打开官网。','hint'));
     }
-    body.append(el('p','如果已自行在官网提交，可直接登记。仅收到验证邮件时请先完成验证。','hint'),manual);
+    const hint=quick?'仅收到验证邮件时请先完成验证。':g.mode==='robodebut'?'如已通过其他客户端提交，只登记待审核。':'请在官网实际提交之后再登记。';
+    body.append(el('p',hint,'hint'),manual);
   }
   body.append(alert);document.body.append(dialog);dialog.showModal();back.focus({preventScroll:true});
 }
 function ghRow(r){
   const label=el('label'),rules=el('div',undefined,'ruleSummary');
-  if(r.group==='new'&&!r.guide?.noCheck&&!r.guide?.unavailable){
+  if(!['simple','adapter'].includes(ghGroup)&&r.group==='new'&&!r.guide?.noCheck&&!r.guide?.unavailable){
     const box=el('input');box.type='checkbox';box.setAttribute('aria-label','选择 '+r.name);
     box.onchange=()=>{if(box.checked)ghPicks.add(r.url);else ghPicks.delete(r.url);ghSelect()};
     label.append(box);
@@ -918,11 +978,11 @@ function ghRow(r){
   if(r.guide){
     const g=r.guide;
     const label={free:'免费入口',paid:'官网收费',unknown:'费用待核实',conflict:'费用变化'}[r.fee];
-    rules.append(el('strong',label+' · '+(r.group==='held'?'已排除':g.unavailable?'暂不推荐':r.group==='known'?'已有记录':g.mode==='quicklist'?'邮箱验证':'本人提交')),
+    rules.append(el('strong',label+' · '+(r.group==='held'?'已排除':g.unavailable?'暂不推荐':r.group==='known'?'已有记录':g.mode==='robodebut'?'接口提交 · 必须展示徽章':g.mode==='quicklist'?'邮箱验证':g.flags.includes('accountless')?g.flags.includes('email')?'免注册 · 需要邮箱':'免注册 · 无须邮箱':g.flags.includes('agentAuth')?'接口需授权 · 本人提交':'本人提交')),
       el('span',g.note),link(g.proof,'官网核对 · '+g.date+' ↗'));
     if(g.unavailable)rules.append(el('small',g.unavailable));
     else if(r.group!=='held'){
-      const view=el('button',g.mode==='quicklist'&&r.group==='new'?'查看验证流程':'准备申请资料');
+      const view=el('button',g.mode==='robodebut'&&r.group==='new'?'检查徽章与提交条件':g.mode==='quicklist'&&r.group==='new'?'查看验证流程':'准备申请资料');
       view.dataset.channel=r.key;view.onclick=()=>ghGuide(r);rules.append(view);
     }
   }else{
@@ -939,13 +999,15 @@ function showGithub(page=0){
     (topic==='all'||r.topic===topic)&&(rule==='all'||r.flags.includes(rule))&&(fee==='all'||r.fee===fee)&&
     (feed==='all'||r.refs.some(([i])=>String(i)===feed))&&(!query||(r.name+' '+r.key+' '+r.url).toLowerCase().includes(query)));
   for(const b of $('ghStats').children)b.setAttribute('aria-pressed',String(b.dataset.group===ghGroup));
-  const pages=Math.max(1,Math.ceil(matches.length/prospectSize));
+  if(ghGroup==='simple')matches.sort((a,b)=>Number(a.flags.includes('email'))-Number(b.flags.includes('email')));
+  const pageSize=ghGroup==='reviewed'?20:prospectSize;
+  const pages=Math.max(1,Math.ceil(matches.length/pageSize));
   ghPage=Math.max(0,Math.min(pages-1,page));ghPicks.clear();
-  const start=ghPage*prospectSize;
+  const start=ghPage*pageSize;
   $('ghPage').textContent=matches.length+' 条匹配 · 第 '+(ghPage+1)+' / '+pages+' 页';
   $('ghPrev').disabled=!ghPage;$('ghNext').disabled=ghPage===pages-1;
   $('ghSave').hidden=!['focus','new','cross','reviewed'].includes(ghGroup);
-  const rows=matches.slice(start,start+prospectSize).map(ghRow);
+  const rows=matches.slice(start,start+pageSize).map(ghRow);
   $('ghRows').replaceChildren(rows.length?table(['渠道','公开网址与来源','分类','条件与状态'],rows):
     empty('globe',ghData.synced?'没有匹配的渠道':'尚未同步名单',ghData.synced?'请调整筛选条件。':'点击「立即同步」读取四个公开仓库。'));
   ghSelect();
@@ -956,7 +1018,7 @@ async function readGithub(path='list',extra={},page=0){
   const data=await api('github/'+path,{project_id,target,...extra});
   if(project_id!==pid||state?.project.url!==target)return;
   const priority=r=>r.group==='adapter'?0:r.guide?.unavailable||r.group==='held'?10:
-    r.guide?.mode==='quicklist'?1:r.guide&&r.fee==='free'&&!r.flags.includes('specific')?2:
+    r.guide?.mode==='quicklist'?1:r.guide?.mode==='robodebut'?4:r.guide&&r.fee==='free'&&!r.flags.includes('specific')?2:
     r.guide&&r.fee==='free'?3:r.guide?4:r.flags.includes('cross')&&r.fee==='free'?5:
     r.flags.includes('standard')&&r.fee==='free'?6:r.fee==='free'?7:r.fee==='conditional'?8:9;
   data.items.sort((a,b)=>priority(a)-priority(b));
@@ -987,7 +1049,7 @@ async function readGithub(path='list',extra={},page=0){
     const b=el('button',label+(group==='focus'?'':' '+data.items.filter(r=>ghInGroup(r,group)).length));
     b.dataset.group=group;b.onclick=()=>{
       ghGroup=group;
-      if(group==='cross'||group==='reviewed'){
+      if(['cross','reviewed','simple','adapter'].includes(group)){
         $('ghQuery').value='';
         for(const id of ['ghTopic','ghFee','ghRule','ghFeed'])$(id).value='all';
       }

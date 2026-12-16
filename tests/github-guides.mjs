@@ -13,8 +13,8 @@ const pr=await make('https://demo-saver.org/');
 const ai=await make('https://tool-25.org/','AI powered image generator');
 const list=await api('github/sync',pr);
 const reviewed=list.items.filter(r=>r.guide);
-assert.equal(reviewed.length,12);
-assert.equal(reviewed.filter(r=>r.fee==='free').length,9);
+assert.equal(reviewed.length,20);
+assert.equal(reviewed.filter(r=>r.fee==='free').length,17);
 assert.equal(reviewed.filter(r=>r.fee==='paid').length,1);
 assert.equal(reviewed.filter(r=>r.fee==='unknown').length,2);
 const find=(k,items=reviewed)=>items.find(r=>r.key===k);
@@ -28,7 +28,7 @@ assert.equal(find('businesstoolvault.com').guide.entry,'https://www.businesstool
 assert.equal(find('startap.cc').flags.includes('badge'),true);
 for(const r of reviewed){
   assert.equal(r.guide.source,r.url);
-  assert.equal(r.listFee,'free');
+  assert.equal(r.listFee,r.key==='robodebut.com'?'conflict':'free');
   assert.equal(r.guide.proof.startsWith('https://'),true);
 }
 const base=r=>({...pr,url:r.url,entry:r.guide.entry,revision:list.revision,reviewed:r.guide.date,confirm:true});

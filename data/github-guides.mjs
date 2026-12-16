@@ -1,10 +1,58 @@
-// Human review of the 12 two-source candidates, kept separate from the feeds.
+// Human review of selected GitHub candidates, kept separate from the feeds.
 // A feed cannot set endpoints, make a channel eligible or grant permission.
 export const reviewedOn='2026-12-16';
 const guides=[
   {
+    name:'RoboDebut',source:'https://robodebut.com/submit-with-a-coding-agent',proof:'https://robodebut.com/llms.txt',
+    terms:'https://robodebut.com/terms',mode:'robodebut',noCheck:true,flags:['badge','email','editorial','accountless'],
+    fields:['website','name','tagline','description'],
+    note:'免费、免注册，有官方提交接口。首页必须长期展示可见的 RoboDebut 徽章，平台人工审核。联系邮箱仅供平台管理使用。',
+    next:'仅适用于已经主动展示徽章的网站。先确认首页实际可见，并在官网查重。工作台只读取首页，不会安装徽章、换链或购买推广。'
+  },
+  {
+    name:'Free Instead',source:'https://freeinstead.app/submit/',flags:['accountless','editorial'],
+    fields:['website','name','description'],
+    note:'免注册，可推荐有免费方案的工具。只需官网网址，无须提供邮箱或猜测替代的付费产品。',
+    next:'选择 Suggest an alternative，填写网址。名称和用途可选，平台会检查免费方案和替代关系。'
+  },
+  {
+    name:'RealRank',source:'https://www.realrank.lol/submit',terms:'https://www.realrank.lol/terms',
+    flags:['accountless'],fields:['website','name','tagline','description'],
+    note:'普通展示免费且免注册，邮箱可选。徽章认证和连接 Search Console 排名是额外选项。',
+    next:'使用唯一名称，填写一句话介绍和至少 100 个字符的说明。仅普通展示时不用添加徽章或连接搜索账号。'
+  },
+  {
+    name:'Zearches',source:'https://zearches.com/',terms:'https://zearches.com/listing-policy.php',
+    flags:['accountless','email','editorial'],fields:['name','website','description'],
+    note:'免注册、免费，无须互链。每个域名只提交一次，联系邮箱仅用于管理。平台会筛查重复内容。',
+    next:'核对名称、直达官网的网址、分类和原创介绍。请本人填写邮箱并阅读提交条款。'
+  },
+  {
+    name:'SaaSolution',source:'https://saasolution.io/submit/',flags:['accountless','email','editorial'],
+    fields:['website','description'],
+    note:'免费，无须账号，网址与联系邮箱必填。只收录真实、持续维护的独立软件，不接收专为获取外链制作的页面。',
+    next:'请说明软件的实际用途，简介可选。提交后保留参考编号。平台只在收录后发邮件。'
+  },
+  {
+    name:'Arcapush',source:'https://arcapush.com/submit',flags:['login','agentAuth'],fields:['website','name','tagline','description'],
+    note:'最多三项免费。支持 CLI 和 MCP 提交，需本人登录授权并批准。',
+    next:'使用官网表单或自己已授权的客户端。只选择免费展示，避免重复提交。'
+  },
+  {
+    name:'saasuji',source:'https://www.saasuji.com/',entry:'https://www.saasuji.com/submit',
+    proof:'https://www.saasuji.com/agent-guide',flags:['login','agentAuth'],fields:['website','name','tagline','description'],
+    note:'提交免费。写入接口需登录后授权，匿名接口只可读取。付费优先展示为可选项。',
+    next:'在官网登录并核对产品信息，选择免费排期。不要在工作台粘贴令牌。'
+  },
+  {
+    name:'WhatAreYouBuilding.AI',source:'https://whatareyoubuilding.ai/submit',proof:'https://whatareyoubuilding.ai/mcp',
+    flags:['login','maker','agentAuth','editorial'],fields:['website','name','tagline','description'],
+    note:'免费审核。公开查询免登录，接口提交需本人账号授权。产品不能使用共享部署域名。',
+    next:'在官网填写网址，确认开发者姓名、地区、分类和融资阶段，未披露的信息请保留未披露。'
+  },
+  {
     name:'DealMyApp',source:'https://dealmyapp.com/list',entry:'https://dealmyapp.com/quicklist',
-    proof:'https://dealmyapp.com/how-it-works',terms:'https://dealmyapp.com/terms',flags:['email','editorial'],
+    proof:'https://dealmyapp.com/how-it-works',terms:'https://dealmyapp.com/terms',flags:['email','editorial','accountless'],
     mode:'quicklist',noCheck:true,fields:['website'],
     note:'Quick List 免注册。输入邮箱和首页，点邮件里的链接后，平台按网站生成资料并审核。普通列表入口需要账号。新申请不保证获得可传递权重的链接。',
     next:'请先在官网确认没有同一产品。只做产品展示，核对平台的账号、所有权和内容要求。不要在工作台粘贴邮件里的验证链接。'
@@ -86,6 +134,10 @@ export function applyGuide(row,ai){
   if(g.source!==row.url)unavailable='名单入口已变化，请重新核对。';
   else if(g.fee==='paid')unavailable='官网显示收费，不发起免费申请。';
   else if(g.aiOnly&&!ai)unavailable='当前项目资料未显示 AI 功能，暂不推荐。';
+  else if(g.mode==='robodebut'){
+    if(row.fee!=='conflict'||row.flags.length||JSON.stringify(row.refs)!=='[[0,"conditional"],[1,"free"]]')
+      unavailable='来源的费用或徽章要求已变化，请重新核对。';
+  }
   else if(row.fee!=='free'||row.flags.some(f=>['charge','badge','login','specific'].includes(f)))
     unavailable='来源的价格或附加要求发生变化，请重新核对。';
   row.guide={...g,unavailable};
