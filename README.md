@@ -1,6 +1,25 @@
-# Linkwork v0.26 · 自用外链工作台
+# Linkwork v0.27 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
+
+## v0.27 试填与核验
+
+- 在推荐列表选择「编辑与试填」，或在「发布任务」打开「发布工作台」。核对发布权限和目录规则，检查名称、网站、一句话介绍、简介，点击「保存并智能试填」。该操作消耗云浏览器配额，替换旧预览。只有支持标准同源 HTTPS POST 的免费目录可使用。
+- 根据标签、无障碍标签、字段名、元素 ID 和输入提示识别字段。匹配时可以参考同一入口已经执行、核验通过且监测仍有效的字段映射。每次重新读取页面，不继承任何提交授权。没有唯一匹配、必填项不全、长度超限或需要登录、上传、付款和验证时转人工处理。
+- 可选择在规则未匹配时向 Workers AI 发送字段标签等元数据。模型只建议字段映射，需本人核对并再次点击预览。默认关闭，开启会使用 AI 配额。网址输入框截图也默认关闭，选中后尝试保存不超过 18 KB 的局部 JPEG 至任务预览，仅作试填记录。
+- 预览成功后仍须确认提交。重新获取的字段或按钮与原预览不一致时停止。每次授权最多发送一次，回执和跳转只记为待核验，结果不明确时不重发。最终在「执行记录与核验」填入公开发布页并核对实际链接。升级前的普通表单需重新试填，专用平台流程保持不变。
+
+### Chrome 本机助手
+
+在「全球资源库」的「GitHub 外链名单」选择「免注册免徽章」，打开 Free Instead、RealRank、SaaSolution 或 Zearches 的新候选。展开「本机填表助手」，下载 ZIP 并解压。在 Chrome 的「扩展程序」打开开发者模式，选择「加载已解压的扩展程序」和解压目录。助手由工作台代码生成，只申请 activeTab、scripting 权限，无后台服务。
+
+确认平台允许辅助填写。复制核对过的公开资料，打开指定申请页，点扩展图标，粘贴并点击「填入当前页」。只填可识别的空白字段，不填写邮箱、不勾选条款、不点击提交。可撤销上次仍未修改的填入内容。第三方网页可能即时保存，撤销只影响当前页面。页面若要求登录、验证或上传，请手动处理。
+
+### 补充名单
+
+在四份每日来源之外，2026-12-16 从 [BacklinkFlow](https://github.com/imsankz/backlinkflow/blob/main/data/directories.yaml)、[submit-agent](https://github.com/beanu/submit-agent/blob/main/sites.json) 和 [backlink-agent](https://github.com/wilgott/backlink-agent/blob/main/data/qualified-sites.json) 整理出 585 个额外域名。只保留主机名、来源和筛选提示，许可见 [data/licenses](data/licenses)。静态清单随版本更新，每次查看和保存都优先使用已有的同步记录，重复域名不再显示为补充项。
+
+「优先核查」仅列出来源曾标注可自动化或免费可访问、尚未加入项目的部分候选。排除已知异常、收费提示、需登录及部分不适用的入口。候选均需另查适用范围、费用和实际提交入口。查看名单不会访问这些站点，勾选后最多一次加入三条待检查线索。
 
 ## 本机运行真实项目
 
@@ -261,7 +280,7 @@ https://notes.example.net/article
 
 | 配置 | 用途 |
 | --- | --- |
-| `worker.js`、`data/prospects.mjs`、`data/github-sync.mjs`、`data/github-guides.mjs`、`index.html` | 入口和线索库使用 ES 模块，HTML 使用文本模块，需同次发布 |
+| `worker.js`、`data/prospects.mjs`、`data/github-sync.mjs`、`data/github-guides.mjs`、`data/form-tools.mjs`、`data/community.mjs`、`index.html` | 入口和线索库使用 ES 模块，HTML 使用文本模块，需同次发布 |
 | `DB` | 必需的 Cloudflare D1 绑定 |
 | `ADMIN_TOKEN` | 必需的 Cloudflare Secret，禁止写入仓库 |
 | `AI` | 可选，启用业务分析、文案生成或可用的联网搜索服务 |
@@ -288,7 +307,7 @@ https://notes.example.net/article
 
 升级到 v0.24 最后执行 [0017_github_sync.sql](migrations/0017_github_sync.sql)。它只新增共享名单快照表和一条初始配置。已执行 0016 的实例只需补这一项。从已完成 0007 的 v0.9 升级请依次应用 0008–0017。v0.12 需补 0013–0017。已完成 0013 的 v0.13 或 v0.14 需补 0014–0017。
 
-v0.24 或 v0.25 升级到 v0.26 无需新增数据库迁移。更新时保留已有目录及标签。完成迁移后同时发布 `worker.js`、`index.html`、`data/prospects.mjs`、`data/github-sync.mjs` 和 `data/github-guides.mjs`，重新打开项目并点「重新匹配」。如需回退，请先断开 WordPress 连接并清理缓存，再恢复旧模块，保留新增表供以后使用。
+v0.24、v0.25 或 v0.26 升级到 v0.27 无需新增数据库迁移。更新时保留已有目录及标签。完成迁移后同时发布 `worker.js`、`index.html`、`data/prospects.mjs`、`data/github-sync.mjs`、`data/github-guides.mjs`、`data/form-tools.mjs` 和 `data/community.mjs`，重新打开项目并点「重新匹配」。如需回退，请先断开 WordPress 连接并清理缓存，再恢复旧模块，保留新增表供以后使用。
 
 ## 验证和维护
 

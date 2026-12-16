@@ -69,6 +69,8 @@ export async function start({dir=join(homedir(),'.linkwork'),port=8787,outboundS
     host:'127.0.0.1',port,cf:false,compatibilityDate:'2026-07-30',modulesRoot:root,
     modules:[{type:'ESModule',path:join(root,'local-entry.mjs'),contents:localModule(files||migrations())},
       {type:'ESModule',path:join(root,'worker.js')},{type:'ESModule',path:join(root,'data/prospects.mjs')},
+      {type:'ESModule',path:join(root,'data/form-tools.mjs')},
+      {type:'ESModule',path:join(root,'data/community.mjs')},
       {type:'ESModule',path:join(root,'data/github-sync.mjs')},
       {type:'ESModule',path:join(root,'data/github-guides.mjs')},{type:'Text',path:join(root,'index.html')}],
     d1Databases:['DB'],d1Persist:join(dir,'db'),

@@ -56,7 +56,7 @@ env.BROWSER={quickAction:async()=>new Response('<p id="result">LINKWORK_RENDER_O
   else if(code.includes('inspectDirectory')){
     result={forms:[{action:entry,method:'post',fields:[{type:'url',name:'website',required:true}]}]};
   }else if(code.includes('"submit":false')){
-    result={state:'previewed',values:[{name:'website',value:website}]};
+    result={state:'previewed',signature:'fixture',url:entry,action:entry,posts:0,values:[{name:'website',value:website}]};
   }else if(code.includes('FIXTURE_OK'))result={result:'FIXTURE_OK'};
   else result={state:'pending',url:published,posts:1};
   return Response.json({success:true,result});

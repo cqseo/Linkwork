@@ -34,6 +34,16 @@ for(const {u,method,options} of requests){
 const first=await call('list');
 assert(first.enabled&&first.synced&&first.attempted&&first.next&&!first.error&&first.revision);
 assert.equal(first.sources.length,4);
+const extended=await call('list',{extras:true});
+assert.equal(extended.baseCount,first.items.length);
+assert.equal(extended.sources.length,7);
+assert.equal(extended.items.length,new Set(extended.items.map(r=>r.key)).size);
+assert.deepEqual(extended.items.slice(0,extended.baseCount),first.items);
+const extraRows=extended.items.slice(extended.baseCount);
+assert(extraRows.some(r=>r.flags.includes('priority')&&r.group==='new'));
+assert(extraRows.every(r=>r.fee==='unknown'&&r.flags.includes('supplement')&&new URL(r.url).pathname==='/'&&r.refs.every(([i])=>extended.sources[i].snapshot)));
+assert(extraRows.filter(r=>r.flags.includes('broken')||r.flags.includes('restricted')).every(r=>r.group==='held'));
+assert.equal(requests.length,4);
 assert(first.sources.every(s=>s.count>0&&s.sha.length===64));
 assert.equal(first.items.length,new Set(first.items.map(x=>x.key)).size);
 assert.equal(siteKey('https://docs.abc.co.uk/test'),'abc.co.uk');

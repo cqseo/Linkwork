@@ -123,7 +123,7 @@ let written=0;
 env.BROWSER={script:async code=>{
   let result;
   if(code.includes('inspectDirectory'))result={forms:[{action:formEntry,method:'post',fields:[{type:'url',name:'website',required:true}]}]};
-  else if(code.includes('"submit":false'))result={state:'previewed',values:[{name:'website',value:target}]};
+  else if(code.includes('"submit":false'))result={state:'previewed',signature:'fixture',url:formEntry,action:formEntry,posts:0,values:[{name:'website',value:target}]};
   else{written++;result={state:'pending',url:formEntry,posts:1}}
   return Response.json({success:true,result});
 }};

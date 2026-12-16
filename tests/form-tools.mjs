@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import {fixture,page} from './harness.mjs';
+import {classify,matchForm,helperFiles,helperArchive} from '../data/form-tools.mjs';
+import {appendCommunity} from '../data/community.mjs';
+import {siteKey} from '../data/github-sync.mjs';
+const entry='https://fixture.example.net/apply',target='https://project.example.org/';
+const site={type:'url',name:'a',label:'产品网址',required:true};
+const title={type:'text',name:'b',aria:'Product name',required:true};
+const short={type:'text',name:'c',placeholder:'One line pitch',required:true};
+const description={type:'textarea',name:'summary'};
+const form={method:'post',action:entry,fields:[site,title,short,description]};
+const newsletter={method:'post',action:entry+'/news',fields:[{type:'email',name:'email'}]};
+const draft={name:'Example',website:target,tagline:'A useful tool',description:'Test description'};
+const choice=matchForm([newsletter,form],entry,null,draft);
+assert.deepEqual(choice.recipe.fields.map(f=>f.source),['website','name','tagline','description']);
+assert(!matchForm([form,form],entry,null,draft).recipe);
+assert(!matchForm([form],entry).recipe);
+for(const variant of [{flags:['captcha']},{action:target},{fields:[site,{...short,max:2}]},
+  {fields:[site,{...title,name:'phone'}]},{fields:[site,{...site,name:'other'}]},{fields:[{...site,locked:true}]}]){
+  assert(!matchForm([{...form,...variant}],entry,null,draft).recipe);
+}
+assert.equal(classify({...title,label:'Homepage'}).ambiguous,true);
+const renamed={...form,fields:[{...site,label:''}]};
+assert.equal(matchForm([renamed],entry,choice.recipe,draft).matches[0].basis,'核验成功的配置');
+assert(!matchForm([renamed],entry,{...choice.recipe,action:target},draft).recipe);
+const list=[];appendCommunity(list,4,siteKey);assert.equal(list.length,585);
+appendCommunity(list,4,siteKey);assert.equal(list.length,585);
+const files=helperFiles();
+assert.deepEqual(JSON.parse(files['manifest.json']).permissions,['activeTab','scripting']);
+assert(!/fetch\(|\.click\(|\.submit\(|localStorage|XMLHttpRequest/.test(files['popup.js']));
+const {api,app,env,urls,requests,db}=await fixture();
+const download=key=>app.fetch(new Request('https://linkwork.test/api/form/helper.zip',{headers:{Authorization:'Bearer '+key}}),env);
+assert.equal((await download('wrong')).status,401);
+const zip=await download('test-only');
+assert.equal(zip.headers.get('Content-Type'),'application/zip');
+assert.deepEqual(new Uint8Array(await zip.arrayBuffer()),helperArchive());
+urls.set(target,()=>page('Project','Useful software'));
+await api('projects',{url:target});
+const project={project_id:1,target,confirm:true,permission:true};
+await api('import',{...project,items:[{name:'Form',url:entry,category:'directory',fee:'free'}]});
+const id=(await api('projects/1')).resources.find(r=>r.url===entry).id;
+const args={...project,...await api('recommendations/task',{...project,id,entry})};
+await api('draft/save',{...args,draft});
+requests.length=0;
+let result={forms:[renamed]},calls=0;
+env.BROWSER={script:async code=>{
+  assert(!code.includes('"submit":true'));
+  return Response.json({success:true,result});
+}};
+env.AI={run:async(model,payload)=>{
+  calls++;
+  assert(!JSON.stringify(payload).includes(target));
+  return {response:{0:'website'}};
+}};
+assert(!(await api('form/suggest',{...args,reuse:true})).recipe);assert.equal(calls,0);
+const ai=await api('form/suggest',{...args,reuse:true,ai:true});
+assert(ai.recipe&&ai.manualReview);assert.equal(calls,1);
+result={state:'previewed',url:target,action:entry,values:[{name:'a',value:target}],posts:0,signature:'fixture'};
+const pre=()=>api('execution-preview',{...args,recipe:ai.recipe},400);
+await pre();result.url=entry;result.posts=1;await pre();result.posts=0;result.signature='';await pre();
+result.signature='fixture';result.values[0].value=entry;await pre();
+assert.equal(db.prepare('SELECT preview_at FROM execution_plans WHERE task_id=?').get(args.task_id).preview_at,null);
+assert.equal(requests.length,0);
+console.log('Form selection, mapping, optional AI, helper archive, preview integrity and static list passed');

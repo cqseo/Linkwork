@@ -322,7 +322,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1>进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
 <div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="competitors"><svg><use href="#i-search"/></svg>竞品外链</button><button data-tab="exchanges"><svg><use href="#i-logo"/></svg>友链交换<span class="spacer"></span><small id="navExchanges" style="color:inherit"></small></button><button data-tab="quality"><svg><use href="#i-check"/></svg>资源检查</button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
-<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.26 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.27 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
 <div id="view-overview"><div class="page-intro"><div><div class="eyebrow">Overview</div><h1 style="margin-top:5px">外链工作台</h1><p>发现适合你的网站的推广机会，管理每一条发布成果。</p></div><button id="refresh" class="secondary">刷新数据</button></div>
 <section class="panel welcome" id="addPanel"><div><div class="eyebrow">01 / Website analysis</div><h2>输入网址，找到值得申请的外链</h2><p>自动识别业务和潜在受众，按相关性排列渠道，列出费用和发布要求。</p><div class="urlbar"><input id="website" placeholder="https://your-website.com" aria-label="网站网址" inputmode="url"><button id="addProject" class="primary">查找外链 <svg><use href="#i-arrow"/></svg></button></div><div class="discoveryOptions">
 <label title="使用 Workers AI 分析网页内容"><input id="optAI" type="checkbox" disabled> AI 分析</label>
@@ -509,7 +509,12 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
   </dialog>
 </div>
 <div id="view-opportunities" hidden><div class="page-intro"><div><div class="eyebrow">Discovery</div><h1>外链机会</h1><p>按相关性和发布类目整理候选资源。</p></div><button data-go="overview" class="primary"><svg><use href="#i-search"/></svg>发现资源</button></div><section class="panel"><div class="panel-head"><h2>资源列表 <span id="opportunityCount" class="count">—</span></h2></div><div class="filters"><select id="category" aria-label="外链类目"></select><select id="fee" aria-label="费用"></select><select id="attribute" aria-label="链接属性"></select></div><div class="row" style="margin:8px 0 12px"><button id="selectReady">选择已确认的候选</button><button id="batchTasks" class="primary" disabled>批量创建任务</button><small id="selectionCount">已选择 0 条</small></div><div id="resourceList"></div><details id="importPanel" class="details" hidden><summary>批量导入已找到的资源</summary><p class="hint">每批最多30条。支持 JSON 数组，或从表格复制粘贴（每行：站点名称、发布网址、类目代码、相关性、费用、属性、备注，用 Tab 分隔）。类目代码：directory / community / guest / listicle / profile / media / association / partner。费用 free / paid / unknown，属性 follow / nofollow / sponsored / ugc / unknown。</p><textarea id="importText" rows="6" placeholder="粘贴表格数据或 JSON 数组"></textarea><p style="margin-top:10px"><button id="importResources" class="primary">导入候选资源</button></p></details><details class="details" id="manual" hidden><summary>手动添加候选资源</summary><div class="grid"><div><label class="field-label">站点名称</label><input id="rname"></div><div><label class="field-label">具体发布入口</label><input id="rurl"></div><div><label class="field-label">外链类目</label><select id="rcat"></select></div><div><label class="field-label">费用</label><select id="rfee"></select></div><div><label class="field-label">链接属性（预期）</label><select id="rattr"></select></div></div><label class="field-label">相关性切入点</label><textarea id="reason"></textarea><label class="field-label">操作门槛及规则</label><textarea id="notes"></textarea><p style="margin-top:12px"><button id="saveResource" class="primary">保存候选</button></p></details></section></div>
-<div id="view-tasks" hidden><div class="page-intro"><div><div class="eyebrow">Execution</div><h1>发布任务</h1><p>跟踪已确认的发布机会和实际核验状态。</p></div><button data-go="opportunities">查看资源</button></div><section class="panel"><div id="taskList"></div></section><section class="panel" id="executionPanel" hidden><div class="panel-head"><div><div class="eyebrow">Task execution</div><h2 id="executionTitle">发布任务</h2><p id="executionEntry" class="muted"></p></div><button id="closeExecution">关闭</button></div><div id="platformPanel" hidden class="project-summary" style="margin:0 0 20px"><div class="eyebrow">OFFICIAL API / 专用流程</div><h3 style="margin:6px 0">Not Human Search</h3><p class="hint">仅向官方接口提交首页网址。先检查公开页面，每个域名只尝试一次，等待审核时可回访。</p><div class="row" style="margin-top:12px"><button id="platformPreview" class="primary">检查公开记录</button><button id="platformSubmit" disabled>确认提交一次</button><button id="platformVerify">核验公开链接</button></div><p id="platformFeedback" class="hint"></p></div><div id="genericExecution"><h3>01 / 发布资料</h3><div class="row" style="margin-top:10px"><button id="draftAI">AI 生成真实简介</button><button id="draftBasic">读取网站简介</button></div><label class="field-label" for="draftName">网站 / 企业名称</label><input id="draftName"><label class="field-label" for="draftURL">目标网站（固定）</label><input id="draftURL" readonly><label class="field-label" for="draftDescription">发布简介（审核后保存）</label><textarea id="draftDescription" rows="5"></textarea><p style="margin-top:10px"><button id="saveDraft">保存发布资料</button></p><div id="manualInstructions" class="project-summary" hidden></div><div id="formControls" class="details"><h3>02 / 云浏览器表单配置</h3><p class="hint">首版仅适用于明确允许自动化、免费、已核实的 HTTPS 目录表单。不支持登录、验证码、付费和上传。先读取表单结构，再确认映射。</p><div class="row" style="margin-top:10px"><button id="autoMap" class="primary">自动识别字段</button><button id="inspectExecution">读取表单字段</button><button id="reuseRecipe">查找可复用配置</button></div><pre id="formEvidence" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8f6;padding:12px;border-radius:8px" hidden></pre><label class="field-label" for="recipeAction">表单 POST 地址</label><input id="recipeAction" placeholder="从检查结果中复制实际 action"><div class="grid"><div><label class="field-label" for="mapName">名称字段 name（选填）</label><input id="mapName" placeholder="例如 title"></div><div><label class="field-label" for="mapWebsite">网址字段 name（必填）</label><input id="mapWebsite" placeholder="例如 website"></div><div><label class="field-label" for="mapDescription">简介字段 name（选填）</label><input id="mapDescription" placeholder="例如 description"></div></div><label style="display:flex;gap:8px;align-items:flex-start;margin:15px 0"><input id="allowExecution" type="checkbox" style="margin-top:5px">我已核实平台允许自动化提交，内容真实，并具有发布授权。</label><div class="row"><button id="previewExecution" class="primary">自动填写预览（不提交）</button><button id="submitExecution" disabled>确认并执行一次提交</button></div><p class="hint">提交前必须保存资料并成功预览；一次尝试后自动锁定，结果不确定时不会重试。</p></div></div><div class="details"><h3>03 / 执行记录与核验</h3><pre id="executionEvidence" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8f6;padding:12px;border-radius:8px">暂无执行记录</pre><label class="field-label" for="liveEvidence">实际发布页面网址</label><input id="liveEvidence" placeholder="发布后填入可公开访问的页面"><p style="margin-top:10px"><button id="verifyExecution">核验并归档实际外链</button></p></div></section></div>
+<div id="view-tasks" hidden><div class="page-intro"><div><div class="eyebrow">Execution</div><h1>发布任务</h1><p>跟踪已确认的发布机会和实际核验状态。</p></div><button data-go="opportunities">查看资源</button></div><section class="panel"><div id="taskList"></div></section><section class="panel" id="executionPanel" hidden><div class="panel-head"><div><div class="eyebrow">Task execution</div><h2 id="executionTitle">发布任务</h2><p id="executionEntry" class="muted"></p></div><button id="closeExecution">关闭</button></div><div id="platformPanel" hidden class="project-summary" style="margin:0 0 20px"><div class="eyebrow">OFFICIAL API / 专用流程</div><h3 style="margin:6px 0">Not Human Search</h3><p class="hint">仅向官方接口提交首页网址。先检查公开页面，每个域名只尝试一次，等待审核时可回访。</p><div class="row" style="margin-top:12px"><button id="platformPreview" class="primary">检查公开记录</button><button id="platformSubmit" disabled>确认提交一次</button><button id="platformVerify">核验公开链接</button></div><p id="platformFeedback" class="hint"></p></div><div id="genericExecution"><h3>01 / 发布资料</h3><div class="row" style="margin-top:10px"><button id="draftAI">AI 生成真实简介</button><button id="draftBasic">读取网站简介</button></div><label class="field-label" for="draftName">网站 / 企业名称</label><input id="draftName"><label class="field-label" for="draftURL">目标网站（固定）</label><input id="draftURL" readonly><label class="field-label" for="draftTagline">一句话介绍（选填）</label><input id="draftTagline" maxlength="160"><label class="field-label" for="draftDescription">发布简介（审核后保存）</label><textarea id="draftDescription" rows="5"></textarea><p style="margin-top:10px"><button id="saveDraft">保存发布资料</button></p><div id="manualInstructions" class="project-summary" hidden></div><div id="formControls" class="details"><h3>02 / 云浏览器表单配置</h3><p class="hint">仅适用于明确允许自动化、免费、已核实的 HTTPS 目录表单。不支持登录、验证码、付费和上传。智能试填会保存资料、识别字段并试填一次，消耗云浏览器配额。提交需另行确认。</p><label style="display:flex;gap:8px;align-items:flex-start;margin:15px 0"><input id="allowExecution" type="checkbox" style="margin-top:5px">我已核实平台允许自动化提交，内容真实，并具有发布授权。</label>
+  <div class="row">
+    <label id="suggestAIOption"><input type="checkbox" id="suggestAI"> 识别失败时请 AI 建议字段，使用 AI 配额，需人工复核</label>
+    <label><input type="checkbox" id="fieldCapture"> 在任务中保存网址输入框截图（选填）</label>
+  </div>
+  <div class="row" style="margin-top:10px"><button id="smartFill" class="primary">保存并智能试填</button><button id="autoMap">自动识别字段</button><button id="inspectExecution">读取表单字段</button><button id="reuseRecipe">查找可复用配置</button></div><pre id="formEvidence" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8f6;padding:12px;border-radius:8px" hidden></pre><label class="field-label" for="recipeAction">表单 POST 地址</label><input id="recipeAction" placeholder="从检查结果中复制实际 action"><div class="grid"><div><label class="field-label" for="mapName">名称字段 name（选填）</label><input id="mapName" placeholder="例如 title"></div><div><label class="field-label" for="mapWebsite">网址字段 name（必填）</label><input id="mapWebsite" placeholder="例如 website"></div><div><label class="field-label" for="mapTagline">一句话介绍字段（选填）</label><input id="mapTagline" placeholder="例如 tagline"></div><div><label class="field-label" for="mapDescription">简介字段 name（选填）</label><input id="mapDescription" placeholder="例如 description"></div></div><div class="row"><button id="previewExecution" class="primary">自动填写预览（不提交）</button><button id="submitExecution" disabled>确认并执行一次提交</button></div><p class="hint">提交前必须保存资料并成功预览；一次尝试后自动锁定，结果不确定时不会重试。</p></div></div><div class="details"><h3>03 / 执行记录与核验</h3><pre id="executionEvidence" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8f6;padding:12px;border-radius:8px">暂无执行记录</pre><label class="field-label" for="liveEvidence">实际发布页面网址</label><input id="liveEvidence" placeholder="发布后填入可公开访问的页面"><p style="margin-top:10px"><button id="verifyExecution">核验并归档实际外链</button></p></div></section></div>
 <div id="view-assets" hidden><div class="page-intro"><div><div class="eyebrow">Backlink assets</div><h1>已发布外链</h1><p>只有实际页面存在指向目标网站的链接才计入。</p></div><button id="export" class="primary">导出 CSV</button></div><section class="panel"><div class="row" style="margin-bottom:16px"><div class="wide"><h2>外链健康监测</h2><p class="hint">全局监测每轮最多复查 5 条，工作台的项目定时检查每轮最多复查 2 条。两者共用检查记录。</p></div><button id="monitorRun">检查到期外链</button><button id="monitorToggle">读取监测设置</button></div><p id="monitorInfo" class="hint" style="margin-bottom:14px">自动监测默认关闭。</p><details id="auditBox" hidden>
  <summary>核验已有外链</summary>
  <p class="hint">每行填写一个外部来源页网址，每次最多 4 页。只归档页面中指向当前项目的直接链接。仅提到域名或通过中间页跳转的链接不会计入。</p>
@@ -646,19 +651,89 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.t
 function parseRecord(s){try{return JSON.parse(s||'{}')}catch{return {}}}
 function currentExecution(){const r=state?.resources.find(x=>x.task_id===executionTask);if(!r)throw Error('请先选择任务');return r}
 function executionArgs(){return {project_id:pid,task_id:currentExecution().task_id}}
-function openExecution(r){executionTask=r.task_id;const draft=parseRecord(r.draft_json),recipe=parseRecord(r.recipe_json),preview=parseRecord(r.preview_json),outcome=parseRecord(r.outcome_json);$('executionTitle').textContent=r.name;$('executionEntry').textContent=r.url+' · '+status(r.task_state);$('draftName').value=draft.name||state.project.title||'';$('draftURL').value=state.project.url;$('draftDescription').value=draft.description||state.project.description||'';$('recipeAction').value=recipe.action||'';for(const [source,id] of [['name','mapName'],['website','mapWebsite'],['description','mapDescription']])$(id).value=(recipe.fields||[]).find(x=>x.source===source)?.name||'';$('allowExecution').checked=false;$('formEvidence').hidden=true;$('liveEvidence').value=outcome.public_url||(outcome.url&&outcome.url!==r.url?outcome.url:'');const special=r.submission_route==='api';
+function openExecution(r){executionTask=r.task_id;const draft=parseRecord(r.draft_json),recipe=parseRecord(r.recipe_json),preview=parseRecord(r.preview_json),outcome=parseRecord(r.outcome_json);$('executionTitle').textContent=r.name;$('executionEntry').textContent=r.url+' · '+status(r.task_state);$('draftName').value=draft.name||ghPublicFields().name||'';
+  $('draftTagline').value=draft.tagline||(!draft.name&&ghPublicFields().tagline)||'';
+  $('suggestAI').checked=$('fieldCapture').checked=false;
+  $('suggestAIOption').hidden=!capabilities?.ai;
+  $('smartFill').disabled=!!r.attempt_at||r.task_state!=='ready';
+  $('draftURL').value=state.project.url;$('draftDescription').value=draft.description||state.project.description||'';$('recipeAction').value=recipe.action||'';for(const [source,id] of formMapping)$(id).value=(recipe.fields||[]).find(x=>x.source===source)?.name||'';$('allowExecution').checked=false;$('formEvidence').hidden=true;$('liveEvidence').value=outcome.public_url||(outcome.url&&outcome.url!==r.url?outcome.url:'');const special=r.submission_route==='api';
   $('formControls').hidden=r.submission_route!=='form'||!capabilities?.browser_scripts;
   $('manualInstructions').hidden=special||!$('formControls').hidden;
   $('manualInstructions').replaceChildren(el('h3','02 / 人工办理'),el('p',r.notes||'请阅读平台要求并由本人操作。'),link(r.url,'前往平台 ↗'));
-  $('platformPanel').hidden=!special;$('genericExecution').hidden=special;$('platformPreview').disabled=Boolean(r.attempt_at||r.already_attempted)||r.task_state!=='ready';$('platformSubmit').disabled=true;$('platformFeedback').textContent=special?(r.task_state==='verified'?'公开链接已核验，仅可回访。':(r.attempt_at||r.already_attempted)?'已有提交记录，仅可核验。':'先预览后提交，自动记录公开页面。'):'';$('executionEvidence').textContent=Object.keys(outcome).length?JSON.stringify(outcome,null,2):Object.keys(preview).length?JSON.stringify(preview,null,2):'暂无执行记录';$('submitExecution').disabled=true;$('previewExecution').disabled=Boolean(r.attempt_at)||r.task_state!=='ready';for(const id of ['draftAI','draftBasic','saveDraft'])$(id).disabled=Boolean(r.attempt_at);$('executionPanel').hidden=false;$('executionPanel').scrollIntoView({block:'start'})}
+  $('platformPanel').hidden=!special;$('genericExecution').hidden=special;$('platformPreview').disabled=Boolean(r.attempt_at||r.already_attempted)||r.task_state!=='ready';$('platformSubmit').disabled=true;$('platformFeedback').textContent=special?(r.task_state==='verified'?'公开链接已核验，仅可回访。':(r.attempt_at||r.already_attempted)?'已有提交记录，仅可核验。':'先预览后提交，自动记录公开页面。'):'';displayPreview(preview,outcome);$('submitExecution').disabled=true;$('previewExecution').disabled=Boolean(r.attempt_at)||r.task_state!=='ready';for(const id of ['draftAI','draftBasic','saveDraft'])$(id).disabled=Boolean(r.attempt_at);$('executionPanel').hidden=false;$('executionPanel').scrollIntoView({block:'start'})}
 async function reopen(){const tid=executionTask;await load();const r=state?.resources.find(x=>x.task_id===tid);if(r)openExecution(r)}
 $('closeExecution').onclick=()=>{$('executionPanel').hidden=true;executionTask=null};
 async function draftAction(ai){const language=ai?prompt('发布内容语言（如 English / Finnish / 中文；留空使用网站语言）',''):'';if(language===null)return;const out=await api('draft',{...executionArgs(),ai,language});await reopen();message('发布资料已生成，请检查真实性并编辑。')}
 $('draftAI').onclick=action(()=>draftAction(true));$('draftBasic').onclick=action(()=>draftAction(false));
-$('saveDraft').onclick=action(async()=>{await api('draft/save',{...executionArgs(),draft:{name:$('draftName').value,description:$('draftDescription').value}});await reopen();message('发布资料已保存；旧预览已失效。')});
-$('autoMap').onclick=action(async()=>{if(!confirm('使用云浏览器自动读取已核实的免费目录表单？本操作不会提交。'))return;const out=await api('form/suggest',{...executionArgs(),confirm:true});$('formEvidence').textContent=JSON.stringify({forms:out.forms,reason:out.reason,note:out.note},null,2);$('formEvidence').hidden=false;$('submitExecution').disabled=true;if(!out.recipe){message(out.reason||'需要人工核实',true);return}$('recipeAction').value=out.recipe.action;for(const [source,id] of [['name','mapName'],['website','mapWebsite'],['description','mapDescription']])$(id).value=(out.recipe.fields||[]).find(f=>f.source===source)?.name||'';message('已识别表单字段；请核对并进行自动填写预览。')});$('reuseRecipe').onclick=action(async()=>{const r=await api('recipe/suggest',executionArgs());if(!r.recipe){message(r.note);return}$('recipeAction').value=r.recipe.action;for(const [source,id] of [['name','mapName'],['website','mapWebsite'],['description','mapDescription']])$(id).value=(r.recipe.fields||[]).find(x=>x.source===source)?.name||'';$('submitExecution').disabled=true;message(r.note)});$('inspectExecution').onclick=action(async()=>{const r=currentExecution();if(!confirm('使用云浏览器读取此已核实入口？不提交。'))return;const out=await api('browser-inspect',{project_id:pid,id:r.id,confirm:true});$('formEvidence').textContent=JSON.stringify({forms:out.formDetails,fields:out.fields,flags:out.flags,note:out.note},null,2);$('formEvidence').hidden=false;const post=(out.formDetails||[]).filter(x=>x.method==='post');if(post.length===1)$('recipeAction').value=post[0].action});
-$('previewExecution').onclick=action(async()=>{if(!$('allowExecution').checked)throw Error('请先确认平台规则与授权');const saved=parseRecord(currentExecution().draft_json);if(saved.name!==$('draftName').value.trim()||saved.description!==$('draftDescription').value.trim())throw Error('先保存当前发布资料，再预览');const fields=[['name','mapName'],['website','mapWebsite'],['description','mapDescription']].map(([source,id])=>({source,name:$(id).value.trim()})).filter(x=>x.name);const out=await api('execution-preview',{...executionArgs(),recipe:{action:$('recipeAction').value.trim(),fields},confirm:true});$('executionEvidence').textContent=JSON.stringify(out,null,2);$('submitExecution').disabled=out.state!=='previewed';$('submitExecution').dataset.preview=out.preview_id||'';message(out.state==='previewed'?'表单填写预览成功，尚未提交。':out.reason||'需要人工处理',out.state!=='previewed')});
-for(const id of ['draftName','draftDescription','recipeAction','mapName','mapWebsite','mapDescription','allowExecution'])$(id).addEventListener('input',()=>{$('submitExecution').disabled=true});
+$('saveDraft').onclick=action(async()=>{await api('draft/save',{...executionArgs(),draft:currentDraft()});await reopen();message('发布资料已保存；旧预览已失效。')});
+function currentDraft(){
+  return {name:$('draftName').value.trim(),tagline:$('draftTagline').value.trim(),description:$('draftDescription').value.trim()};
+}
+function displayPreview(preview,outcome={}){
+  const box=$('executionEvidence');
+  const note=outcome.mode==='scheduled_once'?'已获单次授权，等待定时任务':outcome.reason||'';
+  const lines=[];
+  if(preview.signature||preview.reason){
+    lines.push(preview.state==='previewed'?'试填完成 · 未在预览中提交':preview.reason||'试填未通过');
+    if(preview.caption)lines.push('按钮 · '+preview.caption);
+    for(const v of preview.values||[])lines.push(v.name+' → '+v.value);
+    if(note)lines.push(note);
+    if(outcome.posts!=null)lines.push('提交请求 '+outcome.posts+' 次'+(outcome.http?' · HTTP '+outcome.http:''));
+    box.textContent=lines.join('\n');
+  }else box.textContent=outcome.mode==='scheduled_once'?note:Object.keys(outcome).length?JSON.stringify(outcome,null,2):Object.keys(preview).length?JSON.stringify(preview,null,2):'暂无执行记录';
+  if(preview.capture&&/^[a-zA-Z0-9+/=]{1,24000}$/.test(preview.capture)){
+    const img=el('img');img.alt='试填时的网址输入框';img.style.cssText='display:block;max-width:100%;margin-top:8px';
+    img.src='data:image/jpeg;base64,'+preview.capture;box.append(img);
+  }
+}
+const formMapping=[['name','mapName'],['website','mapWebsite'],['tagline','mapTagline'],['description','mapDescription']];
+function formRecipe(){
+  return {action:$('recipeAction').value.trim(),fields:formMapping.map(([source,id])=>({source,name:$(id).value.trim()})).filter(x=>x.name)};
+}
+function sameTask(args,draft){
+  if(args.project_id!==pid||args.task_id!==executionTask||JSON.stringify(currentDraft())!==JSON.stringify(draft))
+    throw Error('任务或资料已变化，请重新检查');
+}
+async function suggestFields(fill){
+  if(fill&&!$('allowExecution').checked)throw Error('请先确认平台规则与授权');
+  if(!confirm(fill?'保存当前资料并调用云浏览器识别和试填？这会替换旧预览，不会提交。':'使用云浏览器读取目录字段？不会填表或提交。'))return;
+  const args=executionArgs(),draft=currentDraft(),ai=$('suggestAI').checked;
+  $('submitExecution').disabled=true;
+  if(fill){
+    const saved=await api('draft/save',{...args,draft});
+    sameTask(args,draft);
+    currentExecution().draft_json=JSON.stringify(saved.draft);
+    $('executionEvidence').textContent='已保存资料，旧预览已失效。';
+  }
+  const out=await api('form/suggest',{...args,confirm:true,reuse:true,ai});
+  sameTask(args,draft);
+  const names={name:'名称',website:'网址',tagline:'一句话介绍',description:'简介'};
+  $('formEvidence').textContent=[out.reason,...(out.matches||[]).map(m=>names[m.source]+' → '+m.name+' · '+m.basis+(m.max>0?' · 最多 '+m.max+' 字符':''))].join('\n');
+  $('formEvidence').hidden=false;
+  $('recipeAction').value=out.recipe?.action||'';
+  for(const [source,id] of formMapping)$(id).value=out.recipe?.fields.find(f=>f.source===source)?.name||'';
+  if(!out.recipe||out.manualReview||!fill){message(out.reason||'需要人工核实',!out.recipe);return}
+  await previewFields();
+}
+$('autoMap').onclick=action(()=>suggestFields(false));
+$('smartFill').onclick=action(()=>suggestFields(true));
+$('reuseRecipe').onclick=action(async()=>{const r=await api('recipe/suggest',executionArgs());if(!r.recipe){message(r.note);return}$('recipeAction').value=r.recipe.action;for(const [source,id] of formMapping)$(id).value=(r.recipe.fields||[]).find(x=>x.source===source)?.name||'';$('submitExecution').disabled=true;message(r.note)});$('inspectExecution').onclick=action(async()=>{const r=currentExecution();if(!confirm('使用云浏览器读取此已核实入口？不提交。'))return;const out=await api('browser-inspect',{project_id:pid,id:r.id,confirm:true});$('formEvidence').textContent=JSON.stringify({forms:out.formDetails,fields:out.fields,flags:out.flags,note:out.note},null,2);$('formEvidence').hidden=false;const post=(out.formDetails||[]).filter(x=>x.method==='post');if(post.length===1){$('submitExecution').disabled=true;$('recipeAction').value=post[0].action}});
+async function previewFields(){
+  if(!$('allowExecution').checked)throw Error('请先确认平台规则与授权');
+  $('submitExecution').disabled=true;
+  const saved=parseRecord(currentExecution().draft_json),draft=currentDraft(),recipe=formRecipe(),args=executionArgs();
+  if(saved.name!==draft.name||(saved.tagline||'')!==draft.tagline||saved.description!==draft.description)throw Error('请核对资料长度并保存后再预览');
+  const capture=$('fieldCapture').checked;
+  const out=await api('execution-preview',{...args,recipe,confirm:true,capture});
+  sameTask(args,draft);
+  if(!$('allowExecution').checked||JSON.stringify(recipe)!==JSON.stringify(formRecipe()))throw Error('配置已变化，请重新预览');
+  displayPreview(out);
+  $('submitExecution').disabled=out.state!=='previewed'||!out.preview_id;
+  $('submitExecution').dataset.preview=out.preview_id||'';
+  message(out.state==='previewed'?'试填完成，尚未提交。'+(capture&&!out.capture?'截图不可用，请核对下方字段。':''):out.reason||'需要人工处理',out.state!=='previewed');
+}
+$('previewExecution').onclick=action(previewFields);
+for(const id of ['draftName','draftTagline','mapTagline','draftDescription','recipeAction','mapName','mapWebsite','mapDescription','allowExecution'])$(id).addEventListener('input',()=>{$('submitExecution').disabled=true});
 $('submitExecution').onclick=action(async()=>{if(!$('allowExecution').checked||!confirm('确认按已保存的资料和预览配置向此目录提交一次？第三方平台可能公开展示内容，系统不会自动重试。'))return;const out=await api('execute-one',{...executionArgs(),confirm:true,preview_id:$('submitExecution').dataset.preview});let note=out.note||'';const r=currentExecution();if(out.state==='pending'&&out.url&&out.url!==r.url){try{const v=await api('verify',{task_id:r.task_id,live_url:out.url});note+='；已核验 '+v.links.length+' 条实际外链。'}catch(e){note+='；发布地址仍需人工核验。'}}await reopen();message((out.reason||'执行结束')+' · '+note)});
 $('verifyExecution').onclick=action(async()=>{const r=currentExecution();const out=await api('verify',{task_id:r.task_id,live_url:$('liveEvidence').value});await reopen();message('核实 '+out.links.length+' 条真实链接。'+out.note)});
 
@@ -755,10 +830,12 @@ $('prospectSave').onclick=action(async()=>{
   message('已加入检查 '+r.added+' 条，跳过 '+r.skipped+' 条。可在「资源检查 → 本项目候选」查看。');
 },prospectSelection);
 const ghFees={free:'标为免费',conditional:'有条件免费',paid:'付费',conflict:'费用冲突',unknown:'费用待核实'};
-const ghRules={accountless:'免注册',agentAuth:'接口需账号授权',editorial:'平台审核',email:'联系邮箱',maker:'本人资料',logo:'需要标志',cross:'两份名单均标免费',standard:'普通目录标免费',login:'登录或注册',badge:'互链或徽章提示',
+const ghRules={supplement:'补充名单',priority:'来源建议优先核查',accountless:'免注册',agentAuth:'接口需账号授权',editorial:'平台审核',email:'联系邮箱',maker:'本人资料',logo:'需要标志',cross:'两份名单均标免费',standard:'普通目录标免费',login:'登录或注册',badge:'互链或徽章提示',
   charge:'收费提示',specific:'限特定项目',broken:'来源报告异常',reported:'历史记录异常',restricted:'入口不适用',excluded:'项目或检查限制',history:'历史异常待核实'};
-const ghGroups={focus:'优先查看',simple:'免注册免徽章',reviewed:'官网已核对',cross:'名单均标免费',new:'新候选',adapter:'已接入接口',known:'已有资源',held:'异常与排除'};
+const ghGroups={focus:'优先查看',priority:'优先核查',supplement:'补充名单',simple:'免注册免徽章',reviewed:'官网已核对',cross:'名单均标免费',new:'新候选',adapter:'已接入接口',known:'已有资源',held:'异常与排除'};
 function ghInGroup(r,group){
+  if(group==='priority')return r.group==='new'&&r.flags.includes(group);
+  if(group==='supplement')return r.flags.includes(group);
   if(group==='simple')return r.group==='new'&&r.guide&&!r.guide.unavailable&&r.fee==='free'&&
     r.flags.includes('accountless')&&!r.flags.includes('badge');
   if(group==='adapter')return r.group==='adapter'||r.guide?.mode==='robodebut'&&!r.guide.unavailable&&r.group!=='held';
@@ -871,6 +948,32 @@ function roboControls(body,back,alert,common,send){
   submit.id='roboSubmit';submit.className='primary';panel.oninput=refresh;panel.onchange=refresh;
   refresh();panel.append(submit);body.append(check,note,panel);
 }
+function helperPanel(g){
+  const box=el('details'),download=el('button','下载 Chrome 助手'),copy=el('button','复制填表资料');
+  const feedback=el('p',undefined,'hint'),row=el('div',undefined,'row'),fallback=el('textarea');
+  fallback.hidden=true;fallback.readOnly=true;fallback.setAttribute('aria-label','手动复制填表资料');
+  box.id='helperPanel';copy.id='helperCopy';download.id='helperDownload';row.append(download,copy);
+  box.append(el('summary','本机填表助手 · 可撤销'),el('p','首次使用请解压下载的文件，在 Chrome 扩展程序中打开开发者模式，选择“加载已解压的扩展程序”。'),
+    el('p','核对下方资料，复制后打开官网申请页，在扩展中粘贴并点击“填入当前页”。仅填空白公开字段，提交、邮箱及条款由你处理。网页可能自动保存，请先确认平台允许填表辅助。'),row,feedback,fallback);
+  download.onclick=async()=>{
+    download.disabled=true;
+    try{
+      const res=await fetch('/api/form/helper.zip',{headers:{Authorization:'Bearer '+token}});
+      if(!res.ok||res.headers.get('content-type')!=='application/zip')throw Error();
+      const a=el('a');a.href=URL.createObjectURL(await res.blob());a.download='Linkwork-Helper-0.27.zip';
+      a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+      feedback.textContent='已请求下载，请解压后安装。';
+    }catch{feedback.textContent='下载失败，请刷新登录后重试。'}finally{download.disabled=false}
+  };
+  copy.onclick=async()=>{
+    const fields=Object.fromEntries(g.fields.filter(k=>['website','name','tagline','description'].includes(k)).map(k=>[k,$('ghField-'+k).value.trim()]));
+    const packet=JSON.stringify({kind:'Linkwork/1',entry:g.entry,fields});
+    fallback.hidden=true;
+    try{await navigator.clipboard.writeText(packet);feedback.textContent='已复制公开资料，请在指定申请页打开助手。'}
+    catch{fallback.value=packet;fallback.hidden=false;fallback.select();feedback.textContent='请手动复制下方完整内容。'}
+  };
+  return box;
+}
 function ghGuide(r){
   if(!ghData||state?.project.url!==ghData.target||pid!==ghData.project_id||busy)return;
   const {target,project_id,revision}=ghData,g=r.guide,quick=g.mode==='quicklist';
@@ -888,6 +991,7 @@ function ghGuide(r){
   body.append(el('p',g.note),el('p',g.next),links);
   const fields=ghPublicFields();
   if(!quick)body.append(el('small',g.mode==='robodebut'?'以下为拟公开资料，请核对后再提交。':'取自本项目的公开资料，可修改后复制。修改只在本窗口有效。'));
+  if(g.mode==='manual'&&g.flags.includes('accountless')&&r.group==='new'&&!g.unavailable)body.append(helperPanel(g));
   for(const key of g.fields)body.append(ghField(key,fields[key]));
   const alert=el('p','','error');alert.setAttribute('role','alert');
   const common={target,project_id,revision,entry:g.entry,url:r.url,reviewed:g.date,confirm:true};
@@ -1006,7 +1110,7 @@ function showGithub(page=0){
   const start=ghPage*pageSize;
   $('ghPage').textContent=matches.length+' 条匹配 · 第 '+(ghPage+1)+' / '+pages+' 页';
   $('ghPrev').disabled=!ghPage;$('ghNext').disabled=ghPage===pages-1;
-  $('ghSave').hidden=!['focus','new','cross','reviewed'].includes(ghGroup);
+  $('ghSave').hidden=!['focus','new','cross','reviewed','priority','supplement'].includes(ghGroup);
   const rows=matches.slice(start,start+pageSize).map(ghRow);
   $('ghRows').replaceChildren(rows.length?table(['渠道','公开网址与来源','分类','条件与状态'],rows):
     empty('globe',ghData.synced?'没有匹配的渠道':'尚未同步名单',ghData.synced?'请调整筛选条件。':'点击「立即同步」读取四个公开仓库。'));
@@ -1015,7 +1119,7 @@ function showGithub(page=0){
 async function readGithub(path='list',extra={},page=0){
   if(!pid||!state)throw Error('请先选择网站');
   const project_id=pid,target=state.project.url;
-  const data=await api('github/'+path,{project_id,target,...extra});
+  const data=await api('github/'+path,{project_id,target,extras:true,...extra});
   if(project_id!==pid||state?.project.url!==target)return;
   const priority=r=>r.group==='adapter'?0:r.guide?.unavailable||r.group==='held'?10:
     r.guide?.mode==='quicklist'?1:r.guide?.mode==='robodebut'?4:r.guide&&r.fee==='free'&&!r.flags.includes('specific')?2:
@@ -1035,11 +1139,11 @@ async function readGithub(path='list',extra={},page=0){
   if(feed)$('ghFeed').value=feed;
   const credit=$('ghSources');credit.replaceChildren();
   for(const s of data.sources){
-    credit.append(stack(link(s.link,s.repo),el('span',' · '+(s.count||0)+' 条 · MIT '+(s.sha?' · SHA-256 '+s.sha.slice(0,12):''))));
+    credit.append(stack(link(s.link,s.repo),el('span',s.snapshot?' · 静态参考 · 2026-12-16 · MIT ': ' · '+(s.count||0)+' 条 · MIT '+(s.sha?' · SHA-256 '+s.sha.slice(0,12):''))));
   }
-  credit.append(el('p','来源列保留 GitHub 的原始费用标记。已核对的渠道按官网结论筛选，未核对的以名单为参考。同步不会填写表单。'));
+  credit.append(el('p','补充名单只保留域名和核查提示，费用待核实。优先核查表示来源曾标注可自动化或免费且可访问，仍需核对官网规则。已核对的渠道按官网结论筛选，未核对的以名单为参考。同步不会填写表单。'));
   const candidates=data.items.filter(r=>r.group==='new');
-  $('ghCount').textContent=data.sources.reduce((sum,s)=>sum+(s.count||0),0)+' 条原始记录，合并为 '+data.items.length+' 个域名。新候选中有 '+
+  $('ghCount').textContent=data.sources.reduce((sum,s)=>sum+(s.count||0),0)+' 条每日来源记录，去重后 '+data.baseCount+' 个域名，静态补充 '+(data.items.length-data.baseCount)+' 个，共 '+data.items.length+' 个。新候选中有 '+
     candidates.filter(r=>r.flags.includes('cross')).length+' 个被两份名单标为免费。同步不会访问候选网站或发布外链。';
   const reviewed=data.items.filter(r=>r.guide);
   if(reviewed.length)$('ghCount').textContent+=' 官网核对 '+reviewed.length+' 个，其中免费 '+reviewed.filter(r=>r.fee==='free').length+
@@ -1049,7 +1153,7 @@ async function readGithub(path='list',extra={},page=0){
     const b=el('button',label+(group==='focus'?'':' '+data.items.filter(r=>ghInGroup(r,group)).length));
     b.dataset.group=group;b.onclick=()=>{
       ghGroup=group;
-      if(['cross','reviewed','simple','adapter'].includes(group)){
+      if(['cross','reviewed','simple','adapter','supplement','priority'].includes(group)){
         $('ghQuery').value='';
         for(const id of ['ghTopic','ghFee','ghRule','ghFeed'])$(id).value='all';
       }
@@ -1073,7 +1177,7 @@ $('ghSave').onclick=action(async()=>{
   const {project_id,target,revision}=ghData,urls=[...ghPicks];
   const entries=urls.map(u=>ghData.items.find(r=>r.url===u)?.guide?.entry||u);
   if(!confirm('将以下网址加入 '+target+' 的资源检查？定时检查可能访问这些网页，不会提交资料。\n'+entries.join('\n')))return;
-  const out=await api('github/save',{project_id,target,revision,urls,confirm:true});
+  const out=await api('github/save',{project_id,target,revision,urls,confirm:true,extras:true});
   ghPicks.clear();
   try{await readGithub('list',{},ghPage)}catch{closeGithub();message('已加入 '+out.added+' 条，请重新打开名单。');return}
   message('已加入检查 '+out.added+' 条，跳过 '+out.skipped+' 条。');
@@ -1125,7 +1229,7 @@ function syncPick(){
   $('reviewSelection').textContent='预览所选 · '+picked.size;
 }
 function openTask(r){
-  tab('tasks');openExecution(r);
+  tab('tasks');openExecution(state.resources.find(v=>v.task_id===r.task_id)||r);
 }
 function manualTask(r){
   return btn('创建人工任务',async()=>{
@@ -1178,7 +1282,18 @@ function renderChannel(r){
       syncPick();
     };
     select.append(input,document.createTextNode('加入批次'));actions.append(select);
-    if(r.task_id)actions.append(btn('已有任务',async()=>openTask(r)));
+    if(r.route==='form'){
+      const edit=btn('编辑与试填',async()=>{
+        if(r.task_id)return openTask(r);
+        if(!confirm('请确认你有网站发布权限，且已核实此平台允许自动填表。本步只在工作台创建任务。'))return;
+        const result=await api('recommendations/task',{project_id:pid,id:r.id,entry:r.url,target:state.project.url,confirm:true,permission:true});
+        await load();
+        const task=state.resources.find(v=>v.task_id===result.task_id);
+        if(!task)throw Error('请在发布任务中打开该目录');
+        openTask(task);
+      });
+      edit.className='editForm';actions.append(edit);
+    }else if(r.task_id)actions.append(btn('已有任务',async()=>openTask(r)));
   }else if(r.already_attempted&&!r.task_id){
     actions.append(pill('域名已提交','pending'),manualTask(r));
   }else if(r.task_id){
@@ -1843,7 +1958,7 @@ async function prepareOne(item){
     if(!parseRecord(r.draft_json).website){
       await api('draft',{...args,ai:!$('reviewOptions').hidden&&$('useDraftAI').checked});
     }
-    const suggestion=await api('form/suggest',{...args,confirm:true});
+    const suggestion=await api('form/suggest',{...args,confirm:true,reuse:true});
     if(!suggestion.recipe)throw Error(suggestion.reason||'表单需人工处理');
     preview=await api('execution-preview',{...args,recipe:suggestion.recipe,confirm:true});
   }
@@ -1854,6 +1969,7 @@ async function prepareOne(item){
   }
   item.previewId=preview.preview_id;
   item.details=preview.values?.map(v=>v.name+'　'+v.value).join('\n')||'只提交首页网址';
+  if(preview.caption)item.details+='\n提交按钮 · '+preview.caption;
   item.result='已预览，尚未提交';
 }
 async function publishOne(item){

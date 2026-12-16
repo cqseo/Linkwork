@@ -66,10 +66,10 @@ assert.equal(status(second.task_id),'ready');
 db.prepare('DELETE FROM channel_checks WHERE url=?').run(nhs);
 const attempted=[];
 env.BROWSER={script:async code=>{
-  const entry=code.includes('one.example.net')?'https://one.example.net/apply':'https://two.example.net/apply';
+  const entry=code.match(/https:\/\/[a-z]+\.example\.net\/apply/)[0];
   let result;
   if(code.includes('"submit":false')){
-    result={state:'previewed',url:entry,action:entry,values:[{name:'website',value:target}],posts:0};
+    result={state:'previewed',signature:'fixture',url:entry,action:entry,values:[{name:'website',value:target}],posts:0};
   }else{
     attempted.push(entry);
     result=entry.includes('one.')?{state:'needs_human',reason:'Verification required',posts:0}:{state:'pending',reason:'Submitted',posts:1};
