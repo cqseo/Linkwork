@@ -264,7 +264,7 @@ async function walkthrough(){
   await until(()=>all('#qcItems article').length===20,'paginated quality');
   await widthCheck('review library');
   all('#qcPages button').find(b=>b.textContent==='下一页').click();
-  await until(()=>ui('qcPages').textContent.includes('第 2 / 8 页'),'review page 2');
+  await until(()=>ui('qcPages').textContent.includes('第 2 / 10 页'),'review page 2');
   ui('qcQuery').value='packaging';ui('qcQuery').dispatchEvent(new Event('input'));
   await until(()=>ui('qcItems').textContent.includes('Packaging')&&!ui('qcPages').textContent,'catalog search starts on page one');
   all('[data-tab=competitors]')[0].click();
@@ -368,6 +368,38 @@ async function walkthrough(){
     revoke()[0].click();
     await until(()=>!ui('projects').disabled&&revoke().length===n,'revoke grouped grants independently');
   }
+  expect(all('.directoryOptions input').length===5&&!ui('signalCheck'),'five opt-in directories and no pre-approval dry run');
+  ui('kitPick').click();ui('signalPick').click();ui('indiePick').click();
+  expect(ui('curlPick').disabled&&ui('makerPick').disabled,'three slots maximum');
+  ui('indiePick').click();
+  ui('kitReuse').click();ui('signalReuse').click();
+  expect(!ui('kitEmail').value&&!ui('signalEmail').value&&!ui('signal-category').value&&!ui('kit-category').value,
+    'no contact or category inferred across directories');
+  expect(ui('kit-name').value==='Supplier Studio'&&ui('kit-tagline').value==='Simple design tools'&&
+    ui('signal-description').value.includes('custom artwork')&&!ui('signal-tagline'),'only supported public fields copied');
+  ui('kitCheck').click();
+  await until(()=>!ui('projects').disabled&&ui('kitResult').textContent.includes('未发送邮箱'),'query by title without email');
+  ui('kit-category').value='design-media';ui('signal-category').value='Design';
+  ui('kitEmail').value='first@supplier.example.org';ui('signalEmail').value='second@supplier.example.org';
+  ui('directoryPreview').click();
+  await until(()=>ui('directoryReview')?.open&&!ui('projects').disabled,'editorial directories preview');
+  const [kitSummary,signalSummary]=all('#directoryReview section').map(x=>x.textContent);
+  expect(kitSummary.includes('first@supplier.example.org')&&!kitSummary.includes('second@')&&kitSummary.includes('design-media')&&
+    signalSummary.includes('second@supplier.example.org')&&!signalSummary.includes('first@')&&signalSummary.includes('预检')&&
+    !signalSummary.includes('Simple design tools')&&!signalSummary.includes('免费网页工具'),'per-site disclosure and field isolation');
+  await widthCheck('two editorial directories');
+  const summary=ui('directoryReview').querySelector('.directorySummary');
+  summary.scrollTop=summary.scrollHeight;
+  expect(ui('directoryApprove').getBoundingClientRect().bottom<=ui('directoryReview').getBoundingClientRect().bottom,
+    'the approval actions stay visible for long previews');
+  ui('directoryApprove').click();
+  await until(()=>!ui('projects').disabled&&revoke().length===2&&!ui('directoryReview'),'grant two new directory listings');
+  expect(!ui('autoPanel').textContent.includes('@supplier.example.org')&&!ui('kitEmail')&&!ui('signalEmail'),'no address echo');
+  for(const n of [1,0]){
+    revoke()[0].click();
+    await until(()=>!ui('projects').disabled&&revoke().length===n,'cancel reviewed listings');
+  }
+  expect(ui('kit-name').value==='Supplier Studio'&&!ui('kitEmail').value&&!ui('signalEmail').value,'preserve public fields only');
   selectFilter('projects','1');
   await until(()=>!ui('projects').disabled&&ui('recTarget').textContent.includes('app.example.org'),'switch for automation');
   expect(!ui('autoResult')&&ui('autoToggle').textContent==='开启定时运行','schedule and report scoped to site');
@@ -425,7 +457,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, separate and batch directory approvals, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, five directories, separate and batch approvals, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){

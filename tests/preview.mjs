@@ -10,6 +10,8 @@ urls.set('https://built.indie.pit.world/api/v1/search?q=supplier.example.org&lim
   ()=>Response.json({query:{q:'supplier.example.org'},total:0,products:[]}));
 urls.set('https://makeroo.app/api/listings/supplier-studio',()=>Response.json({error:'not_found'},{status:404}));
 urls.set('https://makeroo.app/api/listings?category=design&limit=50&offset=0',()=>Response.json({listings:[]}));
+urls.set('https://postlaunchkit.com/api/v1/projects?q=Supplier%20Studio',
+  ()=>Response.json({count:0,results:[],next:null}));
 const website='https://app.example.org/';
 const supplier='https://supplier.example.org/';
 const entry='https://directory.example.net/submit';

@@ -96,6 +96,6 @@ assert.equal((await list({filter:'ready'})).matched,0);
 assert.equal((await call(b,'list',{filter:'ready'})).matched,1);
 assert.equal((await api('projects/'+b)).resources.length,0);
 assert.equal(db.prepare('SELECT COUNT(*) n FROM tasks').get().n,0);
-assert.equal(db.prepare('SELECT COUNT(*) n FROM catalog').get().n,151);
+assert.equal(db.prepare('SELECT COUNT(*) n FROM catalog').get().n,201);
 assert.equal(requests.length,before);
 console.log('Filtered review pages, score sorting, scoped batch saves, duplicates and stale checks passed');

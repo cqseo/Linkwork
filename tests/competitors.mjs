@@ -12,7 +12,7 @@ const count=t=>one('SELECT COUNT(*) n FROM '+t).n;
 const migration=read('migrations/0012_catalog_growth.sql');
 db.exec("UPDATE catalog SET name='My custom record' WHERE name='One Page Love'");
 db.exec(migration);
-assert.equal(count('catalog'),150);
+assert.equal(count('catalog'),200);
 assert.ok(one("SELECT * FROM catalog WHERE name='My custom record'"));
 const helpers=read('index.html').match(/function parsePeerSources[\s\S]+?(?=\/\/ End peer file helpers\.)/)[0];
 const {parsePeerSources,peerText,peerCSVCell}=vm.runInNewContext(helpers+'\n;({parsePeerSources,peerText,peerCSVCell})',{URL,TextDecoder});
@@ -29,7 +29,7 @@ assert.equal(parsePeerSources(read('data/playground-referring-pages.csv')).urls.
 assert.equal(parsePeerSources(Array.from({length:190},(_,i)=>a+i).join('\n')).urls.length,150);
 assert.equal(peerCSVCell('  =1+1'),"\"'  =1+1\"");
 assert.equal(peerCSVCell('a"b'),'"a""b"');
-console.log('150 catalog sources, idempotent import, Semrush CSV, UTF-16 TSV, column guards and export safety passed');
+console.log('200 catalog sources, idempotent import, Semrush CSV, UTF-16 TSV, column guards and export safety passed');
 
 const own='https://supplier.example.org/',other='https://other.example.org/';
 urls.set(own,()=>page('Outdoor Playground'));urls.set(other,()=>page('Other'));

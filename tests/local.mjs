@@ -7,7 +7,33 @@ import {tmpdir} from 'node:os';
 const dir=mkdtempSync(join(tmpdir(),'linkwork-upgrade-'));
 let instance;
 let scheduledPosts=0,curlPosts=0,indiePosts=0;
+const editorial=[];
 const outboundService=async req=>{
+  if(req.url==='https://postlaunchkit.com/api/v1/projects?q=Glow'){
+    assert.equal(req.method,'GET');
+    return Response.json({count:0,next:null,results:[]});
+  }
+  if(req.url==='https://postlaunchkit.com/api/v1/submit'){
+    assert.equal(req.method,'POST');
+    const body=await req.json();
+    assert.equal(body.contact,'review@glow.example.net');
+    assert.equal(body.category,'design-media');
+    editorial.push('kit');
+    return Response.json({id:'2aac9e63-624d-4d82-8a2c-000000000001',status:'pending_review'},{status:202});
+  }
+  if(req.url.startsWith('https://launchsignal.ai/api/v1/products')){
+    assert.equal(req.method,'POST');
+    const body=await req.json();
+    assert.equal(body.email,'contact@glow.example.net');
+    if(req.url.endsWith('?dry_run=1')){
+      assert.equal(body.dry_run,true);
+      editorial.push('check');
+      return Response.json({ok:true,dry_run:true,would_accept:true,would_flag:false});
+    }
+    assert(!('dry_run' in body));
+    editorial.push('signal');
+    return Response.json({ok:true,status:'pending',slug:'glow'},{status:201});
+  }
   if(req.url==='https://built.indie.pit.world/api/v1/search?q=job.example.net&limit=5&facets=0'){
     assert.equal(req.method,'GET');
     return Response.json({query:{q:'job.example.net'},total:0,products:[]});
@@ -84,7 +110,7 @@ try{
   const old=await api('projects/1');
   assert.equal(old.resources[0].task_detail,'old task');
   const catalog={scope:'catalog'};
-  assert.equal((await api('quality/list',catalog)).total,151);
+  assert.equal((await api('quality/list',catalog)).total,201);
   const pr=await api('projects',{url:'https://vendor.example.org/'});
   assert.equal(pr.title,'Indoor Playground');
   const project={project_id:pr.id};
@@ -122,7 +148,7 @@ try{
   assert.deepEqual(auto.summary.errors,[]);
   assert.equal(auto.summary.followup,'none');
   await instance.close();instance=await start(options);
-  assert.equal((await api('quality/list',catalog)).total,152);
+  assert.equal((await api('quality/list',catalog)).total,202);
   assert.deepEqual((await api('projects/'+pr.id)).automation,auto);
   await instance.tick();
   assert.deepEqual((await api('projects/'+pr.id)).automation,auto);
@@ -170,6 +196,25 @@ try{
   assert.equal(submitted.assets.length,2);
   assert.equal(submitted.assets.find(a=>a.live_url==='https://curlship.com/l/45').attr,'nofollow');
   assert(!JSON.stringify(submitted).includes(grant.email));
+  const glow=await api('projects',{url:'https://glow.example.net/'});
+  const params={project_id:glow.id,target:glow.url,confirm:true,permission:true};
+  await api('automation/settings',{...params,enabled:true});
+  const product={name:'Glow',description:'Illustrate a holiday postcard in a web browser.'};
+  await api('submissions/directories',{...params,items:[
+    {entry:'https://postlaunchkit.com/directory/submit/',email:'review@glow.example.net',
+      profile:{...product,category:'design-media',tagline:'Draw in a web browser'}},
+    {entry:'https://launchsignal.ai/',email:'contact@glow.example.net',profile:{...product,category:'Design'}}
+  ]});
+  await instance.close();instance=await start(options);
+  assert.equal(editorial.length,0);
+  await instance.tick();await instance.tick();
+  assert.deepEqual(editorial,['kit','check','signal']);
+  const pending=await api('projects/'+glow.id);
+  assert.equal(pending.automation.history[0].accepted,2);
+  assert.equal(pending.automation.history[0].verified,0);
+  assert.equal(pending.assets.length,0);
+  assert(!JSON.stringify(pending).includes('@glow.example.net'));
+  console.log('workerd + D1: PostLaunchKit and LaunchSignal preflight, handoff and private pending receipts passed');
   console.log('workerd + D1: authorized scheduled delivery survived restart and ran once');
   console.log('workerd + D1: upgrade from schema 0007, preserved tasks, HTML scan, approval, matching, checked project leads, project scheduling, cron, restart passed');
 }finally{

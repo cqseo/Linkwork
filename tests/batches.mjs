@@ -44,8 +44,8 @@ async function setup(){
   const tags=count('catalog_tags');
   db.prepare("UPDATE catalog SET name='Local name' WHERE url=?").run(b.entry);
   db.exec(readFileSync('migrations/0015_directory_catalog.sql','utf8'));
-  assert.equal(count('catalog'),150);
-  assert.equal(count('channel_checks'),150);
+  assert.equal(count('catalog'),200);
+  assert.equal(count('channel_checks'),200);
   assert.equal(count('catalog_tags'),tags);
   assert.equal(db.prepare('SELECT name FROM catalog WHERE url=?').get(b.entry).name,'Local name');
   await group([a,b],{},400);
