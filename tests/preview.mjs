@@ -19,7 +19,8 @@ urls.set('https://review.example.net/parks',async()=>{
 });
 urls.set('https://reviews.example.org/list',()=>page('Park guide','',redLink+'<a href="'+supplier+'">Supplier</a>'));
 urls.set('https://community.example.net/friends',()=>page('Community','',blueLink+'<a href="/apply">Exchange links</a>'));
-urls.set('https://industry.example.net/news',()=>page('Industry news','',redLink));
+urls.set('https://industry.example.net/news',()=>page('Industry news','',redLink+'<a href="/pitch">Write for us</a>'));
+urls.set('https://industry.example.net/pitch',()=>page('Write for us'));
 urls.set('https://notes.example.net/article',()=>page('Just a mention','red.example.net'));
 const structured='https://store.example.org/';
 const links=()=>'<a href="'+website+'" rel="nofollow">Demo Tool</a>';

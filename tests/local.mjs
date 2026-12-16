@@ -8,6 +8,9 @@ const dir=mkdtempSync(join(tmpdir(),'linkwork-upgrade-'));
 let instance;
 const outboundService=async req=>{
   assert.equal(req.method,'GET');
+  if(req.url==='https://journal.example.net/news'){
+    return new Response('<title>Journal</title><a href="https://peer.example.net/">Peer</a><a href="/apply">Add your company</a>',{headers:{'content-type':'text/html'}});
+  }
   const title=new URL(req.url).hostname==='vendor.example.org'?'Indoor Playground':'Submit your business';
   return new Response('<html lang="en"><title>'+title+'</title><form></form></html>',{headers:{'content-type':'text/html'}});
 };
@@ -51,11 +54,23 @@ try{
   await api('recommendations',project);
   const channel=(await api('projects/'+pr.id)).report.items.find(x=>x.url===url);
   assert.equal(channel.origin,'catalog');
+  const run=await api('competitors/start',{...project,peers:['peer.example.net'],sources:['https://journal.example.net/news']});
+  await api('competitors/next',{...project,run_id:run.run_id});
+  assert.equal((await api('quality/check',project)).processed,1);
+  const ready=await api('quality/list',{...project,filter:'ready',query:'JOURNAL',category:'directory',order:'score'});
+  assert.equal(ready.matched,1);
+  const save={...project,urls:[ready.items[0].url],confirm:true};
+  assert.equal((await api('quality/add',save)).added,1);
+  assert.equal((await api('quality/add',save)).skipped,1);
   await instance.tick();
   await instance.close();instance=await start(options);
   assert.equal((await api('quality/list',catalog)).total,82);
   assert.equal((await api('projects/1')).resources[0].task_state,'pending');
-  console.log('workerd + D1: upgrade from schema 0007, preserved tasks, HTML scan, approval, matching, cron, restart passed');
+  const saved=await api('quality/list',{...project,filter:'saved'});
+  assert.equal(saved.matched,1);
+  assert.equal(saved.items[0].url,'https://journal.example.net/apply');
+  assert.ok(saved.items[0].resource_id);
+  console.log('workerd + D1: upgrade from schema 0007, preserved tasks, HTML scan, approval, matching, checked project leads, cron, restart passed');
 }finally{
   await instance?.close();
   rmSync(dir,{recursive:true,force:true,maxRetries:5});

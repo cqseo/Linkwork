@@ -8,7 +8,7 @@ const clip=(v,n=1500)=>String(v??'').trim().slice(0,n);
 function url(v){const s=clip(v,2048); if(!s)throw Error('请输入网址');const u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(u.hostname)||/\.(local|internal|localhost|test|invalid|example|onion)$/i.test(u.hostname))throw Error('只允许公开域名');u.hash='';return u.href}
 const domain=u=>new URL(u).hostname.replace(/^www\./,'').toLowerCase();
 const id=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw Error('无效 ID');return n};
-async function fetchHTML(value){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.13 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
+async function fetchHTML(value){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.14 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
 async function scan(value,withInvite=false){const {u,r}=await fetchHTML(value);let title='',description='',lang='',topics='',robots='',links=[],forms=0;let active=null,base='',invitation='';
   // A public Schema.org context is evidence of machine-readable markup only.
   // Never store script contents or infer platform approval from them.
@@ -1192,6 +1192,78 @@ async function qualityCron(env){
     if(settings?.enabled)await checkChannels(db);
   }catch(e){if(!missingQuality(e))throw e}
 }
+// Use the same check when showing an action and writing it. A page can be
+// paused, rechecked or moved to the catalog while its review card is open.
+const freshChannel="q.paused=0 AND q.state IN ('good','review') AND q.checked IS NOT NULL "+
+  "AND q.due>CURRENT_TIMESTAMP AND (q.lease IS NULL OR q.lease<=CURRENT_TIMESTAMP)";
+const inCatalog='EXISTS(SELECT 1 FROM catalog c WHERE c.url=l.url)';
+const outsideCatalog='NOT '+inCatalog;
+const dueChannel="q.paused=0 AND q.due<=CURRENT_TIMESTAMP AND (q.lease IS NULL OR q.lease<=CURRENT_TIMESTAMP)";
+
+async function listChannels(db,pr,catalog,p){
+  const ignored=!catalog&&p.filter==='ignored';
+  const offset=Math.max(0,Math.min(1000000,Math.floor(Number(p.offset)||0)));
+  // Keep dismissed leads restorable even after a different project promotes
+  // the URL. Restoring such a lead makes the catalog entry usable again.
+  const from=catalog?'catalog l JOIN channel_checks q ON q.url=l.url WHERE 1=1':
+    'channel_leads l JOIN channel_checks q ON q.url=l.url '+
+    'LEFT JOIN resources r ON r.project_id=l.project_id AND r.url=l.url '+
+    'WHERE l.project_id=? AND '+(ignored?'l.dismissed=1':'l.dismissed=0 AND '+outsideCatalog);
+  const scopeArgs=catalog?[]:[pr.id];
+  const filters={due:dueChannel,paused:'q.paused=1'};
+  if(!catalog){
+    filters.ready='r.id IS NULL AND '+freshChannel;
+    filters.saved='r.id IS NOT NULL';
+  }
+  const conditions=[],values=[];
+  if(typeof p.filter==='string'&&Object.hasOwn(filters,p.filter))conditions.push(filters[p.filter]);
+  else if(['queued','good','review','blocked','unavailable'].includes(p.filter)){
+    conditions.push('q.paused=0 AND q.state=?');values.push(p.filter);
+  }
+  if(typeof p.category==='string'&&Object.hasOwn(cats,p.category)){
+    conditions.push('l.category=?');values.push(p.category);
+  }
+  const query=clip(p.query,100);
+  if(query){
+    conditions.push('(instr(lower(l.name),lower(?))>0 OR instr(lower(l.url),lower(?))>0)');
+    values.push(query,query);
+  }
+  const where=conditions.join(' AND ')||'1=1';
+  const due=ignored?'0':dueChannel;
+  const summary=await db.prepare('SELECT count(*) total,count(*) FILTER (WHERE '+due+') due,'+
+    'count(*) FILTER (WHERE '+where+') matched FROM '+from).bind(...values,...scopeArgs).first();
+  const fields=catalog?"'catalog' origin,0 dismissed":
+    'l.origin,l.dismissed,r.id resource_id,('+freshChannel+' AND l.dismissed=0) can_review,'+
+    (ignored?inCatalog:'0')+' in_catalog';
+  const order=p.order==='score'?'q.paused,q.score DESC,q.url':'q.paused,q.due,q.url';
+  const items=await db.prepare('SELECT l.name,l.category,l.source_url,'+fields+
+    ',q.url,q.state,q.paused,q.checked,q.due,q.score,q.facts FROM '+from+
+    ' AND '+where+' ORDER BY '+order+' LIMIT 20 OFFSET ?').bind(...scopeArgs,...values,offset).all();
+  return {...summary,offset,items:items.results.map(x=>({...x,facts:JSON.parse(x.facts)}))};
+}
+
+async function addProjectLeads(db,pr,p){
+  if(p.confirm!==true||!Array.isArray(p.urls)||!p.urls.length||p.urls.length>20)
+    throw Error('请确认加入本页 1–20 个候选入口');
+  const urls=[...new Set(p.urls)];
+  if(urls.some(u=>!sourcePage(u)||publicCandidate(u)!==u||relatedHost(domain(u),domain(pr.url))))
+    throw Error('请选择公开的外部入口');
+  // All fields come from this project's leads. One statement checks current
+  // eligibility and inserts only new opportunities, leaving edits/tasks alone.
+  const result=await db.prepare(
+    "INSERT INTO resources(project_id,name,url,category,reason,notes) "+
+    "SELECT l.project_id,l.name,l.url,l.category,"+
+    "CASE l.origin WHEN 'competitor' THEN '竞品引用页发现的公开入口' WHEN 'daily' THEN '每日检索发现的公开入口' "+
+    "WHEN 'search' THEN '联网推荐发现的公开入口' ELSE '项目候选入口' END,"+
+    "'仅人工跟进，费用、资格和规则待核实。来源 '||l.source_url "+
+    "FROM channel_leads l JOIN channel_checks q ON q.url=l.url "+
+    "WHERE l.project_id=? AND l.url IN (SELECT value FROM json_each(?)) AND l.dismissed=0 "+
+    "AND "+outsideCatalog+" AND "+freshChannel+" ON CONFLICT(project_id,url) DO NOTHING"
+  ).bind(pr.id,JSON.stringify(urls)).run();
+  const added=result.meta.changes;
+  return {requested:urls.length,added,skipped:urls.length-added};
+}
+
 async function qualityAction(env,path,p){
   const db=env.DB,catalog=p.scope==='catalog';
   const setting=await db.prepare('SELECT enabled FROM channel_settings WHERE id=1').first();
@@ -1221,21 +1293,14 @@ async function qualityAction(env,path,p){
     return {enabled:true};
   }
   if(path==='list'){
-    const offset=Math.max(0,Math.min(1000000,Math.floor(Number(p.offset)||0)));
-    const filter=({due:'q.paused=0 AND q.due<=CURRENT_TIMESTAMP',paused:'q.paused=1',ignored:'1=1',
-      good:"q.state='good'",review:"q.state='review'",unavailable:"q.state='unavailable'",blocked:"q.state='blocked'"});
-    const cond=Object.hasOwn(filter,p.filter)?filter[p.filter]:'1=1';
-    const join=catalog?'catalog l JOIN channel_checks q ON q.url=l.url WHERE 1=1':
-      'channel_leads l JOIN channel_checks q ON q.url=l.url WHERE l.project_id=? AND l.dismissed='+(p.filter==='ignored'?1:0)+' AND NOT EXISTS(SELECT 1 FROM catalog c WHERE c.url=q.url)';
-    const summary=await db.prepare('SELECT count(*) total,count(*) FILTER (WHERE '+filter.due+') due,count(*) FILTER (WHERE '+cond+') matched FROM '+join).bind(...args).first();
-    const items=await db.prepare('SELECT l.name,l.category,l.source_url,'+(catalog?"'catalog' origin,0 dismissed":"l.origin,l.dismissed")+
-      ',q.url,q.state,q.paused,q.checked,q.due,q.score,q.facts FROM '+join+' AND '+cond+' ORDER BY q.paused,q.due,q.url LIMIT 20 OFFSET ?').bind(...args,offset).all();
-    const daily=pr?await db.prepare('SELECT * FROM channel_schedule WHERE project_id=?').bind(pr.id).first():null;
-    return {...summary,offset,enabled:!!setting.enabled,daily,search:!!env.BRAVE_SEARCH_API_KEY||typeof env.AI?.websearch==='function',
-      items:items.results.map(x=>({...x,facts:JSON.parse(x.facts)}))};
+    const list=await listChannels(db,pr,catalog,p);
+    const daily=!catalog?await db.prepare('SELECT * FROM channel_schedule WHERE project_id=?').bind(pr.id).first():null;
+    return {...list,enabled:!!setting.enabled,daily,search:!!env.BRAVE_SEARCH_API_KEY||typeof env.AI?.websearch==='function'};
   }
+  if(!catalog&&path==='add')return addProjectLeads(db,pr,p);
   const entry=p.url?url(p.url):null;
   if(path==='check'){
+    if(!catalog&&p.filter==='ignored')throw Error('请先恢复候选再检查');
     const result=await checkChannels(db,scope,args,entry);
     if(entry&&!result.processed)throw Error('入口正在检查、已暂停或不在当前列表');
     return result;
@@ -1248,7 +1313,9 @@ async function qualityAction(env,path,p){
     return {ok:true};
   }
   if(!catalog&&path==='dismiss'&&typeof p.dismissed==='boolean'){
-    await db.prepare('UPDATE channel_leads SET dismissed=? WHERE project_id=? AND url=?').bind(+p.dismissed,pr.id,entry).run();
+    const changed=await db.prepare('UPDATE channel_leads AS l SET dismissed=? WHERE project_id=? AND url=?'+
+      (p.dismissed?' AND '+outsideCatalog:'')).bind(+p.dismissed,pr.id,entry).run();
+    if(!changed.meta.changes)throw Error('入口不在本项目候选中，请刷新');
     return {ok:true};
   }
   if(!catalog&&path==='approve'){
@@ -1258,8 +1325,8 @@ async function qualityAction(env,path,p){
     const lang=['en','fi','zh','ja','ko','es','fr','de','pt','ar'].includes(p.language)?p.language:'en';
     const stmt=db.prepare("INSERT INTO catalog(url,name,category,region,lang,reason,notes,source_url,checked) "+
       "SELECT l.url,l.name,l.category,?,?,?,'仅人工。核对费用、资格与规则后联系对方。',l.url,date('now') "+
-      "FROM channel_leads l JOIN channel_checks q ON q.url=l.url WHERE l.project_id=? AND l.url=? AND l.dismissed=0 AND q.paused=0 AND q.state IN ('good','review') AND q.due>CURRENT_TIMESTAMP AND q.lease IS NULL "+
-      "AND NOT EXISTS(SELECT 1 FROM catalog c WHERE c.url=l.url)")
+      "FROM channel_leads l JOIN channel_checks q ON q.url=l.url WHERE l.project_id=? AND l.url=? AND l.dismissed=0 "+
+      "AND "+freshChannel+" AND "+outsideCatalog)
       .bind(market(p.region),lang,'适用行业 · '+tags.join('、'),pr.id,entry);
     const save=db.prepare('INSERT INTO catalog_tags(tag,url) SELECT value,? FROM json_each(?) WHERE changes()=1').bind(entry,JSON.stringify(tags));
     const result=await db.batch([stmt,save]);
@@ -1276,7 +1343,7 @@ export default {async scheduled(event,env,ctx){
   ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
 if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.13',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.14',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -1286,7 +1353,7 @@ if(path==='/api/catalog/list'){
  const q=new URL(req.url).searchParams,cat=q.get('category'),reg=q.get('region'),lang=q.get('language'),after=clip(q.get('after'),2048);
  const conditions=['url>?'],params=[after];if(cat&&Object.hasOwn(cats,cat)){conditions.push('category=?');params.push(cat)}if(reg&&reg!=='any'){conditions.push('region=?');params.push(market(reg))}if(lang&&lang!=='any'){conditions.push('lang=?');params.push(clip(lang,10))}
  const rows=await all('SELECT * FROM catalog WHERE '+conditions.join(' AND ')+' ORDER BY url LIMIT 26',...params);
- const items=rows.slice(0,25),checks=await qualityMap(db,items);for(const item of items)item.quality=checks.get(item.url);return json({items,next:rows.length>25?items[24].url:null});
+ const items=rows.slice(0,25),checks=await qualityMap(db,items,q.has('project_id')?id(q.get('project_id')):0);for(const item of items)item.quality=checks.get(item.url);return json({items,next:rows.length>25?items[24].url:null});
 }
 if(path==='/api/usage'){
  try{const rows=await all("SELECT * FROM browser_usage WHERE day>=date('now','-6 days') ORDER BY day DESC");return json({available:true,rows,note:'仅记录脚本 API 报告的浏览器毫秒数；不是账单或完整账号用量。'})}catch(e){if(/no such table/i.test(String(e)))return json({available:false,rows:[],note:'使用量数据表尚未初始化'});throw e}

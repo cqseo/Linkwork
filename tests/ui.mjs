@@ -150,8 +150,16 @@ async function walkthrough(){
   await until(()=>ui('exIntro').textContent.includes('supplier.example.org'),'supplier selected');
   all('[data-tab=competitors]')[0].click();
   await until(()=>!ui('view-competitors').hidden&&!ui('peerStart').disabled,'peer panel');
-  ui('peerDomains').value='red.example.net, blue.example.net';
-  ui('peerInput').value='Title,Target URL\nWrong,https://red.example.net/';
+  // In Chrome an enabled textarea can still have a read-only inner editor.
+  // Exercise editing, since assigning .value bypasses that failure.
+  function typeInEditor(id,text){
+    const field=ui(id);
+    field.focus();field.select();
+    frame.contentDocument.execCommand('insertText',false,text);
+    expect(field.value===text,id+' accepts input');
+  }
+  typeInEditor('peerDomains','red.example.net, blue.example.net');
+  typeInEditor('peerInput','Title,Target URL\nWrong,https://red.example.net/');
   ui('peerStart').click();
   await until(()=>ui('peerStatus').textContent.includes('来源页列'),'reject wrong column');
   const transfer=new DataTransfer();
@@ -181,22 +189,75 @@ async function walkthrough(){
   ui('exCancel').click();await delay(60);
   all('[data-tab=quality]')[0].click();
   await until(()=>ui('qcItems').textContent.includes('竞品引用页'),'automatic lead capture');
-  all('#qcItems button').find(b=>b.textContent==='检查入口').click();
-  await until(()=>ui('qcItems').textContent.includes('发现申请提示'),'channel assessment');
+  const selectFilter=(key,value)=>{
+    ui(key).value=value;ui(key).dispatchEvent(new Event('change'));
+  };
+  expect(all('#qcItems article').length===2,'two leads including saved competitor');
+  ui('qcRun').click();
+  await until(()=>!ui('qcRun').disabled&&ui('qcItems').textContent.includes('发现申请提示'),'channel assessment');
   expect(ui('qcItems').textContent.includes('75 分'),'channel score');
+  selectFilter('qcOrder','score');
+  await until(()=>all('#qcItems article')[0]?.textContent.includes('75 分'),'score order');
+  expect(all('.qcPick').length===1,'already saved lead cannot be selected again');
   all('#qcItems summary')[0].click();
   await widthCheck('review candidate');
+  ui('qcAll').click();
+  expect(!ui('qcAdd').disabled,'select eligible leads on page');
+  selectFilter('qcCategory','directory');
+  await until(()=>all('#qcItems article').length===1&&ui('qcSelection').hidden,'clear selection when narrowing category');
+  selectFilter('qcCategory','all');
+  selectFilter('qcFilter','ready');
+  await until(()=>all('.qcPick').length===1&&ui('qcAdd').disabled,'ready filter');
+  expect(!ui('qcItems').textContent.includes('review.example.net'),'ready filter excludes saved');
   all('#qcItems button').find(b=>b.textContent==='本项目忽略').click();
   await until(()=>ui('qcItems').textContent.includes('暂无符合条件'),'dismiss candidate');
-  ui('qcFilter').value='ignored';ui('qcFilter').dispatchEvent(new Event('change'));
+  selectFilter('qcFilter','ignored');
   await until(()=>ui('qcItems').textContent.includes('恢复候选'),'restore option');
+  expect(ui('qcRun').hidden,'no bulk check of unrelated active leads from ignored view');
+  all('#qcItems button').find(b=>b.textContent==='恢复候选').click();
+  await until(()=>ui('qcItems').textContent.includes('暂无符合条件'),'restore candidate');
+  selectFilter('qcFilter','all');
+  ui('qcQuery').value='INDUSTRY.EXAMPLE';ui('qcQuery').dispatchEvent(new Event('input'));
+  await until(()=>all('#qcItems article').length===1&&all('.qcPick').length===1,'filter by URL');
+  all('.qcPick')[0].click();
+  const originalConfirm=frame.contentWindow.confirm;
+  let prompt;
+  frame.contentWindow.confirm=text=>{prompt=text;return false};
+  ui('qcAdd').click();
+  await until(()=>!ui('qcAdd').disabled&&prompt?.includes('supplier.example.org'),'project-specific confirmation');
+  expect(!ui('resourceList').textContent.includes('Industry news'),'cancel preserves project');
+  frame.contentWindow.confirm=()=>true;
+  ui('qcAdd').click();
+  await until(()=>ui('qcItems').textContent.includes('已加入外链机会')&&ui('qcSelection').hidden,'save checked lead');
+  frame.contentWindow.confirm=originalConfirm;
+  expect(ui('resourceList').textContent.includes('Industry news'),'new resource visible');
+  all('#qcItems button').find(b=>b.textContent==='查看外链机会').click();
+  await until(()=>!ui('view-opportunities').hidden,'jump to saved row');
+  expect(frame.contentDocument.activeElement.closest('tr')?.textContent.includes('Industry news'),'focus correct resource');
+  all('[data-tab=quality]')[0].click();
+  await until(()=>all('#qcItems article').length===2&&!ui('qcQuery').value,'review reset');
+  ui('qcAuto').click();
+  await until(()=>!ui('qcAuto').disabled&&ui('qcAuto').textContent.includes('关闭全局'),'new scheduling label');
+  ui('qcAuto').click();
+  await until(()=>!ui('qcAuto').disabled&&ui('qcAuto').textContent.includes('开启全局'),'disable scheduling');
   ui('qcScope').value='catalog';ui('qcScope').dispatchEvent(new Event('change'));
   await until(()=>all('#qcItems article').length===20,'paginated quality');
   await widthCheck('review library');
+  all('#qcPages button').find(b=>b.textContent==='下一页').click();
+  await until(()=>ui('qcPages').textContent.includes('第 2 / 4 页'),'review page 2');
+  ui('qcQuery').value='packaging';ui('qcQuery').dispatchEvent(new Event('input'));
+  await until(()=>ui('qcItems').textContent.includes('Packaging')&&!ui('qcPages').textContent,'catalog search starts on page one');
   all('[data-tab=competitors]')[0].click();
   ui('projects').value='1';ui('projects').dispatchEvent(new Event('change'));
   await until(()=>ui('peerScope').textContent.includes('app.example.org')&&!ui('peerStart').disabled,'switch from peers');
   expect(!ui('peerInput').value&&!ui('peerDomains').value&&ui('peerOutput').hidden,'peer data isolation');
+  all('[data-tab=catalog]')[0].click();
+  ui('catalogLoad').click();
+  await until(()=>!ui('catalogLoad').disabled&&all('#catalogList input').length===25,'catalog records');
+  all('#catalogList input')[0].click();
+  expect(!ui('catalogAdd').disabled,'selected for active site');
+  selectFilter('projects','2');
+  await until(()=>!ui('projects').disabled&&ui('catalogAdd').disabled&&!all('#catalogList input').length,'project switch clears catalog selection');
 
 }
 
@@ -229,7 +290,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px channel quality, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){
