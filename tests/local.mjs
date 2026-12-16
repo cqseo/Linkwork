@@ -8,6 +8,9 @@ const dir=mkdtempSync(join(tmpdir(),'linkwork-upgrade-'));
 let instance;
 const outboundService=async req=>{
   assert.equal(req.method,'GET');
+  if(req.url==='https://external.example.org/profile'){
+    return new Response('<a rel="nofollow" href="https://vendor.example.org/?utm_source=demo">Website</a>',{headers:{'content-type':'text/html'}});
+  }
   if(req.url==='https://journal.example.net/news'){
     return new Response('<title>Journal</title><a href="https://peer.example.net/">Peer</a><a href="/apply">Add your company</a>',{headers:{'content-type':'text/html'}});
   }
@@ -62,15 +65,33 @@ try{
   const save={...project,urls:[ready.items[0].url],confirm:true};
   assert.equal((await api('quality/add',save)).added,1);
   assert.equal((await api('quality/add',save)).skipped,1);
+  const runner={...project,target:pr.url,enabled:true,confirm:true};
+  const audit=await api('assets/audit',{...runner,sources:['https://external.example.org/profile']});
+  assert.equal(audit.results[0].state,'verified');
+  await api('automation/settings',runner);
+  await api('automation/queue',{...runner,sources:['https://external.example.org/profile']});
   await instance.tick();
+  const auto=(await api('projects/'+pr.id)).automation;
+  assert.equal(auto.trigger,'scheduled');
+  assert.equal(auto.summary.checked,3);
+  assert.equal(auto.summary.audit[0].state,'verified');
+  assert.deepEqual(auto.queued,[]);
+  assert.deepEqual(auto.summary.errors,[]);
+  assert.equal(auto.summary.followup,'none');
   await instance.close();instance=await start(options);
   assert.equal((await api('quality/list',catalog)).total,82);
+  assert.deepEqual((await api('projects/'+pr.id)).automation,auto);
+  await instance.tick();
+  assert.deepEqual((await api('projects/'+pr.id)).automation,auto);
+  await api('automation/settings',{...runner,enabled:false});
+  assert.equal((await api('projects/'+pr.id)).automation.enabled,false);
   assert.equal((await api('projects/1')).resources[0].task_state,'pending');
+  assert.equal((await api('projects/'+pr.id)).assets[0].attr,'nofollow');
   const saved=await api('quality/list',{...project,filter:'saved'});
   assert.equal(saved.matched,1);
   assert.equal(saved.items[0].url,'https://journal.example.net/apply');
   assert.ok(saved.items[0].resource_id);
-  console.log('workerd + D1: upgrade from schema 0007, preserved tasks, HTML scan, approval, matching, checked project leads, cron, restart passed');
+  console.log('workerd + D1: upgrade from schema 0007, preserved tasks, HTML scan, approval, matching, checked project leads, project scheduling, cron, restart passed');
 }finally{
   await instance?.close();
   rmSync(dir,{recursive:true,force:true,maxRetries:5});

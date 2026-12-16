@@ -258,6 +258,44 @@ async function walkthrough(){
   expect(!ui('catalogAdd').disabled,'selected for active site');
   selectFilter('projects','2');
   await until(()=>!ui('projects').disabled&&ui('catalogAdd').disabled&&!all('#catalogList input').length,'project switch clears catalog selection');
+  all('[data-tab=overview]')[0].click();
+  expect(ui('autoToggle').textContent==='开启定时运行','automatic runs disabled by default');
+  frame.contentWindow.confirm=()=>false;
+  ui('autoToggle').click();
+  await until(()=>!ui('autoToggle').disabled,'cancel scheduling');
+  expect(!ui('autoResult')&&ui('autoToggle').textContent==='开启定时运行','cancel respected');
+  frame.contentWindow.confirm=()=>true;
+  ui('autoRun').click();
+  await until(()=>ui('autoResult')?.textContent.includes('核验上线 0')&&!ui('projects').disabled,'one read-only pass');
+  expect(ui('autoToggle').textContent==='开启定时运行','manual pass does not opt in');
+  ui('autoToggle').click();
+  await until(()=>ui('autoPanel').textContent.includes('下次到期')&&!ui('projects').disabled,'automatic runs enabled');
+  await widthCheck('project automation');
+  selectFilter('projects','1');
+  await until(()=>!ui('projects').disabled&&ui('recTarget').textContent.includes('app.example.org'),'switch for automation');
+  expect(!ui('autoResult')&&ui('autoToggle').textContent==='开启定时运行','schedule and report scoped to site');
+  selectFilter('projects','2');
+  await until(()=>!ui('projects').disabled&&ui('autoToggle').textContent==='关闭定时运行','schedule restored');
+  all('[data-tab=assets]')[0].click();
+  ui('auditBox').open=true;
+  typeInEditor('auditSources','https://reviews.example.org/list');
+  ui('auditLater').click();
+  await until(()=>ui('auditQueue').textContent.includes('reviews.example.org')&&!ui('projects').disabled,'queue a source');
+  ui('auditQueue').querySelector('button').click();
+  await until(()=>!ui('auditQueue').textContent&&!ui('projects').disabled,'cancel a queued audit');
+  all('[data-tab=overview]')[0].click();
+  ui('autoToggle').click();
+  await until(()=>!ui('projects').disabled&&ui('autoToggle').textContent==='开启定时运行','pause schedule');
+  all('[data-tab=assets]')[0].click();
+  ui('auditBox').open=true;
+  typeInEditor('auditSources','https://reviews.example.org/list');
+  ui('auditLinks').click();
+  await until(()=>ui('auditResult').textContent.includes('已核验')&&!ui('auditLinks').disabled,'archive existing public link');
+  expect(ui('assetList').textContent.includes('reviews.example.org/list'),'archived source');
+  await widthCheck('archive existing links');
+  selectFilter('projects','1');
+  await until(()=>!ui('projects').disabled&&!ui('auditSources').value&&!ui('auditResult').textContent,'clear evidence between projects');
+  frame.contentWindow.confirm=originalConfirm;
 
 }
 
@@ -290,7 +328,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){
