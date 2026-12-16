@@ -1,4 +1,4 @@
-# Linkwork v0.24 · 自用外链工作台
+# Linkwork v0.25 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
 
@@ -115,10 +115,19 @@ Ignlab 通过官网人工提交。在外链机会中点击「登记已提交的�
 | [BoxiBoxi / backlink-launchpad](https://github.com/BoxiBoxi/backlink-launchpad/blob/bbe1ab4feb1af603716a01d55fc2b93fd6edf30d/catalog/sites.json) | 渠道类别、同域提交页和规则提示 | [MIT](data/licenses/backlink-launchpad.txt) |
 
 - 「优先查看」先显示工作台已有接口，再显示新候选。只有与内置渠道主机名匹配时才显示授权入口，仍沿用原有查重和授权流程。候选网站的费用、注册和互链提示需要人工确认。
-- 「两份均免费」只列出第一份名单普通目录标记 Yes 且第二份标记 Free 的新域名。带条件的 Yes*、Freemium 和冲突项分开显示。未给出明确价格的记录保留待核实状态。
+- 「名单均标免费」只列出第一份名单普通目录标记 Yes 且第二份标记 Free 的新域名。带条件的 Yes*、Freemium 和冲突项分开显示。未给出明确价格的记录保留待核实状态。
 - 默认合并同域的多个路径和子域，常用多级后缀和托管平台单独处理。不同栏目可能合并，详情请查阅来源。已有资源、静态线索和本项目的历史记录不会重复加入。被标记异常的域名保留在排除区，即使后续从名单消失也不会自动恢复。仅作用于此候选库，不改已有项目授权。
 - 新候选一次最多勾选三条。确认后进入「资源检查 → 本项目候选」，已开启的检查可能随后读取公开页面。加入检查不会创建发布任务，也不代表已经获得外链。
 - 每日同步沿用现有定时器。到期时读取四份 main 分支文件，比较 SHA-256。拒绝重定向、单文件超过 1.5 MB、结构异常、数量骤降超过 20% 或快照过大的更新。整批成功后切换版本。失败时保留旧版并显示错误，在一小时后的下一次定时触发时重试。管理员可手动重试。暂停只影响后续自动刷新。
+
+### 官网已核对
+
+进入「全球资源库 → GitHub 外链名单 → 官网已核对」查看费用、申请条件和官网依据。2026 年 12 月 16 日核对的 12 个渠道中，9 个提供免费入口，Open Makers 和 Conversion Gems 的产品收录费用待核实，[IndieLogs](https://www.indielogs.com/) 已收费。免费入口不保证收录、链接属性或排名。LaunchBoosts 仅收 AI 工具，TechDirectory 和 Business Tool Vault 各有企业或产品要求。
+
+- 官网结论保存在 [github-guides.mjs](data/github-guides.mjs)。按费用筛选时优先使用核对结果，仍可查看 GitHub 上的原始标记。同步不会刷新人工核对日期。来源地址或要求变化时暂停对应操作。
+- 「准备申请资料」按渠道显示本项目的名称、网址和介绍，文字可在弹窗内修改后复制。本人在官网登录、填写身份、核对条款并提交，之后可点「我已在官网提交，登记待审核」。这一步只登记一次，不向平台发送内容。
+- [DealMyApp Quick List](https://dealmyapp.com/quicklist) 可在「查看验证流程」内单独申请一封验证邮件。需要 HTTPS 首页、最近两天成功同步的双来源免费名单，以及支持多步骤脚本的 Cloudflare 浏览器。请先查重、阅读[平台规则](https://dealmyapp.com/how-it-works)与[条款](https://dealmyapp.com/terms)，确认网站和收件邮箱的管理权。仅明确确认后才通过云浏览器发送首页和邮箱，可能消耗浏览器额度。此次邮箱不写入 D1，也不沿用其他平台的授权。
+- 同一站点只尝试一次。遇到表单变化、验证挑战或结果不确定时，请自行核对，定时器不会重发。本人完成邮件验证和提交后，在「发布任务」点「我已完成邮箱验证」登记待审核。获得公开收录页后再点「核验发布地址」，核验通过后才统计已生效外链。
 
 ## 自动采集与资源检查
 
@@ -240,7 +249,7 @@ https://notes.example.net/article
 
 | 配置 | 用途 |
 | --- | --- |
-| `worker.js`、`data/prospects.mjs`、`data/github-sync.mjs`、`index.html` | 入口和线索库使用 ES 模块，HTML 使用文本模块，需同次发布 |
+| `worker.js`、`data/prospects.mjs`、`data/github-sync.mjs`、`data/github-guides.mjs`、`index.html` | 入口和线索库使用 ES 模块，HTML 使用文本模块，需同次发布 |
 | `DB` | 必需的 Cloudflare D1 绑定 |
 | `ADMIN_TOKEN` | 必需的 Cloudflare Secret，禁止写入仓库 |
 | `AI` | 可选，启用业务分析、文案生成或可用的联网搜索服务 |
@@ -267,7 +276,7 @@ https://notes.example.net/article
 
 升级到 v0.24 最后执行 [0017_github_sync.sql](migrations/0017_github_sync.sql)。它只新增共享名单快照表和一条初始配置。已执行 0016 的实例只需补这一项。从已完成 0007 的 v0.9 升级请依次应用 0008–0017。v0.12 需补 0013–0017。已完成 0013 的 v0.13 或 v0.14 需补 0014–0017。
 
-更新时保留已有目录及标签。完成迁移后同时发布 `worker.js`、`index.html`、`data/prospects.mjs` 和 `data/github-sync.mjs`，重新打开项目并点「重新匹配」。如需回退，请先断开 WordPress 连接并清理缓存，再恢复旧模块，保留新增表供以后使用。
+v0.24 升级到 v0.25 无需新增数据库迁移。更新时保留已有目录及标签。完成迁移后同时发布 `worker.js`、`index.html`、`data/prospects.mjs`、`data/github-sync.mjs` 和 `data/github-guides.mjs`，重新打开项目并点「重新匹配」。如需回退，请先断开 WordPress 连接并清理缓存，再恢复旧模块，保留新增表供以后使用。
 
 ## 验证和维护
 

@@ -6,7 +6,7 @@ import {fixture,page} from './harness.mjs';
 import {pathToFileURL} from 'node:url';
 export async function preview(withForm=false,testHandler=null){
 const {app,env,urls,api}=await fixture();
-for(const [raw,text] of githubFiles())urls.set(raw,()=>new Response(text));
+for(const [raw,text] of githubFiles(true))urls.set(raw,()=>new Response(text));
 urls.set('https://listicle.fulinlabs.com/api/tools?limit=100&offset=0',()=>Response.json({
   limit:100,offset:0,tools:[{slug:'sample',page:'https://listicle.fulinlabs.com/tools/sample',name:'Sample',url:'https://sample.example.org/'}]}));
 urls.set('https://curlship.com/api/listings?q=supplier.example.org&limit=10',()=>Response.json({ok:true,listings:[]}));
@@ -52,7 +52,8 @@ urls.set('https://nothumansearch.ai/api/v1/submit',options=>{
 urls.set(published,()=>page('Demo Directory','',links()));
 env.BROWSER={quickAction:async()=>new Response('<p id="result">LINKWORK_RENDER_OK</p>'),script:async code=>{
   let result;
-  if(code.includes('inspectDirectory')){
+  if(code.includes('requestQuickList'))result={state:'requested'};
+  else if(code.includes('inspectDirectory')){
     result={forms:[{action:entry,method:'post',fields:[{type:'url',name:'website',required:true}]}]};
   }else if(code.includes('"submit":false')){
     result={state:'previewed',values:[{name:'website',value:website}]};

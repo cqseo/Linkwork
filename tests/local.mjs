@@ -13,7 +13,7 @@ let sitePosts=0;
 const mockHtml=body=>new Response('<html><body>'+body+'</body></html>',{headers:{'Content-Type':'text/html'}});
 let listSubmits=0,neuronSubmits=0;
 const listOrigin='https://listicle.fulinlabs.com/';
-const feeds=githubFiles();
+const feeds=githubFiles(true);
 const outboundService=async req=>{
   if(feeds.has(req.url)){
     assert.equal(req.method,'GET');assert(!req.headers.has('Authorization'));
@@ -179,6 +179,14 @@ try{
   const sync=await api('github/sync',{...project,target:'https://vendor.example.org/'});
   assert(!sync.error&&sync.items.some(x=>x.flags.includes('cross')));
   assert.equal(sync.sources.length,4);
+  assert.equal(sync.items.filter(x=>x.guide).length,12);
+  const manual=sync.items.find(x=>x.key==='inuidea.com');
+  const handoff=await api('github/receipt',{project_id:1,target:'https://old.example.org/',
+    url:manual.url,entry:manual.guide.entry,revision:sync.revision,reviewed:manual.guide.date,confirm:true,submitted:true});
+  assert.equal(handoff.state,'pending');
+  const recorded=await api('projects/1');
+  assert.equal(recorded.resources.find(x=>x.url===manual.guide.entry).task_state,'pending');
+  assert.equal(recorded.assets.length,0);
   const collection=await api('quality/prospects',{...project,target:pr.url});
   assert.equal(collection.total,835);assert.equal(collection.items.length,835);
   const url='https://submit.example.org/apply';

@@ -1,11 +1,14 @@
 // Offline data only. Each file exercises the actual parser and size floor.
 import {sources} from '../data/github-sync.mjs';
-export function githubFiles(){
+import {officialGuides} from '../data/github-guides.mjs';
+export function githubFiles(reviewed=false){
+  const samples=reviewed?[...officialGuides.values()]:[];
   const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i));
   const row=(host,fee,name=host)=>'<tr><td><a href="https://'+host+'/submit">'+name+'</a></td>'+
     (fee?'<td>'+fee+'</td>':'')+'<td nowrap>2026-12-15</td></tr>';
   const where=[
     '## Directories & submission services',
+    ...samples.map(g=>row('site.org','Yes',g.name).replace('https://site.org/submit',g.source)),
     row('www.twin-directory.org','Yes','Twin'),row('curlship.com','Yes'),row('10words.io','Yes'),
     row('fee-clash.org','Yes'),row('flagged-release.org','Yes*'),row('user@private.org','Yes'),
     ...repeat(1000,i=>row('standard-'+i+'.org','Yes*')),
@@ -14,6 +17,7 @@ export function githubFiles(){
     '## Reported submission problems',row('unsafe-broken.org'),'</table>','## Contribute'
   ].join('\n');
   const launches=JSON.stringify([
+    ...samples.map(g=>({url:g.source,pricing:"Free"})),
     {url:'https://twin-directory.org',pricing:'Free',category:'AI Directory'},
     {url:'https://fee-clash.org',pricing:'Paid'},{url:'https://unsafe-broken.org',pricing:'Free'},
     {url:'https://abc.co.uk/',pricing:'Free'},{url:'https://def.co.uk/',pricing:'Freemium'},
