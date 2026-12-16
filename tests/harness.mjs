@@ -62,12 +62,13 @@ export async function fixture(){
   const mod=new vm.SourceTextModule(read('worker.js'),{identifier:'worker.js',
     context:vm.createContext({Response,Request,URL,AbortSignal,TextEncoder,Blob,console,
       btoa,atob,TextDecoder,
-      crypto:{randomUUID,getRandomValues:a=>webcrypto.getRandomValues(a),subtle:{timingSafeEqual,
+      crypto:{randomUUID,getRandomValues:a=>webcrypto.getRandomValues(a),subtle:{timingSafeEqual,digest:webcrypto.subtle.digest.bind(webcrypto.subtle),
         importKey:webcrypto.subtle.importKey.bind(webcrypto.subtle),deriveKey:webcrypto.subtle.deriveKey.bind(webcrypto.subtle),
         encrypt:webcrypto.subtle.encrypt.bind(webcrypto.subtle),decrypt:webcrypto.subtle.decrypt.bind(webcrypto.subtle)}},fetch:offline,HTMLRewriter:FixtureRewriter})});
   const stub=new vm.SyntheticModule(['default'],function(){this.setExport('default',html)},{context:mod.context});
   await mod.link(async spec=>{
     if(spec==='./data/prospects.mjs')return new vm.SourceTextModule(read('data/prospects.mjs'),{context:mod.context});
+    if(spec==='./data/github-sync.mjs')return new vm.SourceTextModule(read('data/github-sync.mjs'),{context:mod.context});
     assert.equal(spec,'./index.html');return stub;
   });
   await mod.evaluate();

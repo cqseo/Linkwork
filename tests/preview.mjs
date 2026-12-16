@@ -1,10 +1,12 @@
 // Local UI walkthrough with synthetic sites and a throwaway SQLite DB.
 // Even the browser / search / API bindings are simulated. Never use in production.
 import {createServer} from 'node:http';
+import {githubFiles} from './github-feeds.mjs';
 import {fixture,page} from './harness.mjs';
 import {pathToFileURL} from 'node:url';
 export async function preview(withForm=false,testHandler=null){
 const {app,env,urls,api}=await fixture();
+for(const [raw,text] of githubFiles())urls.set(raw,()=>new Response(text));
 urls.set('https://listicle.fulinlabs.com/api/tools?limit=100&offset=0',()=>Response.json({
   limit:100,offset:0,tools:[{slug:'sample',page:'https://listicle.fulinlabs.com/tools/sample',name:'Sample',url:'https://sample.example.org/'}]}));
 urls.set('https://curlship.com/api/listings?q=supplier.example.org&limit=10',()=>Response.json({ok:true,listings:[]}));

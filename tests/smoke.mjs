@@ -8,6 +8,7 @@ const mod=new vm.SourceTextModule(source,{context:vm.createContext({Response,Req
 const stub=new vm.SyntheticModule(['default'],function(){this.setExport('default',html)},{context:mod.context});
 await mod.link(async spec=>{
     if(spec==='./data/prospects.mjs')return new vm.SourceTextModule(readFileSync('data/prospects.mjs','utf8'),{context:mod.context});
+    if(spec==='./data/github-sync.mjs')return new vm.SourceTextModule(readFileSync('data/github-sync.mjs','utf8'),{context:mod.context});
     assert.equal(spec,'./index.html');return stub;
   });
 await mod.evaluate();
@@ -95,6 +96,7 @@ await import('./listings.mjs');
 await import('./batches.mjs');
 await import('./reviewed-directories.mjs');
 await import('./prospects.mjs');
+await import('./github-sync.mjs');
 await import('./listed-startups.mjs');
 await import('./eligibility.mjs');
 await import('./public-directories.mjs');

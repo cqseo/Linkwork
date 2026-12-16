@@ -1,4 +1,4 @@
-# Linkwork v0.23 · 自用外链工作台
+# Linkwork v0.24 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
 
@@ -101,7 +101,24 @@ Makeroo 的「只查收录」只需填写产品名称和分类。收录审核可
 
 Ignlab 通过官网人工提交。在外链机会中点击「登记已提交的申请」，填入公开产品名，保留私有编辑链接供本人使用。系统在登记约 1 小时后开始按项目定时回访，按英文产品名推测公开页面路径。只有详情页出现真实目标直链才计为已核验。平台可能使用不同的路径，7 天后仍未核实会转为人工处理。若已知实际公开网址，可直接在发布任务中点「核验发布地址」。
 
-从 v0.19 升级请执行 [0016_directory_catalog.sql](migrations/0016_directory_catalog.sql)。已完成 0014 的 v0.15–v0.18 需先执行 [0015_directory_catalog.sql](migrations/0015_directory_catalog.sql)。沿用原有的定时触发器和单项授权，不需要重设密码。执行迁移不会创建任务或授权。
+从 v0.19 升级请执行 [0016_directory_catalog.sql](migrations/0016_directory_catalog.sql)。已完成 0014 的 v0.15–v0.18 需先执行 [0015_directory_catalog.sql](migrations/0015_directory_catalog.sql)。升级到 v0.24 还需执行 [0017_github_sync.sql](migrations/0017_github_sync.sql)。沿用原有的定时触发器和单项授权，不需要重设密码。执行迁移不会创建任务或授权。
+
+## GitHub 外链名单
+
+在「全球资源库 → GitHub 外链名单」点「立即同步」。需要持续更新时，开启「每日同步」。设置对同一工作台的所有项目生效，独立于项目自动运行和付费检索。新安装默认关闭。同步只从以下四个 GitHub 仓库读取公开数据，不访问候选站点，不发送项目网址和邮箱，不运行上游脚本。
+
+| 来源与初次核对版本 | 使用字段 | 许可 |
+| --- | --- | --- |
+| [mmmmingos / where-to-submit-your-startup](https://github.com/mmmmingos/where-to-submit-your-startup/blob/3d56c389bb3928da35eb844202fc930bd20acf15/README.md) | 普通目录、特定产品、社区、费用、核对日期和问题分区 | [MIT](data/licenses/where-to-submit-your-startup.txt) |
+| [volodstaimi / Startup-Launch-List](https://github.com/volodstaimi/Startup-Launch-List/blob/baab1a636451433e20eb93a53d324dfa41ffe3d8/data/directories.json) | 名称、入口、类别、价格和规则提示 | [MIT](data/licenses/Startup-Launch-List.txt) |
+| [flaqai / backlink_skills](https://github.com/flaqai/backlink_skills/blob/72fd587263f318f32aa596f63e401a7e4dbc5e8e/Free-backlink-list.md) | 网址和历史备注。标题中的“免费”不作为单站费用依据 | [MIT](data/licenses/backlink_skills.txt) |
+| [BoxiBoxi / backlink-launchpad](https://github.com/BoxiBoxi/backlink-launchpad/blob/bbe1ab4feb1af603716a01d55fc2b93fd6edf30d/catalog/sites.json) | 渠道类别、同域提交页和规则提示 | [MIT](data/licenses/backlink-launchpad.txt) |
+
+- 「优先查看」先显示工作台已有接口，再显示新候选。只有与内置渠道主机名匹配时才显示授权入口，仍沿用原有查重和授权流程。候选网站的费用、注册和互链提示需要人工确认。
+- 「两份均免费」只列出第一份名单普通目录标记 Yes 且第二份标记 Free 的新域名。带条件的 Yes*、Freemium 和冲突项分开显示。未给出明确价格的记录保留待核实状态。
+- 默认合并同域的多个路径和子域，常用多级后缀和托管平台单独处理。不同栏目可能合并，详情请查阅来源。已有资源、静态线索和本项目的历史记录不会重复加入。被标记异常的域名保留在排除区，即使后续从名单消失也不会自动恢复。仅作用于此候选库，不改已有项目授权。
+- 新候选一次最多勾选三条。确认后进入「资源检查 → 本项目候选」，已开启的检查可能随后读取公开页面。加入检查不会创建发布任务，也不代表已经获得外链。
+- 每日同步沿用现有定时器。到期时读取四份 main 分支文件，比较 SHA-256。拒绝重定向、单文件超过 1.5 MB、结构异常、数量骤降超过 20% 或快照过大的更新。整批成功后切换版本。失败时保留旧版并显示错误，在一小时后的下一次定时触发时重试。管理员可手动重试。暂停只影响后续自动刷新。
 
 ## 自动采集与资源检查
 
@@ -223,7 +240,7 @@ https://notes.example.net/article
 
 | 配置 | 用途 |
 | --- | --- |
-| `worker.js`、`data/prospects.mjs`、`index.html` | 入口和线索库使用 ES 模块，HTML 使用文本模块，需同次发布 |
+| `worker.js`、`data/prospects.mjs`、`data/github-sync.mjs`、`index.html` | 入口和线索库使用 ES 模块，HTML 使用文本模块，需同次发布 |
 | `DB` | 必需的 Cloudflare D1 绑定 |
 | `ADMIN_TOKEN` | 必需的 Cloudflare Secret，禁止写入仓库 |
 | `AI` | 可选，启用业务分析、文案生成或可用的联网搜索服务 |
@@ -244,13 +261,13 @@ https://notes.example.net/article
 
 继续执行 [0015_directory_catalog.sql](migrations/0015_directory_catalog.sql)，补入 [70 个渠道和来源](data/catalog-seed-007.json)。其中 3 个指向已有的免费目录接口。v0.22 和 v0.23 分别为 Seventh Feed 和 NeuronFeed 接入了按项目用途筛选的定时申请，其余 65 个仅供人工复核。
 
-最后执行 [0016_directory_catalog.sql](migrations/0016_directory_catalog.sql)，加入 [50 个新入口](data/catalog-seed-008.json)，其中两家在 v0.20 接入定时申请。v0.21 又接入了 Listed Startups，其余 47 个需人工核对，含贴图作者、设计作品、工具推荐、产品发布和游戏分发渠道。资源库的 200 个入口包含申请受限、收费和费用待核实的项目。查阅日期指整理入口信息的时间，实际可用性以入口检查和平台规则为准。运行 `node scripts/directory-migration.mjs --check` 可核对生成文件。
+接着执行 [0016_directory_catalog.sql](migrations/0016_directory_catalog.sql)，加入 [50 个新入口](data/catalog-seed-008.json)，其中两家在 v0.20 接入定时申请。v0.21 又接入了 Listed Startups，其余 47 个需人工核对，含贴图作者、设计作品、工具推荐、产品发布和游戏分发渠道。资源库的 200 个入口包含申请受限、收费和费用待核实的项目。查阅日期指整理入口信息的时间，实际可用性以入口检查和平台规则为准。运行 `node scripts/directory-migration.mjs --check` 可核对生成文件。
 
 从已完成 0016 的 v0.20、v0.21 或 v0.22 升级到 v0.23 无需新迁移。新版识别 Listed Startups、Seventh Feed 和 NeuronFeed 的原始说明，保留自定义的收费或人工决定。待核实线索独立于数据库种子。
 
-从已完成 0007 的 v0.9 升级请依次应用 0008–0016。v0.12 需补 0013–0016。已完成 0013 的 v0.13 或 v0.14 需补 0014–0016。
+升级到 v0.24 最后执行 [0017_github_sync.sql](migrations/0017_github_sync.sql)。它只新增共享名单快照表和一条初始配置。已执行 0016 的实例只需补这一项。从已完成 0007 的 v0.9 升级请依次应用 0008–0017。v0.12 需补 0013–0017。已完成 0013 的 v0.13 或 v0.14 需补 0014–0017。
 
-更新时保留已有目录及标签。完成迁移后同时发布 `worker.js`、`index.html` 和 `data/prospects.mjs`，重新打开项目并点「重新匹配」。如需回退，请先断开 WordPress 连接并清理缓存，再恢复旧模块，保留新增表供以后使用。
+更新时保留已有目录及标签。完成迁移后同时发布 `worker.js`、`index.html`、`data/prospects.mjs` 和 `data/github-sync.mjs`，重新打开项目并点「重新匹配」。如需回退，请先断开 WordPress 连接并清理缓存，再恢复旧模块，保留新增表供以后使用。
 
 ## 验证和维护
 

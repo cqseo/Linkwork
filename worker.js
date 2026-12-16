@@ -1,4 +1,5 @@
 import HTML from './index.html';
+import {refreshGithub,siteKey,sources as githubSources} from './data/github-sync.mjs';
 import prospects,{reviews} from './data/prospects.mjs';
 const cats={directory:'垂直导航 / 目录站',community:'相关社区 / 论坛',guest:'垂直博客 / 投稿站',listicle:'资源页 / 清单页',profile:'Profile / 问答平台',media:'新闻 / 行业媒体',association:'行业协会 / 商会',partner:'商业合作伙伴'};
 const attrs=['unknown','follow','nofollow','sponsored','ugc'];
@@ -9,7 +10,7 @@ const clip=(v,n=1500)=>String(v??'').trim().slice(0,n);
 function url(v){const s=clip(v,2048); if(!s)throw Error('请输入网址');const u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(u.hostname)||/\.(local|internal|localhost|test|invalid|example|onion)$/i.test(u.hostname))throw Error('只允许公开域名');u.hash='';return u.href}
 const domain=u=>new URL(u).hostname.replace(/^www\./,'').toLowerCase();
 const id=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw Error('无效 ID');return n};
-async function fetchHTML(value,redirects=true){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.23 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();if(!redirects)throw Error('目录查询发生跳转');u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
+async function fetchHTML(value,redirects=true){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.24 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();if(!redirects)throw Error('目录查询发生跳转');u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
 async function scan(value,withInvite=false,redirects=true){const {u,r}=await fetchHTML(value,redirects);let title='',description='',lang='',topics='',robots='',links=[],forms=0;let active=null,base='',invitation='';
   // A public Schema.org context is evidence of machine-readable markup only.
   // Never store script contents or infer platform approval from them.
@@ -1204,7 +1205,7 @@ function fromProof(proof){
   if(!proof.entry||proof.myLink||proof.entry.kind==='exchange')return null;
   return {...proof.entry,name:proof.title,origin:'competitor',source_url:proof.url};
 }
-async function recordLeads(db,pr,rows){
+async function recordLeads(db,pr,rows,githubRevision=null){
   const unique=new Map();
   for(const row of rows){
     const u=row&&publicCandidate(row.url);
@@ -1218,8 +1219,9 @@ async function recordLeads(db,pr,rows){
   try{
     const result=await db.prepare("INSERT OR IGNORE INTO channel_leads(project_id,url,name,category,origin,source_url) "+
       "SELECT ?,value->>'url',value->>'name',value->>'category',value->>'origin',value->>'source_url' "+
-      "FROM json_each(?) WHERE NOT EXISTS(SELECT 1 FROM catalog c WHERE c.url=(value->>'url'))")
-      .bind(pr.id,JSON.stringify(leads)).run();
+      "FROM json_each(?) WHERE NOT EXISTS(SELECT 1 FROM catalog c WHERE c.url=(value->>'url'))"+
+      (githubRevision?" AND EXISTS(SELECT 1 FROM github_sync WHERE id=1 AND revision=?)":""))
+      .bind(pr.id,JSON.stringify(leads),...(githubRevision?[githubRevision]:[])).run();
     return result.meta.changes;
   }catch(e){if(missingQuality(e))return 0;throw e}
 }
@@ -1355,7 +1357,7 @@ async function addProjectLeads(db,pr,p){
     "INSERT INTO resources(project_id,name,url,category,reason,notes) "+
     "SELECT l.project_id,l.name,l.url,l.category,"+
     "CASE l.origin WHEN 'competitor' THEN '竞品引用页发现的公开入口' WHEN 'daily' THEN '每日检索发现的公开入口' "+
-    "WHEN 'search' THEN '联网推荐发现的公开入口' ELSE '项目候选入口' END,"+
+    "WHEN 'search' THEN '联网推荐发现的公开入口' WHEN 'github' THEN 'GitHub 名单候选入口' ELSE '项目候选入口' END,"+
     "'仅人工跟进，费用、资格和规则待核实。来源 '||l.source_url "+
     "FROM channel_leads l JOIN channel_checks q ON q.url=l.url "+
     "WHERE l.project_id=? AND l.url IN (SELECT value FROM json_each(?)) AND l.dismissed=0 "+
@@ -1405,6 +1407,60 @@ async function projectProspects(db,pr,p,save){
     origin:'prospect',source_url:prospectSources[key]}));
   const added=await recordLeads(db,pr,rows);
   return {added,skipped:p.urls.length-added};
+}
+
+// GitHub is a shared discovery pool, separate from live project activity.
+// Recompute project exclusions on every read and again before saving.
+async function githubAction(db,path,p){
+  const pr=await db.prepare('SELECT id,url FROM projects WHERE id=?').bind(id(p.project_id)).first();
+  if(!pr||pr.url!==p.target)throw Error('当前网站已变化，请刷新');
+  if(!['list','settings','sync','save'].includes(path))throw Error('不支持的名单操作');
+  if(path==='settings'){
+    if(typeof p.enabled!=='boolean')throw Error('请选择是否每日同步名单');
+    await db.prepare('UPDATE github_sync SET enabled=? WHERE id=1').bind(+p.enabled).run();
+  }
+  if(path==='sync')await refreshGithub(db,true);
+  const sync=await db.prepare('SELECT enabled,synced,attempted,next_run,error,sources,revision,snapshot,lease>CURRENT_TIMESTAMP running FROM github_sync WHERE id=1').first();
+  if(!sync)throw Error('请初始化 GitHub 名单');
+  const save=path==='save';
+  if(save){
+    if(!sync.revision||p.revision!==sync.revision)throw Error('名单已更新，请刷新后重新选择');
+    if(p.confirm!==true||!Array.isArray(p.urls)||!p.urls.length||p.urls.length>3||new Set(p.urls).size!==p.urls.length)
+      throw Error('请确认 1–3 条不同的线索');
+  }
+  const saved=await db.prepare(
+    "SELECT url,0 blocked FROM catalog UNION ALL SELECT url,0 FROM resources WHERE project_id=? "+
+    "UNION ALL SELECT url,dismissed FROM channel_leads WHERE project_id=? UNION ALL SELECT live_url,0 FROM assets WHERE project_id=? "+
+    "UNION ALL SELECT url,1 FROM channel_checks WHERE paused=1 OR state IN ('blocked','unavailable')")
+    .bind(pr.id,pr.id,pr.id).all();
+  const adapters=new Map([...listingSites.map(s=>[domain(s.entry),s.name]),[domain(NHS_ORIGIN),'Not Human Search']]);
+  const adapterKeys=new Set([...adapters.keys()].map(h=>siteKey('https://'+h)));
+  const known=new Set(prospects.map(([u])=>siteKey(u))),blocked=new Set([siteKey(pr.url)]);
+  for(const key of adapterKeys)known.add(key);
+  for(const {url,blocked:held} of saved.results)(held?blocked:known).add(siteKey(url));
+  const items=JSON.parse(sync.snapshot);
+  for(const r of items){
+    const issue=r.flags.some(f=>['broken','reported','history','restricted'].includes(f));
+    if(issue||blocked.has(r.key)||!r.url||linkSeller.test(r.name)){
+      r.group='held';
+      if(!issue)r.flags.push(blocked.has(r.key)?'excluded':'restricted');
+    }else if(adapterKeys.has(r.key)&&adapters.has(domain(r.url))){
+      r.group='adapter';
+      r.adapter=adapters.get(domain(r.url));
+    }else r.group=known.has(r.key)?'known':'new';
+  }
+  if(save){
+    const selection=items.filter(r=>r.group==='new'&&p.urls.includes(r.url));
+    if(selection.length!==p.urls.length)throw Error('存在重复、异常或未收录的网址，请刷新名单');
+    const rows=selection.map(r=>({url:r.url,name:r.name,category:prospectCategories[r.topic],
+      origin:'github',source_url:githubSources[r.origin].link}));
+    const added=await recordLeads(db,pr,rows,sync.revision);
+    return {added,skipped:rows.length-added};
+  }
+  const metadata=JSON.parse(sync.sources);
+  return {items,revision:sync.revision,enabled:Boolean(sync.enabled),running:Boolean(sync.running),synced:sync.synced,
+    next:sync.next_run,attempted:sync.attempted,error:sync.error,
+    sources:githubSources.map(({repo,link},i)=>({repo,link,...metadata[i]}))};
 }
 
 async function qualityAction(env,path,p){
@@ -2594,11 +2650,14 @@ async function automationAction(env,path,p){
 export default {async scheduled(event,env,ctx){
   ctx.waitUntil(runAutomation(env).catch(e=>{if(!missingAutomation(e))throw e}));
   ctx.waitUntil(qualityCron(env));
+  ctx.waitUntil(refreshGithub(env.DB).catch(e=>{
+    if(!/no such table: github_sync/i.test(String(e)))console.error('GitHub sync unavailable');
+  }));
   ctx.waitUntil(monitorExchanges(env.DB));
   ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
 if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.23',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.24',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -2669,6 +2728,10 @@ if(path==='/api/submissions/cancel'){
 if(path.startsWith('/api/automation/')){
   try{return json(await automationAction(env,path.slice('/api/automation/'.length),p))}
   catch(e){if(missingAutomation(e))throw Error('请先应用 0014_project_automation.sql');throw e}
+}
+if(path.startsWith('/api/github/')){
+  try{return json(await githubAction(db,path.slice('/api/github/'.length),p))}
+  catch(e){if(/no such table: github_sync/i.test(String(e)))throw Error('请先应用 0017_github_sync.sql');throw e}
 }
 if(path.startsWith('/api/quality/')){
   try{return json(await qualityAction(env,path.slice('/api/quality/'.length),p))}

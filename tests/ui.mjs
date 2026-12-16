@@ -272,6 +272,33 @@ async function walkthrough(){
   await until(()=>ui('peerScope').textContent.includes('app.example.org')&&!ui('peerStart').disabled,'switch from peers');
   expect(!ui('peerInput').value&&!ui('peerDomains').value&&ui('peerOutput').hidden,'peer data isolation');
   all('[data-tab=catalog]')[0].click();
+  ui('ghLoad').click();
+  await until(()=>!ui('projects').disabled&&!ui('ghPanel').hidden,'open GitHub feeds');
+  expect(ui('ghRows').textContent.includes('尚未同步')&&ui('catalogPanel').hidden,'empty sync');
+  ui('ghSync').click();
+  await until(()=>!ui('projects').disabled&&ui('ghCount').textContent.includes('1 个被两份'),'manual GitHub refresh');
+  expect(all('#ghRows button')[0].textContent.includes('CurlShip'),'existing adapter first');
+  expect(all('#ghRows input').length===14,'known adapter cannot be selected');
+  ui('ghToggle').click();
+  await until(()=>!ui('projects').disabled&&ui('ghToggle').textContent.includes('暂停'),'enable GitHub sync');
+  ui('ghToggle').click();
+  await until(()=>!ui('projects').disabled&&ui('ghToggle').textContent.includes('开启'),'pause GitHub sync');
+  await widthCheck('GitHub feeds');
+  all('#ghStats button[data-group=held]')[0].click();
+  expect(!all('#ghRows input').length&&ui('ghSave').hidden,'reported domains excluded');
+  all('#ghStats button[data-group=new]')[0].click();
+  selectFilter('ghRule','cross');
+  expect(all('#ghRows input').length===1&&ui('ghRows').textContent.includes('Twin'),'free cross-check');
+  all('#ghRows input')[0].click();
+  selectFilter('ghFee','paid');
+  expect(!all('#ghRows input').length&&ui('ghSave').disabled,'changing filter clears picks');
+  all('#ghStats button[data-group=cross]')[0].click();
+  expect(all('#ghRows input').length===1&&ui('ghFee').value==='all','two-source shortcut');
+  all('#ghRows input')[0].click();
+  frame.contentWindow.confirm=()=>true;ui('ghSave').click();
+  await until(()=>!ui('projects').disabled&&!all('#ghRows input').length,'project-specific GitHub import');
+  ui('ghClose').click();
+  expect(!ui('catalogPanel').hidden&&ui('ghPanel').hidden,'back to catalog');
   ui('catalogLoad').click();
   await until(()=>!ui('catalogLoad').disabled&&all('#catalogList input').length===25,'catalog records');
   all('#catalogList input')[0].click();
@@ -532,7 +559,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, ten directories with eligibility and quick checks, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, ten directories with eligibility and quick checks, GitHub sync and selection, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){

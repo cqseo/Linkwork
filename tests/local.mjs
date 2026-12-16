@@ -1,3 +1,4 @@
+import {githubFiles} from './github-feeds.mjs';
 import {migrations,start} from '../scripts/local.mjs';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync} from 'node:fs';
@@ -12,7 +13,12 @@ let sitePosts=0;
 const mockHtml=body=>new Response('<html><body>'+body+'</body></html>',{headers:{'Content-Type':'text/html'}});
 let listSubmits=0,neuronSubmits=0;
 const listOrigin='https://listicle.fulinlabs.com/';
+const feeds=githubFiles();
 const outboundService=async req=>{
+  if(feeds.has(req.url)){
+    assert.equal(req.method,'GET');assert(!req.headers.has('Authorization'));
+    return new Response(feeds.get(req.url));
+  }
   if(req.url===listOrigin+'api/tools?limit=100&offset=0'){
     assert.equal(req.method,'GET');
     const tools=[{slug:'other',name:'Other',url:'https://other.example.net/',page:listOrigin+'tools/other'}];
@@ -170,6 +176,9 @@ try{
   const pr=await api('projects',{url:'https://vendor.example.org/'});
   assert.equal(pr.title,'Indoor Playground');
   const project={project_id:pr.id};
+  const sync=await api('github/sync',{...project,target:'https://vendor.example.org/'});
+  assert(!sync.error&&sync.items.some(x=>x.flags.includes('cross')));
+  assert.equal(sync.sources.length,4);
   const collection=await api('quality/prospects',{...project,target:pr.url});
   assert.equal(collection.total,835);assert.equal(collection.items.length,835);
   const url='https://submit.example.org/apply';
