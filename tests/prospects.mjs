@@ -12,7 +12,9 @@ const before=requests.length;
 const pool=await list();
 assert.equal(pool.total,835);
 assert.deepEqual(pool.items,prospects);
-assert.equal(Object.keys(pool.reviews).length,32);
+assert.equal(Object.keys(pool.reviews).length,52);
+assert.equal(Object.values(pool.reviews).filter(r=>r.flags.includes('free')).length,14);
+assert(pool.reviews['https://appagg.com/add/'].flags.includes('manual'));
 for(const [key,r] of Object.entries(pool.reviews)){
   assert(prospects.some(([u])=>u===key));
   assert.equal(new URL(r.source).protocol,'https:');

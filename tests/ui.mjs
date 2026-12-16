@@ -279,13 +279,13 @@ async function walkthrough(){
   ui('prospectLoad').click();
   await until(()=>!ui('projects').disabled&&all('#prospectRows input').length===15,'prospect list');
   expect(ui('catalogPanel').hidden&&ui('prospectCount').textContent.includes('835'),'unverified pool separate from catalog');
-  expect(ui('prospectCount').textContent.includes('已核对规则 32')&&ui('prospectCount').textContent.includes('803'),'review progress');
+  expect(ui('prospectCount').textContent.includes('已核对规则 52')&&ui('prospectCount').textContent.includes('783'),'review progress');
   selectFilter('prospectRule','free');
-  expect(all('#prospectRows input').length===10&&all('#prospectRows .ruleSummary a').length===10,'free options with sources');
+  expect(all('#prospectRows input').length===14&&all('#prospectRows .ruleSummary a').length===14,'free options with sources');
   selectFilter('prospectRule','paid');
-  expect(all('#prospectRows input').length===2&&ui('prospectRows').textContent.includes('29 美元'),'paid restrictions');
+  expect(all('#prospectRows input').length===4&&ui('prospectRows').textContent.includes('29 美元'),'paid restrictions');
   selectFilter('prospectRule','unknown');
-  expect(ui('prospectPage').textContent.includes('803 条')&&!all('#prospectRows .ruleSummary a').length,'unverified filter');
+  expect(ui('prospectPage').textContent.includes('783 条')&&!all('#prospectRows .ruleSummary a').length,'unverified filter');
   selectFilter('prospectRule','all');
   await widthCheck('unverified prospects');
   all('#prospectRows input').slice(0,3).forEach(b=>b.click());
@@ -309,6 +309,7 @@ async function walkthrough(){
   expect(ui('prospectPanel').hidden&&!all('#prospectRows input').length&&ui('prospectSave').disabled,'project switch clears unverified prospects');
   all('[data-tab=overview]')[0].click();
   expect(ui('autoToggle').textContent==='开启定时运行','automatic runs disabled by default');
+  expect(ui('directoryCheckAll')&&!ui('directoryPreview'),'read-only checks without scheduled delivery');
   frame.contentWindow.confirm=()=>false;
   ui('autoToggle').click();
   await until(()=>!ui('autoToggle').disabled,'cancel scheduling');
@@ -333,6 +334,7 @@ async function walkthrough(){
   frame.contentWindow.confirm=()=>true;
   ui('curlSend').click();
   await until(()=>!ui('projects').disabled&&ui('autoPanel').textContent.includes('取消定时提交'),'CurlShip queued');
+  expect(ui('directoryCheckAll').textContent.includes('3 家'),'skip scheduled directory during quick checks');
   expect(!ui('curlEmail')&&!ui('autoPanel').textContent.includes('test@supplier.example.org'),'private email cleared');
   all('#autoPanel button').find(b=>b.textContent==='取消定时提交').click();
   await until(()=>!ui('projects').disabled&&ui('curlEmail')&&!ui('curlEmail').value,'revoke CurlShip');
@@ -397,8 +399,28 @@ async function walkthrough(){
     revoke()[0].click();
     await until(()=>!ui('projects').disabled&&revoke().length===n,'revoke grouped grants independently');
   }
-  expect(all('.directoryOptions input').length===7&&!ui('signalCheck'),'seven non-marketing choices and no pre-approval dry run');
+  expect(all('.directoryOptions input').length===8&&!ui('signalCheck'),'eight general choices and no pre-approval dry run');
   expect(!ui('seventhPick')&&!ui('seventhSend')&&ui('seventhPanel').textContent.includes('限营销工具'),'scope disclosure');
+  expect(!ui('neuronPick')&&!ui('neuronSend')&&ui('neuronPanel').textContent.includes('限 AI 创业产品'),'AI scope disclosure');
+  ui('directoryCheckAll').click();
+  await until(()=>!ui('projects').disabled&&ui('directoryChecks').textContent.includes('Listicle · 暂未查到'),'quick directory checks');
+  expect(ui('directoryChecks').textContent.includes('DevElif · 未能确认')&&ui('directoryChecks').textContent.includes('CurlShip · 暂未查到')&&
+    !all('.directoryOptions input:checked').length&&!revoke().length,'partial lookup failure never selects or sends');
+  ui('listiclePick').click();ui('listicleReuse').click();
+  expect(!ui('listicleEmail')&&!ui('listicle-category').value&&ui('listicle-name').value==='Supplier Studio'&&
+    ui('listicle-tagline').value==='Simple design tools','Listicle public profile only');
+  ui('listicle-category').value='social-media';
+  ui('directoryPreview').click();
+  await until(()=>!ui('projects').disabled,'Listicle length validation');
+  expect(!ui('directoryReview')&&ui('listicleLength').textContent.includes('还需'),'too short for publication');
+  ui('listicle-description').value='Make custom illustrations and icons for your social media profiles using design tools in a browser.';
+  ui('directoryPreview').click();
+  await until(()=>ui('directoryReview')?.open&&!ui('projects').disabled,'Listicle confirmation');
+  expect(ui('directoryReview').textContent.includes('social-media')&&ui('directoryReview').textContent.includes('立即公开')&&
+    !ui('directoryReview').textContent.includes('@'),'public fields preview');
+  await widthCheck('Listicle preview and quick checks');
+  ui('directoryBack').click();await until(()=>!ui('directoryReview'),'Listicle return');
+  ui('listiclePick').click();
   ui('elifPick').click();ui('elifReuse').click();
   expect(ui('elif-name').value==='Supplier Studio'&&!ui('elifEmail').value&&!ui('elif-category').value,'reuse public fields only');
   ui('elif-category').value='Design & Creative';ui('elifEmail').value='contact@supplier.example.org';
@@ -510,7 +532,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, eight directories with eligibility, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, ten directories with eligibility and quick checks, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){

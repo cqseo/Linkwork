@@ -10,7 +10,32 @@ let scheduledPosts=0,curlPosts=0,indiePosts=0;
 const editorial=[];
 let sitePosts=0;
 const mockHtml=body=>new Response('<html><body>'+body+'</body></html>',{headers:{'Content-Type':'text/html'}});
+let listSubmits=0,neuronSubmits=0;
+const listOrigin='https://listicle.fulinlabs.com/';
 const outboundService=async req=>{
+  if(req.url===listOrigin+'api/tools?limit=100&offset=0'){
+    assert.equal(req.method,'GET');
+    const tools=[{slug:'other',name:'Other',url:'https://other.example.net/',page:listOrigin+'tools/other'}];
+    if(listSubmits)tools.push({slug:'atlas',name:'Atlas Studio',url:'https://atlas.example.net/',page:listOrigin+'tools/atlas'});
+    return Response.json({tools,limit:100,offset:0});
+  }
+  if(req.url===listOrigin+'api/submissions'){
+    const body=await req.json();assert.deepEqual(body.categories,['design']);assert(!JSON.stringify(body).includes('@'));
+    listSubmits++;return Response.json({id:'synthetic',token:'local-receipt-only'},{status:201});
+  }
+  if(req.url===listOrigin+'tools/atlas'||req.url==='https://neuronfeed.com/startups/atlas')
+    return mockHtml('<a href="https://atlas.example.net/">Atlas Studio</a>');
+  if(req.url==='https://atlas.example.net/')return mockHtml('<title>Atlas Studio AI-powered generator</title>');
+  if(req.url==='https://neuronfeed.com/search?q=Atlas%20Studio&tab=startups'){
+    return mockHtml('<main><input name="q" value="Atlas Studio"><a href="/search?q=Atlas%20Studio&amp;tab=startups"> <span>startups</span> <span>'+
+      (neuronSubmits?1:0)+'</span> </a>'+(neuronSubmits?'<a href="/startups/atlas">Atlas</a>':'<p>No startups match &quot;Atlas Studio&quot;.</p>')+'</main>');
+  }
+  if(req.url==='https://neuronfeed.com/api/v1/startups/atlas')
+    return Response.json({data:{name:'Atlas Studio',slug:'atlas',website:'https://atlas.example.net/'}});
+  if(req.url==='https://neuronfeed.com/api/submit'){
+    const body=await req.json();assert.equal(body.contactEmail,'review@atlas.example.net');
+    neuronSubmits++;return Response.json({message:'Received for review'});
+  }
   if(req.url==='https://develif.com/browse?q=icons.example.net'){
     assert.equal(req.method,'GET');
     return mockHtml('<input type="search" name="q" value="icons.example.net">'+(sitePosts?
@@ -259,6 +284,25 @@ try{
   const live=await api('projects/'+icon.id);
   assert.equal(sitePosts,1);
   assert.deepEqual(live.assets.map(a=>a.live_url),['https://develif.com/s/icons']);
+  const atlas=await api('projects',{url:'https://atlas.example.net/'});
+  const scope={project_id:atlas.id,target:atlas.url,permission:true,confirm:true};
+  await api('automation/settings',{...scope,enabled:true});
+  const profile={name:'Atlas Studio',tagline:'Build a map of your designs.',
+    description:'Atlas Studio is an AI-powered tool for organizing design projects into a searchable digital map.'};
+  const pair=await api('submissions/directories',{...scope,items:[
+    {entry:listOrigin+'submit',profile:{...profile,category:'design'}},
+    {entry:'https://neuronfeed.com/agents/submit',email:'review@atlas.example.net',profile}]});
+  await instance.close();instance=await start(options);
+  await instance.tick();await instance.tick();
+  const results=await api('projects/'+atlas.id);
+  assert.equal(listSubmits,1);assert.equal(neuronSubmits,1);
+  assert(!JSON.stringify(results).includes('local-receipt-only'));
+  assert.equal(results.assets[0].live_url,listOrigin+'tools/atlas');
+  assert.equal((await api('neuronfeed/check',{...scope,profile})).public_url,'https://neuronfeed.com/startups/atlas');
+  await instance.close();instance=await start(options);
+  const receipt=await api('listicle/receipt',{...scope,task_id:pair.tasks.find(x=>x.entry===listOrigin+'submit').task_id});
+  assert.equal(receipt.token,'local-receipt-only');
+  console.log('workerd + D1: real HTML parser, directory grants and encrypted receipt recovery across restart');
   console.log('workerd + D1: DevElif HTML search and evidence verified across restart');
   console.log('workerd + D1: three reviewed products, two pending receipts, one verified Listed Startups link passed');
   console.log('workerd + D1: authorized scheduled delivery survived restart and ran once');

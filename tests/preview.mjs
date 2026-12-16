@@ -5,6 +5,8 @@ import {fixture,page} from './harness.mjs';
 import {pathToFileURL} from 'node:url';
 export async function preview(withForm=false,testHandler=null){
 const {app,env,urls,api}=await fixture();
+urls.set('https://listicle.fulinlabs.com/api/tools?limit=100&offset=0',()=>Response.json({
+  limit:100,offset:0,tools:[{slug:'sample',page:'https://listicle.fulinlabs.com/tools/sample',name:'Sample',url:'https://sample.example.org/'}]}));
 urls.set('https://curlship.com/api/listings?q=supplier.example.org&limit=10',()=>Response.json({ok:true,listings:[]}));
 urls.set('https://built.indie.pit.world/api/v1/search?q=supplier.example.org&limit=5&facets=0',
   ()=>Response.json({query:{q:'supplier.example.org'},total:0,products:[]}));
