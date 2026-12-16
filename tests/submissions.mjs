@@ -85,6 +85,9 @@ async function form(name){
 const one=await form('one'),two=await form('two');
 const final=await previewApi();
 await queue(final);await queue(one);await queue(two);
+const overflow=await form('overflow');
+await queue(overflow,400);
+assert.equal(status(overflow.task_id),'ready');
 await api('draft/save',{...one,draft:{name:'Changed',description:'Changed'}},400);
 await api('execute-one',two,400);
 due();

@@ -6,8 +6,21 @@ import {tmpdir} from 'node:os';
 
 const dir=mkdtempSync(join(tmpdir(),'linkwork-upgrade-'));
 let instance;
-let scheduledPosts=0,curlPosts=0;
+let scheduledPosts=0,curlPosts=0,indiePosts=0;
 const outboundService=async req=>{
+  if(req.url==='https://built.indie.pit.world/api/v1/search?q=job.example.net&limit=5&facets=0'){
+    assert.equal(req.method,'GET');
+    return Response.json({query:{q:'job.example.net'},total:0,products:[]});
+  }
+  if(req.url==='https://built.indie.pit.world/api/v1/products'){
+    assert.equal(req.method,'POST');
+    assert.deepEqual(await req.json(),{url:'https://job.example.net/'});
+    indiePosts++;
+    return Response.json({product:{slug:'job',url:'https://job.example.net/'}},{status:201});
+  }
+  if(req.url==='https://built.indie.pit.world/p/job'){
+    return new Response('<a href="https://job.example.net/">Job</a>',{headers:{'content-type':'text/html'}});
+  }
   if(req.url==='https://curlship.com/api/listings?q=job.example.net&limit=10'){
     assert.equal(req.method,'GET');
     return Response.json({ok:true,listings:[]});
@@ -71,7 +84,7 @@ try{
   const old=await api('projects/1');
   assert.equal(old.resources[0].task_detail,'old task');
   const catalog={scope:'catalog'};
-  assert.equal((await api('quality/list',catalog)).total,81);
+  assert.equal((await api('quality/list',catalog)).total,151);
   const pr=await api('projects',{url:'https://vendor.example.org/'});
   assert.equal(pr.title,'Indoor Playground');
   const project={project_id:pr.id};
@@ -109,7 +122,7 @@ try{
   assert.deepEqual(auto.summary.errors,[]);
   assert.equal(auto.summary.followup,'none');
   await instance.close();instance=await start(options);
-  assert.equal((await api('quality/list',catalog)).total,82);
+  assert.equal((await api('quality/list',catalog)).total,152);
   assert.deepEqual((await api('projects/'+pr.id)).automation,auto);
   await instance.tick();
   assert.deepEqual((await api('projects/'+pr.id)).automation,auto);
@@ -136,7 +149,10 @@ try{
   const grant={...taskParams,entry:'https://curlship.com/',email:'admin@job.example.net'};
   const queued=await api('curlship/queue',grant);
   await api('submissions/cancel',{project_id:scheduled.id,task_id:queued.task_id,confirm:true});
-  await api('curlship/queue',grant);
+  const batch=await api('submissions/directories',{project_id:scheduled.id,target:scheduled.url,confirm:true,permission:true,
+    items:[{entry:grant.entry,email:grant.email},{entry:'https://built.indie.pit.world/'}]});
+  assert.equal(batch.count,2);
+  assert.equal(indiePosts,0);
   await instance.close();instance=await start(options);
   assert.equal(curlPosts,0);
   assert.equal(scheduledPosts,0);
@@ -147,9 +163,12 @@ try{
   assert.equal(submitted.automation.summary.submissions[0].state,'pending');
   assert.equal(curlPosts,1);
   assert.equal(submitted.automation.summary.submissions[1].state,'verified');
-  assert.equal(submitted.assets.length,1);
-  assert.equal(submitted.assets[0].live_url,'https://curlship.com/l/45');
-  assert.equal(submitted.assets[0].attr,'nofollow');
+  assert.equal(indiePosts,1);
+  assert.equal(submitted.automation.summary.submissions[2].state,'verified');
+  assert.equal(submitted.automation.history[0].processed,3);
+  assert.equal(submitted.automation.history[0].verified,2);
+  assert.equal(submitted.assets.length,2);
+  assert.equal(submitted.assets.find(a=>a.live_url==='https://curlship.com/l/45').attr,'nofollow');
   assert(!JSON.stringify(submitted).includes(grant.email));
   console.log('workerd + D1: authorized scheduled delivery survived restart and ran once');
   console.log('workerd + D1: upgrade from schema 0007, preserved tasks, HTML scan, approval, matching, checked project leads, project scheduling, cron, restart passed');

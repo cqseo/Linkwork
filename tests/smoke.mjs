@@ -89,4 +89,5 @@ await import('./automation.mjs');
 await import('./submissions.mjs');
 await import('./curlship.mjs');
 await import('./listings.mjs');
+await import('./batches.mjs');
 if(process.env.GITHUB_ACTIONS==='true'||process.env.RUN_UI==='1')await import('./ui.mjs');

@@ -264,7 +264,7 @@ async function walkthrough(){
   await until(()=>all('#qcItems article').length===20,'paginated quality');
   await widthCheck('review library');
   all('#qcPages button').find(b=>b.textContent==='下一页').click();
-  await until(()=>ui('qcPages').textContent.includes('第 2 / 4 页'),'review page 2');
+  await until(()=>ui('qcPages').textContent.includes('第 2 / 8 页'),'review page 2');
   ui('qcQuery').value='packaging';ui('qcQuery').dispatchEvent(new Event('input'));
   await until(()=>ui('qcItems').textContent.includes('Packaging')&&!ui('qcPages').textContent,'catalog search starts on page one');
   all('[data-tab=competitors]')[0].click();
@@ -339,6 +339,35 @@ async function walkthrough(){
   await until(()=>!ui('projects').disabled&&revoke().length===1,'cancel just one listing');
   revoke()[0].click();
   await until(()=>!ui('projects').disabled&&revoke().length===0&&ui('maker-name')?.value==='Supplier Studio'&&!ui('makerEmail').value,'preserve public draft only');
+  expect(ui('directoryPreview').disabled&&!all('.directoryOptions input:checked').length,'batch starts empty');
+  ui('runHistory').open=true;
+  expect(all('.runMetrics button').length===4&&all('#runHistory>div').length===1,'metrics and manual history');
+  ui('indiePick').click();ui('makerPick').click();
+  expect(ui('makerPanel').open&&ui('indiePanel').open&&ui('makerSend').hidden,'only one approval mode');
+  ui('directoryPreview').click();
+  await until(()=>!ui('projects').disabled,'validate missing email');
+  expect(!ui('directoryReview')&&!revoke().length,'no incomplete preview or partial grant');
+  ui('makerEmail').value='studio@supplier.example.org';
+  ui('directoryPreview').click();
+  await until(()=>ui('directoryReview')?.open&&!ui('projects').disabled,'combined preview');
+  const details=all('#directoryReview section');
+  expect(details.length===2&&details[0].textContent.includes('built.indie')&&!details[0].textContent.includes('@')&&
+    details[1].textContent.includes('studio@supplier.example.org')&&details[1].textContent.includes('Simple design tools')&&
+    !ui('directoryReview').textContent.includes('CurlShip'),'separate disclosure for each selected directory');
+  await widthCheck('approval dialog');
+  ui('directoryBack').click();
+  await until(()=>!ui('directoryReview'),'close preview');
+  expect(!revoke().length&&ui('makerPick').checked,'go back without granting');
+  ui('directoryPreview').click();
+  await until(()=>ui('directoryReview')?.open&&!ui('projects').disabled,'review again');
+  ui('directoryApprove').click();
+  await until(()=>!ui('projects').disabled&&!ui('directoryReview')&&revoke().length===2,'batch confirmation');
+  expect(all('.runMetrics strong')[0].textContent==='2'&&ui('curlPick')&&!ui('curlPick').checked,'count two and keep third opt-in');
+  expect(!ui('autoPanel').textContent.includes('studio@supplier.example.org'),'private address cleared');
+  for(const n of [1,0]){
+    revoke()[0].click();
+    await until(()=>!ui('projects').disabled&&revoke().length===n,'revoke grouped grants independently');
+  }
   selectFilter('projects','1');
   await until(()=>!ui('projects').disabled&&ui('recTarget').textContent.includes('app.example.org'),'switch for automation');
   expect(!ui('autoResult')&&ui('autoToggle').textContent==='开启定时运行','schedule and report scoped to site');
@@ -396,7 +425,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, three independent directory grants, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, separate and batch directory approvals, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){
