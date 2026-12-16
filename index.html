@@ -19,10 +19,16 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 #auditBox textarea,#auditResult p{margin-top:10px}
 #autoPanel{margin:16px 0;padding:15px 16px;border-radius:10px;background:#f1f7f3;border:1px solid #d5e8dc;overflow-wrap:anywhere}
 #autoPanel .hint,#autoPanel small{color:#51665e}
-#curlPanel{margin:12px 0;padding:12px 0;border-top:1px solid #d5e8dc;border-bottom:1px solid #d5e8dc}
-#curlPanel summary{cursor:pointer;color:var(--green);font-weight:600}
-#curlPanel input{flex:1 1 200px;min-width:0;max-width:100%}
-#curlPanel button{max-width:100%;white-space:normal}
+.listingPanel{margin:12px 0;padding:12px 0;border-top:1px solid #d5e8dc;border-bottom:1px solid #d5e8dc}
+.listingPanel summary{cursor:pointer;color:var(--green);font-weight:600}
+.listingPanel input{flex:1 1 200px;min-width:0;max-width:100%}
+.listingPanel+.listingPanel{margin-top:-13px}
+.makerFields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.makerFields label{min-width:0;font-size:13px}
+.makerFields label:nth-child(n+3){grid-column:1/-1}
+.makerFields :is(input,textarea,select){display:block;width:100%;min-width:0;margin-top:4px}
+@media(max-width:600px){.makerFields{grid-template-columns:1fr}}
+.listingPanel button{max-width:100%;white-space:normal}
 #autoPanel>.row:last-child{margin-top:10px}
 #autoPanel>.row:last-child button{padding:3px 6px;min-height:26px;font-size:12px;background:transparent;border:0;color:var(--green);text-decoration:underline;text-underline-offset:3px}
 #autoResult{margin-top:9px;font-size:13px;font-weight:600}
@@ -221,7 +227,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1>进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
 <div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="competitors"><svg><use href="#i-search"/></svg>竞品外链</button><button data-tab="exchanges"><svg><use href="#i-logo"/></svg>友链交换<span class="spacer"></span><small id="navExchanges" style="color:inherit"></small></button><button data-tab="quality"><svg><use href="#i-check"/></svg>资源检查</button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
-<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.17 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.18 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
 <div id="view-overview"><div class="page-intro"><div><div class="eyebrow">Overview</div><h1 style="margin-top:5px">外链工作台</h1><p>发现适合你的网站的推广机会，管理每一条发布成果。</p></div><button id="refresh" class="secondary">刷新数据</button></div>
 <section class="panel welcome" id="addPanel"><div><div class="eyebrow">01 / Website analysis</div><h2>输入网址，找到值得申请的外链</h2><p>自动识别业务和潜在受众，按相关性排列渠道，列出费用和发布要求。</p><div class="urlbar"><input id="website" placeholder="https://your-website.com" aria-label="网站网址" inputmode="url"><button id="addProject" class="primary">查找外链 <svg><use href="#i-arrow"/></svg></button></div><div class="discoveryOptions">
 <label title="使用 Workers AI 分析网页内容"><input id="optAI" type="checkbox" disabled> AI 分析</label>
@@ -497,8 +503,8 @@ for(const [c,title] of Object.entries(cats)){const rows=filtered.filter(x=>x.cat
   group.querySelectorAll('tbody tr').forEach((tr,i)=>tr.dataset.resourceId=rows[i].id);
   list.append(group);
 }
-const taskRows=state.resources.filter(r=>r.task_id);if(!taskRows.length)tasks.append(empty('task','尚无发布任务','先确认外链机会的发布入口及平台规则，再创建任务。'));else tasks.append(table(['站点','类型','状态','操作'],taskRows.map(r=>[stack(el('strong',r.name),link(r.url,'打开发布入口 ↗'),channelPill(r.quality)),cats[r.category]||r.category,stack(pill(status(r.task_state),r.task_state==='verified'?'good':'pending'),el('small',r.task_detail||'')),r.task_state==='scheduled'?(r.attempt_at?el('span','执行已开始，请稍后刷新'):cancelSubmitButton(r)):stack(r.url==='https://curlship.com/'?btn('查看免费收录',async()=>{
-  tab('overview');const card=$('curlPanel');if(card){card.open=true;card.scrollIntoView({block:'center'})}
+const taskRows=state.resources.filter(r=>r.task_id);if(!taskRows.length)tasks.append(empty('task','尚无发布任务','先确认外链机会的发布入口及平台规则，再创建任务。'));else tasks.append(table(['站点','类型','状态','操作'],taskRows.map(r=>[stack(el('strong',r.name),link(r.url,'打开发布入口 ↗'),channelPill(r.quality)),cats[r.category]||r.category,stack(pill(status(r.task_state),r.task_state==='verified'?'good':'pending'),el('small',r.task_detail||'')),r.task_state==='scheduled'?(r.attempt_at?el('span','执行已开始，请稍后刷新'):cancelSubmitButton(r)):stack(freeDirectories.some(s=>s.entry===r.url)?btn('查看免费收录',async()=>{
+  tab('overview');const card=$(freeDirectories.find(s=>s.entry===r.url).id+'Panel');if(card){card.open=true;card.scrollIntoView({block:'center'})}
 }):btn('发布工作台',async()=>openExecution(r)),btn('更新状态',async()=>{const next=prompt('任务状态：ready / pending / failed / needs_human',r.task_state);if(next===null)return;const detail=prompt('执行备注',r.task_detail||'');if(detail===null)return;await api('task-status',{project_id:pid,task_id:r.task_id,state:next,detail});await load()}),btn('核验发布地址',async()=>{const u=prompt('请输入实际发布页面 URL');if(!u)return;const out=await api('verify',{task_id:r.task_id,live_url:u});await load();message('核实发现 '+out.links.length+' 条链接。'+out.note)}))])));
 if(!state.assets.length)assets.append(empty('logo','尚无已核验外链','发布后提供实际页面地址，系统检查目标链接是否存在，并保存真实结果。'));else assets.append(table(['实际外链页面','目标网址','链接属性','最近确认状态','回访记录','操作'],state.assets.map(x=>[link(x.live_url),link(x.target_url),pill(x.attr),pill(x.state==='live'?'有效':x.state==='not_found'?'未找到':x.state,x.state==='live'?'good':'pending'),stack(el('strong',({live:'链接存在',not_found:'静态页面未找到',unreachable:'暂时无法访问',redirected:'跨域跳转'})[x.check_status]||'尚未自动回访'),el('small',x.last_attempt||x.checked||'—'),el('small',x.check_detail||''),el('small',x.next_check?'下次：'+x.next_check:'未排期')),btn('立即检查',async()=>{const r=await api('monitor/asset',{project_id:pid,id:x.id});await load();message(r.detail,r.status!=='live')})])))}
 async function services(){try{capabilities=await api('capabilities');$('optAI').disabled=!capabilities.ai;$('optOnline').disabled=!capabilities.search;$('serviceStatus').textContent='服务状态 · AI '+(capabilities.ai?'已配置':'未配置')+' / 搜索 '+(capabilities.search?'已配置':'未配置')+' / 云浏览器 '+(capabilities.browser?'已配置':'未配置');$('searchStatus').textContent=capabilities.search?'资源库免费；联网搜索最多3类，可能收费，结果需核实。':'资源库可用；实时搜索接口未配置。';$('discoverOnline').disabled=!capabilities.search;$('browserState').textContent=capabilities.browser?'Cloudflare Browser Run · 已绑定':'Cloudflare Browser Run · 未绑定'}catch{}}async function login(){token=$('token').value.trim()||token;if(!token)throw Error('请输入访问密钥');await services();try{await projects()}catch(e){if(!quota(e))throw e;projectsData=null;noProject();reveal(true);sessionStorage.setItem('linkwork_token',token);message('D1 今日读取额度已耗尽。工作台可以打开，但无法读取或保存项目；请在额度恢复后刷新。',true);return}sessionStorage.setItem('linkwork_token',token);$('token').value='';reveal(true);message('')}
@@ -683,49 +689,97 @@ function cancelSubmitButton(r){
     await load();message('已取消，未发送。');
   });
 }
-function drawCurlShip(box,aut,target){
-  if(target!=='https://'+new URL(target).hostname+'/')return;
-  const entry='https://curlship.com/',project_id=pid;
+const freeDirectories=[
+  {key:'builtindie',id:'indie',name:'built.indie',entry:'https://built.indie.pit.world/',docs:'help',
+    note:'仅发送首页网址。平台读取公开资料、生成截图，可能立即展示。'},
+  {key:'makeroo',id:'maker',name:'Makeroo',entry:'https://makeroo.app/',docs:'llms.txt',
+    note:'适合免费网页产品。平台会审核产品资料，可能转人工复核。'},
+  {key:'curlship',id:'curl',name:'CurlShip',entry:'https://curlship.com/',docs:'terms',
+    note:'平台读取首页标题、描述和图片。免费链接默认 nofollow。'}
+];
+function makerFields(card,saved){
+  const group=el('div',undefined,'makerFields');
+  const fields={};
+  for(const [key,label,tag,min,max] of [['name','产品名称','input',2,60],['category','产品分类','select'],
+    ['tagline','一句话标语','input',5,100],['description','产品介绍','textarea',20,2000]]){
+    const field=el(tag),wrap=el('label',label);
+    field.id='maker-'+key;field.required=true;fields[key]=field;
+    if(tag==='select'){
+      for(const [id,title] of Object.entries({'':'请选择分类','developer-tools':'开发工具',ai:'人工智能',productivity:'效率',design:'设计创意',marketing:'营销销售',analytics:'数据分析',finance:'金融支付',education:'教育',health:'健身健康',social:'社交社区',games:'游戏娱乐',ecommerce:'电商',hardware:'硬件',other:'其他'}))field.add(new Option(title,id));
+    }else{
+      field.minLength=min;field.maxLength=max;field.placeholder=min+'–'+max+' 字符';
+      if(tag==='textarea')field.rows=3;
+    }
+    field.value=saved?.[key]||'';wrap.append(field);group.append(wrap);
+  }
+  card.append(group);
+  return (lookup=false)=>{
+    const profile={};
+    for(const [key,field] of Object.entries(fields)){
+      if(lookup&&!['name','category'].includes(key))continue;
+      if(!field.reportValidity())return;
+      profile[key]=field.value.trim();
+    }
+    return lookup?profile:{...profile,pricing:'free',platform:'web'};
+  };
+}
+function drawListing(box,aut,target,site){
+  const {entry,key,name,id,note}=site,project_id=pid;
   const r=state.resources.find(x=>x.url===entry);
   const asset=state.assets.find(x=>x.live_url.startsWith(entry)&&x.state==='live');
-  const card=el('details'),summary=el('summary','CurlShip · 免费目录收录');
-  card.id='curlPanel';card.append(summary);box.append(card);
+  const card=el('details',undefined,'listingPanel'),summary=el('summary',name+' · 免费目录收录');
+  card.id=id+'Panel';card.append(summary);box.append(card);
+  const saved=parseRecord(r?.preview_json).profile;
   if(asset||r?.attempt_at||r?.task_state==='scheduled'){
     summary.textContent+=' · '+(asset?'已核验':status(r.task_state));
     const listing=asset?.live_url||parseRecord(r?.outcome_json).public_url;
     card.append(el('p',r?.task_detail||'已核验该目录中的公开链接。','hint'));
+    if(saved)card.append(el('p',saved.name+' · '+saved.category+' · 免费网页工具'),el('p',saved.tagline),el('p',saved.description,'hint'));
     if(listing)card.append(link(listing,'查看公开详情页 ↗'));
     return;
   }
   const line=el('div',undefined,'row'),result=el('p',undefined,'hint');
-  result.id='curlResult';result.setAttribute('role','status');
+  result.id=id+'Result';result.setAttribute('role','status');
+  const info=el('p',note+' ','hint');
+  info.append(link(entry+site.docs,'平台规则 ↗'));
+  const needsEmail=key!=='builtindie';
+  if(needsEmail)info.append(' · ',link(entry+'privacy','隐私政策 ↗'),' 管理邮箱由平台保存，不公开展示。');
+  card.append(el('p','收录首页 '+target,'hint'),info);
+  if(r?.task_state==='ready'&&r.task_detail)card.append(el('p',r.task_detail,'hint'));
+  const profile=key==='makeroo'?makerFields(card,saved):()=>undefined;
   const email=el('input');
-  email.id='curlEmail';email.type='email';email.required=true;email.maxLength=254;
-  email.placeholder='管理邮箱';email.setAttribute('aria-label','CurlShip 管理邮箱');
+  email.id=id+'Email';email.type='email';email.required=true;email.maxLength=254;
+  email.placeholder='管理邮箱';email.setAttribute('aria-label',name+' 管理邮箱');
   const check=btn('只查收录',async()=>{
     result.replaceChildren();
-    const found=await api('curlship/check',{target,project_id});
+    const data=profile(true);
+    if(key==='makeroo'&&!data)return;
+    const found=await api(key+'/check',{target,project_id,profile:data});
     if(found.state==='listed'){
       result.append('已有记录，未提交。',link(found.public_url,'查看详情页 ↗'));
       send.hidden=true;
-    }else result.textContent='暂未查到该域名，未发送邮箱。定时提交前会再次查重。';
+    }else result.textContent=(data?'按名称和分类暂未查到收录':'暂未查到该域名')+'，未发送邮箱。定时提交前会再次查重。';
   });
-  check.id='curlCheck';
+  check.id=id+'Check';
   const send=btn('授权下轮免费提交一次',async()=>{
-    if(!email.reportValidity())return;
-    const address=email.value.trim();
-    if(!confirm('仅授权 CurlShip 免费收录一次？下轮先查重。\\n公开首页 '+target+
-      '\\n管理邮箱 '+address+'（平台保存，不公开）\\n将从首页读取标题、描述和图片。不付费，不添加徽章。'))return;
-    await api('curlship/queue',{project_id,target,entry,email:address,confirm:true,permission:true});
-    await load();message('CurlShip 已排队，提交前可以取消。');
+    const data=profile();
+    if(key==='makeroo'&&!data||needsEmail&&!email.reportValidity())return;
+    const address=needsEmail?email.value.trim():undefined;
+    const preview=['仅授权 '+name+' 免费收录一次？下轮先查重。','公开首页 '+target,note];
+    if(data)preview.push(data.name+' · '+data.category+' · 免费网页工具',data.tagline,data.description);
+    if(address)preview.push('管理邮箱 '+address+'（平台保存，不公开）');
+    preview.push('不付费，不添加徽章。');
+    if(!confirm(preview.join('\n')))return;
+    await api(key+'/queue',{project_id,target,entry,email:address,profile:data,confirm:true,permission:true});
+    await load();message(name+' 已排队，提交前可以取消。');
   });
-  send.id='curlSend';send.className='primary';
-  card.append(el('p','收录首页 '+target+'，平台自动读取标题、描述和图片。免费链接默认 nofollow。','hint'));
-  const info=el('p','提交时会把管理邮箱交给平台保存，不公开展示。','hint');
-  info.append(link(entry+'terms','平台规则 ↗'),' · ',link(entry+'privacy','隐私政策 ↗'));
-  card.append(info);line.append(check);
-  if(aut.enabled&&(!r?.task_id||r.task_state==='ready'))line.append(email,send);
-  else if(!aut.enabled)card.append(el('p','开启定时运行后可单独授权一次。','hint'));
+  send.id=id+'Send';send.className='primary';
+  line.append(check);
+  if(aut.enabled&&(!r?.task_id||r.task_state==='ready')){
+    if(needsEmail)line.append(email);
+    line.append(send);
+  }else if(!aut.enabled)card.append(el('p','开启定时运行后可单独授权一次。','hint'));
+  card.addEventListener('input',()=>{result.replaceChildren();send.hidden=false});
   card.append(line,result);
 }
 
@@ -753,7 +807,7 @@ function drawAutomation(){
   });
   toggle.id='autoToggle';row.append(toggle,run);
   box.append(row);
-  const help=el('p','每轮检查最多 3 个入口，自动保存有申请提示且达到 65 分的机会。复查最多 2 条到期外链，回访 Ignlab、CurlShip 和 Not Human Search 待核验记录。','hint');
+  const help=el('p','每轮检查最多 3 个入口，自动保存有申请提示且达到 65 分的机会。复查最多 2 条到期外链，回访待核验的目录申请。','hint');
   box.append(help);
   if(aut.enabled)box.append(el('p','每 6 小时运行 · 下次到期 '+exTime(aut.next_run)+'（本地时间）· 到期后由定时器执行。','hint'));
   if(pending.length){
@@ -767,16 +821,19 @@ function drawAutomation(){
   }
   const ign=state.resources.find(r=>r.url==='https://launch.ignlab.net/'&&r.task_state==='pending');
   if(ign)box.append(el('p','Ignlab Launch · 已收到申请，等待公开直链。回访不会重复提交。','hint'));
-  drawCurlShip(box,aut,target);
+  if(target==='https://'+new URL(target).hostname+'/'){
+    box.append(el('h3','可自动提交的免费目录'),el('small','每个平台单独授权一次。已收录只核验，结果不明不重发。'));
+    for(const site of freeDirectories)drawListing(box,aut,target,site);
+  }
   if(aut.last_run){
     const s=aut.summary;
     const follow={none:'暂无到期申请',later:'未到回访时间',pending:'目录仍待核验',needs_human:'目录需人工复核',verified:'已发现公开直链'};
     const result=el('p',(aut.trigger==='scheduled'?'定时':'手动')+' · '+aut.last_run+' UTC　检查 '+s.checked+
-      '　新增机会 '+s.added+'　核验上线 '+[s.followup,s.ignlab,s.curlship,...(s.submissions||[]).map(x=>x.state)].filter(x=>x==='verified').length+'　'+follow[s.followup]);
+      '　新增机会 '+s.added+'　核验上线 '+[s.followup,s.ignlab,...freeDirectories.map(site=>s[site.key]),...(s.submissions||[]).map(x=>x.state)].filter(x=>x==='verified').length+'　'+follow[s.followup]);
     result.id='autoResult';result.setAttribute('role','status');box.append(result);
     box.append(el('p','到期外链复查 '+s.rechecked+' 条，其中仍有直链 '+s.live+' 条。','hint'));
     for(const item of s.audit||[])box.append(el('p',domainLabel(item.source)+' · '+auditLabels[item.state],'hint'));
-    if(s.curlship)box.append(el('p','CurlShip 回访 · '+status(s.curlship),'hint'));
+    for(const site of freeDirectories)if(s[site.key])box.append(el('p',site.name+' 回访 · '+status(s[site.key]),'hint'));
     if(s.ignlab)box.append(el('p','Ignlab 回访 · '+status(s.ignlab),'hint'));
     for(const task of s.submissions||[]){
       const r=state.resources.find(x=>x.task_id===task.task_id);

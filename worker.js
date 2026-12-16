@@ -8,7 +8,7 @@ const clip=(v,n=1500)=>String(v??'').trim().slice(0,n);
 function url(v){const s=clip(v,2048); if(!s)throw Error('请输入网址');const u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(u.hostname)||/\.(local|internal|localhost|test|invalid|example|onion)$/i.test(u.hostname))throw Error('只允许公开域名');u.hash='';return u.href}
 const domain=u=>new URL(u).hostname.replace(/^www\./,'').toLowerCase();
 const id=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw Error('无效 ID');return n};
-async function fetchHTML(value){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.17 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
+async function fetchHTML(value){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.18 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
 async function scan(value,withInvite=false){const {u,r}=await fetchHTML(value);let title='',description='',lang='',topics='',robots='',links=[],forms=0;let active=null,base='',invitation='';
   // A public Schema.org context is evidence of machine-readable markup only.
   // Never store script contents or infer platform approval from them.
@@ -432,7 +432,7 @@ function publicCandidate(value){
   }catch{return null}
 }
 const linkSeller=/buy backlinks?|sell backlinks?|link farm|guest post packages|backlink packages|cheap backlinks?|link building services|dofollow (backlinks?|directory list)|[0-9]{2,}\+? (free )?(directory submission|guest posting) sites|购买外链|批量外链/i;
-const manualHosts=['curlship.com','launch.ignlab.net','saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
+const manualHosts=['curlship.com','built.indie.pit.world','makeroo.app','launch.ignlab.net','saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
 function submitRoute(r,target){
   const host=domain(r.url);
   if(r.category!=='directory'||r.fee!=='free'||!r.url.startsWith('https:'))return 'manual';
@@ -1417,33 +1417,69 @@ async function qualityAction(env,path,p){
 }
 
 
-// CurlShip's free API accepts only a public homepage and its management email.
-// Use a dedicated route. Never infer consent from a directory form or saved site.
-const CURL_ENTRY='https://curlship.com/';
-function curlTarget(target){
+// These free public APIs have different payloads. Never route their forms through
+// the generic browser submitter. v0.17 CurlShip grants keep their original format.
+const listingSites=[
+  {key:'curlship',name:'CurlShip',entry:'https://curlship.com/',path:'l/',endpoint:'submit',attr:'nofollow'},
+  {key:'builtindie',name:'built.indie',entry:'https://built.indie.pit.world/',path:'p/',endpoint:'v1/products',attr:'unknown'},
+  {key:'makeroo',name:'Makeroo',entry:'https://makeroo.app/',path:'p/',endpoint:'listings',attr:'unknown'}
+];
+const listingSite=entry=>listingSites.find(s=>s.entry===entry);
+function listingConfig(site,target){
   if(typeof target!=='string'||url(target)!==target||target!=='https://'+new URL(target).hostname+'/')
-    throw Error('CurlShip 仅支持公开 HTTPS 首页');
-  return {target,host:domain(target)};
+    throw Error('免费目录仅支持公开 HTTPS 首页');
+  const host=domain(target);
+  if(relatedHost(host,domain(site.entry)))throw Error('不能向本站提交');
+  return {...site,target,host};
 }
-function curlEmail(email){
+function managementEmail(email){
   if(typeof email!=='string'||email.length>254||!/^[a-z0-9_+%-]+(?:\.[a-z0-9_+%-]+)*@(?:[a-z0-9-]+\.)+[a-z]{2,63}$/i.test(email))
     throw Error('请填写有效的管理邮箱');
   return email;
 }
-function curlListing(item,cfg){
-  if(!Number.isSafeInteger(item?.id)||item.id<=0||typeof item.url!=='string'||!/^https?:\/\//i.test(item.url))throw Error('无法确认收录信息');
+const makerCategories=['developer-tools','ai','productivity','design','marketing','analytics','finance','education','health','social','games','ecommerce','hardware','other'];
+function makerProfile(profile){
+  const valid=(s,min,max)=>typeof s==='string'&&s.trim()===s&&s.length>=min&&s.length<=max&&!/[\x00-\x1f\x7f]/.test(s);
+  if(!profile||!valid(profile.name,2,60)||!valid(profile.tagline,5,100)||!valid(profile.description,20,2000)||
+    !makerCategories.includes(profile.category)||profile.pricing!=='free'||profile.platform!=='web'||
+    Object.keys(profile).some(k=>!['name','tagline','description','category','pricing','platform'].includes(k)))
+    throw Error('请核对免费网页产品的名称、标语、简介和分类');
+  const {name,tagline,description,category,pricing,platform}=profile;
+  return {name,tagline,description,category,pricing,platform};
+}
+function listingDraft(cfg,p){
+  const draft={website:cfg.target};
+  if(cfg.key!=='builtindie')draft.email=managementEmail(p.email);
+  if(cfg.key==='makeroo')draft.profile=makerProfile(p.profile);
+  return draft;
+}
+function listingPayload(cfg,draft){
+  const url=cfg.target;
+  if(cfg.key==='builtindie')return {url};
+  if(cfg.key==='curlship')return {url,email:draft.email};
+  const {name,tagline,description,category,pricing,platform}=draft.profile;
+  return {url,name,tagline,description,category,pricing,platforms:[platform],makerEmail:draft.email};
+}
+function validListing(cfg,value){
+  return cfg.key==='curlship'?Number.isSafeInteger(value)&&value>0:
+    typeof value==='string'&&/^[a-z0-9][a-z0-9-]{0,119}$/.test(value);
+}
+function listingId(item,cfg){
+  const key=cfg.key==='curlship'?item?.id:item?.slug;
+  if(!validListing(cfg,key)||typeof item.url!=='string'||!/^https?:\/\//i.test(item.url))throw Error('无法确认收录信息');
   const u=new URL(url(item.url));
   if(domain(u.href)!==cfg.host||u.pathname!=='/'||u.search)throw Error('收录域名或地址不一致');
-  return item.id;
+  return key;
 }
-async function curlJson(path,fields){
-  const response=await fetch(CURL_ENTRY+'api/'+path,{
+const listingUrl=(cfg,id)=>cfg.entry+cfg.path+id;
+async function listingJson(cfg,path,fields){
+  const response=await fetch(cfg.entry+'api/'+path,{
     redirect:'manual',signal:AbortSignal.timeout(12000),
     headers:{Accept:'application/json',...(fields?{'Content-Type':'application/json'}:{})},
     ...(fields?{method:'POST',body:JSON.stringify(fields)}:{})
   });
   const status=response.status;
-  if(![200,201].includes(status)||!/^application\/json\b/i.test(response.headers.get('content-type')||'')){
+  if(![200,201,202,404].includes(status)||!/^application\/json\b/i.test(response.headers.get('content-type')||'')){
     await response.body?.cancel();
     return {status};
   }
@@ -1459,57 +1495,95 @@ async function curlJson(path,fields){
     return {status,data:await new Response(new Blob(chunks)).json()};
   }finally{await reader.cancel()}
 }
-async function curlLookup(cfg){
-  // Only an explicit, successful empty search permits a new submission.
-  // Any ambiguous match (including a different subdomain) needs review.
+// No user-supplied destination or arbitrary response URL is ever fetched.
+function makerSlug(name){
+  return name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+}
+async function makerLookup(cfg,profile){
+  if(typeof profile?.name!=='string'||profile.name.trim().length<2||profile.name.length>60||
+    !makerCategories.includes(profile.category))throw Error('请确认产品名和分类');
+  const slug=makerSlug(profile.name);
+  if(slug){
+    const {status,data}=await listingJson(cfg,'listings/'+slug);
+    if(status===200)return listingId(data?.listing||data,cfg);
+    if(status!==404||data?.error!=='not_found')throw Error('未能核对产品名');
+  }
+  // The public text export is capped at 50. Page through the selected category.
+  // Duplicate names and domains are also rejected by Makeroo at submission.
+  for(let offset=0;offset<500;offset+=50){
+    const {status,data}=await listingJson(cfg,'listings?category='+profile.category+'&limit=50&offset='+offset);
+    if(status!==200||!Array.isArray(data?.listings)||data.listings.length>50)break;
+    for(const item of data.listings){
+      if(typeof item?.url!=='string'||!/^https?:\/\//i.test(item.url)||typeof item.name!=='string'||
+        !validListing(cfg,item.slug)||item.category?.id!==profile.category)throw Error('数据不完整');
+      if(relatedHost(domain(item.url),cfg.host)||item.name.toLowerCase()===profile.name.toLowerCase())return listingId(item,cfg);
+    }
+    if(data.listings.length<50)return null;
+  }
+  throw Error('未能完整读取分类');
+}
+async function listingLookup(cfg,profile){
   try{
-    const {status,data}=await curlJson('listings?q='+encodeURIComponent(cfg.host)+'&limit=10');
-    if(status===200&&data?.ok===true&&Array.isArray(data.listings)){
-      if(!data.listings.length)return null;
-      if(data.listings.length===1)return curlListing(data.listings[0],cfg);
+    if(cfg.key==='makeroo')return await makerLookup(cfg,profile);
+    const q=encodeURIComponent(cfg.host);
+    if(cfg.key==='builtindie'){
+      const {status,data}=await listingJson(cfg,'v1/search?q='+q+'&limit=5&facets=0');
+      if(status===200&&data?.query?.q===cfg.host&&Array.isArray(data.products)&&data.total===data.products.length){
+        if(data.total===0)return null;
+        if(data.total===1)return listingId(data.products[0],cfg);
+      }
+    }else{
+      const {status,data}=await listingJson(cfg,'listings?q='+q+'&limit=10');
+      if(status===200&&data?.ok===true&&Array.isArray(data.listings)){
+        if(!data.listings.length)return null;
+        if(data.listings.length===1)return listingId(data.listings[0],cfg);
+      }
     }
   }catch{}
-  throw Error('CurlShip 查重失败或记录不明确，未提交');
+  throw Error(cfg.name+' 查重未完成或有重名记录，未提交');
 }
-async function curlAction(db,action,p){
-  const pid=id(p.project_id),cfg=curlTarget(p.target);
+async function listingAction(db,site,action,p){
+  const pid=id(p.project_id),cfg=listingConfig(site,p.target);
   const project=await db.prepare('SELECT url FROM projects WHERE id=?').bind(pid).first();
   if(project?.url!==cfg.target)throw Error('项目已变化');
   if(action==='check'){
-    const listing=await curlLookup(cfg);
-    return listing?{state:'listed',public_url:CURL_ENTRY+'l/'+listing}:{state:'absent'};
+    const listing=await listingLookup(cfg,site.key==='makeroo'?p.profile:null);
+    return listing?{state:'listed',public_url:listingUrl(cfg,listing)}:{state:'absent'};
   }
-  if(action!=='queue'||p.confirm!==true||p.permission!==true||p.entry!==CURL_ENTRY||
-    Object.keys(p).some(k=>!['project_id','target','entry','email','confirm','permission'].includes(k)))throw Error('须明确授权 CurlShip 免费提交一次');
-  const email=curlEmail(p.email);
-  await guardChannel(db,CURL_ENTRY,pid);
+  const keys=['project_id','target','entry','confirm','permission'];
+  if(site.key!=='builtindie')keys.push('email');
+  if(site.key==='makeroo')keys.push('profile');
+  if(action!=='queue'||p.confirm!==true||p.permission!==true||p.entry!==site.entry||
+    Object.keys(p).some(k=>!keys.includes(k)))throw Error('须明确授权该平台免费提交一次');
+  const draft=listingDraft(cfg,p);
+  await guardChannel(db,site.entry,pid);
   const enabled=await db.prepare("SELECT 1 FROM project_automation WHERE project_id=? AND enabled=1 "+
-    "AND NOT EXISTS(SELECT 1 FROM platform_attempts WHERE platform='curlship' AND host=?)").bind(pid,cfg.host).first();
+    "AND NOT EXISTS(SELECT 1 FROM platform_attempts WHERE platform=? AND host=?)").bind(pid,site.key,cfg.host).first();
   if(!enabled)throw Error('请开启项目定时运行，并确认该域名未申请过');
   await db.batch([
     db.prepare("INSERT OR IGNORE INTO resources(project_id,name,url,category,reason,fee,attr,notes,entry_verified,checked) "+
-      "SELECT id,'CurlShip',?,'directory','官方免费收录接口','free','nofollow','仅使用免费 API，不添加徽章',1,CURRENT_TIMESTAMP "+
-      "FROM projects WHERE id=? AND url=?").bind(CURL_ENTRY,pid,cfg.target),
+      "SELECT id,?,?,'directory','官方免费收录接口','free',?,'仅使用免费 API，不添加徽章',1,CURRENT_TIMESTAMP "+
+      "FROM projects WHERE id=? AND url=?").bind(site.name,site.entry,site.attr,pid,cfg.target),
     db.prepare("INSERT OR IGNORE INTO tasks(resource_id) SELECT id FROM resources WHERE project_id=? AND url=? "+
-      "AND category='directory' AND fee='free' AND entry_verified=1").bind(pid,CURL_ENTRY)
+      "AND category='directory' AND fee='free' AND entry_verified=1").bind(pid,site.entry)
   ]);
   const task=await db.prepare("SELECT t.id FROM tasks t JOIN resources r ON r.id=t.resource_id "+
-    "WHERE r.project_id=? AND r.url=? AND t.state='ready'").bind(pid,CURL_ENTRY).first();
+    "WHERE r.project_id=? AND r.url=? AND t.state='ready'").bind(pid,site.entry).first();
   if(!task)throw Error('请核对已有任务或入口状态');
-  const row={project_id:pid,id:task.id,entry:CURL_ENTRY,target:cfg.target,
-    draft_json:JSON.stringify({website:cfg.target,email}),recipe_json:JSON.stringify({adapter:'curlship-free'}),
-    preview_json:JSON.stringify({mode:'curlship_free',target:cfg.target,state:'previewed',preview_id:crypto.randomUUID()})};
-  const grant=deliveryGrant(row,'curlship');
+  const row={project_id:pid,id:task.id,entry:site.entry,target:cfg.target,
+    draft_json:JSON.stringify(draft),recipe_json:JSON.stringify({adapter:site.key+'-free'}),
+    preview_json:JSON.stringify({mode:site.key+'_free',target:cfg.target,state:'previewed',preview_id:crypto.randomUUID(),profile:draft.profile})};
+  const grant=deliveryGrant(row,site.key);
   const results=await db.batch([
     db.prepare("INSERT INTO execution_plans(task_id,draft_json,recipe_json,preview_json,preview_at,outcome_json) "+
       "SELECT t.id,?,?,?,CURRENT_TIMESTAMP,? FROM tasks t JOIN resources r ON r.id=t.resource_id JOIN projects p ON p.id=r.project_id "+
       "JOIN project_automation j ON j.project_id=p.id WHERE t.id=? AND t.state='ready' AND p.id=? AND p.url=? AND j.enabled=1 "+
       "AND r.url=? AND r.entry_verified=1 AND r.fee='free' AND r.category='directory' "+
-      "AND NOT EXISTS(SELECT 1 FROM platform_attempts WHERE platform='curlship' AND host=?) "+
+      "AND NOT EXISTS(SELECT 1 FROM platform_attempts WHERE platform=? AND host=?) "+
       "ON CONFLICT(task_id) DO UPDATE SET draft_json=excluded.draft_json,recipe_json=excluded.recipe_json,preview_json=excluded.preview_json,"+
       "preview_at=CURRENT_TIMESTAMP,outcome_json=excluded.outcome_json,updated=CURRENT_TIMESTAMP "+
-      "WHERE attempt_at IS NULL AND json_extract(recipe_json,'$.adapter')='curlship-free'")
-      .bind(row.draft_json,row.recipe_json,row.preview_json,grant,task.id,pid,cfg.target,CURL_ENTRY,cfg.host),
+      "WHERE attempt_at IS NULL AND json_extract(recipe_json,'$.adapter')=?")
+      .bind(row.draft_json,row.recipe_json,row.preview_json,grant,task.id,pid,cfg.target,site.entry,site.key,cfg.host,site.key+'-free'),
     db.prepare("UPDATE tasks SET state='scheduled',updated=CURRENT_TIMESTAMP,detail='下轮先查重，未收录才免费提交一次' "+
       "WHERE id=? AND state='ready' AND EXISTS(SELECT 1 FROM execution_plans WHERE task_id=? AND outcome_json=? AND attempt_at IS NULL)")
       .bind(task.id,task.id,grant)
@@ -1518,26 +1592,29 @@ async function curlAction(db,action,p){
   return {state:'scheduled',task_id:task.id};
 }
 // After revocation, never leave a reusable management address in a draft.
-function clearCurlDraft(db,pid){
+function clearListingDraft(db,pid){
   return db.prepare("UPDATE execution_plans SET draft_json='{}',outcome_json='{}' WHERE attempt_at IS NULL "+
     "AND task_id IN (SELECT t.id FROM tasks t JOIN resources r ON t.resource_id=r.id WHERE r.project_id=? "+
-    "AND r.url=? AND t.state='ready') AND json_extract(recipe_json,'$.adapter')='curlship-free'").bind(pid,CURL_ENTRY);
+    "AND r.url IN (SELECT value FROM json_each(?)) AND t.state='ready') AND json_extract(recipe_json,'$.adapter') "+
+    "IN (SELECT value FROM json_each(?))").bind(pid,JSON.stringify(listingSites.map(s=>s.entry)),JSON.stringify(listingSites.map(s=>s.key+'-free')));
 }
-async function curlResult(db,row,cfg,receipt){
+async function listingResult(db,row,cfg,receipt){
   const {listing,source}=receipt;
   let link,public_url;
-  if(listing){
-    public_url=CURL_ENTRY+'l/'+listing;
+  if(validListing(cfg,listing)&&source!=='rejected'){
+    public_url=listingUrl(cfg,listing);
     try{
       const page=await scan(public_url);
       link=page.u===public_url&&page.links.find(a=>backlinkTarget(a,page,cfg.target));
     }catch{}
   }
-  const label={existing:'已有收录，未新增',created:'平台已接收',uncertain:'提交结果待核实'}[source];
+  const label=receipt.review?'平台人工审核中':{existing:'已有收录，未新增',created:'平台已接收',uncertain:'提交结果待核实'}[source];
   const state=link?'verified':receipt.expired||source==='rejected'?'needs_human':'pending';
   const reason=source==='rejected'?'平台未接受申请，请人工检查。不会重发':
     label+(link?'，已确认公开直链':receipt.expired?'，7 天内未核实，请人工检查':'，等待公开直链。只回访，不重发');
-  const outcome=JSON.stringify({state,source,listing,public_url,reason});
+  const evidence={state,source,listing,public_url,reason};
+  const outcome=JSON.stringify(evidence);
+  const internal=state==='pending'&&makerId(receipt.submission)?JSON.stringify({...evidence,submission:receipt.submission}):outcome;
   const ops=[];
   if(link){
     ops.push(
@@ -1552,43 +1629,62 @@ async function curlResult(db,row,cfg,receipt){
     );
   }
   await db.batch([...ops,
-    db.prepare("UPDATE platform_attempts SET state=?,outcome_json=?,updated=CURRENT_TIMESTAMP WHERE platform='curlship' AND host=? AND task_id=?")
-      .bind(state,outcome,cfg.host,row.id),
+    db.prepare("UPDATE platform_attempts SET state=?,outcome_json=?,updated=CURRENT_TIMESTAMP WHERE platform=? AND host=? AND task_id=?")
+      .bind(state,internal,cfg.key,cfg.host,row.id),
     db.prepare("UPDATE execution_plans SET outcome_json=?,updated=CURRENT_TIMESTAMP WHERE task_id=?").bind(outcome,row.id),
     db.prepare("UPDATE tasks SET state=?,detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state IN ('scheduled','pending')").bind(state,reason,row.id)
   ]);
   return {state,source};
 }
-async function finishCurl(db,row,cfg,email,existing){
-  if(existing)return curlResult(db,row,cfg,{listing:existing,source:'existing'});
-  // The attempt is already reserved. All subsequent network failures lead to GET only.
+// Keep Makeroo's opaque submission id out of the project's public evidence.
+const makerId=id=>Number.isSafeInteger(id)&&id>0||typeof id==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(id);
+async function finishListing(db,row,cfg,draft,existing){
+  if(existing)return listingResult(db,row,cfg,{listing:existing,source:'existing'});
   let receipt={source:'uncertain'};
   try{
-    const {status,data}=await curlJson('submit',{url:cfg.target,email});
-    if(status===409)receipt={source:'existing'};
+    const {status,data}=await listingJson(cfg,cfg.endpoint,listingPayload(cfg,draft));
+    if(status===409)receipt={source:cfg.key==='makeroo'?'uncertain':'existing'};
     else if(status>=400&&status<500)receipt={source:'rejected'};
-    else if(data?.ok===true&&!data.checkout_url&&(status===200||data.listing?.tier==='free'))
-      receipt={listing:curlListing(data.listing,cfg),source:status===201?'created':'existing'};
+    else if(cfg.key==='curlship'&&data?.ok===true&&!data.checkout_url&&(status===200||data.listing?.tier==='free'))
+      receipt={listing:listingId(data.listing,cfg),source:status===201?'created':'existing'};
+    else if(cfg.key==='builtindie'&&(status===201||status===200&&data?.existing===true))
+      receipt={listing:listingId(data.product,cfg),source:status===201?'created':'existing'};
+    else if(cfg.key==='makeroo'&&status===202&&data?.status==='pending'&&validListing(cfg,data.slug)&&makerId(data.id))
+      receipt={listing:data.slug,source:'created',submission:data.id};
   }catch{}
-  return curlResult(db,row,cfg,receipt);
+  return listingResult(db,row,cfg,receipt);
 }
-async function followCurl(db,pr){
+async function followListing(db,pr,site){
   const row=await db.prepare(deliveryQuery+"AND r.url=? AND t.state='pending' AND e.attempt_at IS NOT NULL "+
-    "AND e.updated<=datetime('now','-1 hour')").bind(pr.id,CURL_ENTRY).first();
-  if(!row||JSON.parse(row.recipe_json).adapter!=='curlship-free')return;
-  const cfg=curlTarget(pr.url);
-  const receipt=JSON.parse(row.outcome_json);
+    "AND e.updated<=datetime('now','-1 hour')").bind(pr.id,site.entry).first();
+  if(!row||JSON.parse(row.recipe_json).adapter!==site.key+'-free')return;
+  const cfg=listingConfig(site,pr.url);
+  const attempt=await db.prepare("SELECT outcome_json FROM platform_attempts WHERE platform=? AND host=? AND task_id=? AND state='pending'")
+    .bind(cfg.key,cfg.host,row.id).first();
+  if(!attempt)return;
+  const receipt=JSON.parse(attempt.outcome_json);
   if(!['uncertain','created','existing'].includes(receipt.source)||receipt.state!=='pending')return;
   const task=await db.prepare("UPDATE execution_plans SET updated=CURRENT_TIMESTAMP WHERE task_id=? "+
-    "AND updated<=datetime('now','-1 hour') AND EXISTS (SELECT 1 FROM platform_attempts WHERE platform='curlship' "+
-    "AND host=? AND task_id=? AND state='pending') RETURNING attempt_at<datetime('now','-7 days') expired")
-    .bind(row.id,cfg.host,row.id).first();
+    "AND updated<=datetime('now','-1 hour') AND EXISTS (SELECT 1 FROM tasks WHERE id=? AND state='pending') "+
+    "RETURNING attempt_at<datetime('now','-7 days') expired").bind(row.id,row.id).first();
   if(!task)return;
-  if(!Number.isSafeInteger(receipt.listing)||receipt.listing<=0){
+  if(!validListing(cfg,receipt.listing)){
     receipt.listing=null;
-    if(!task.expired)try{receipt.listing=await curlLookup(cfg)}catch{}
+    if(!task.expired)try{
+      const preview=JSON.parse(row.preview_json);
+      receipt.listing=await listingLookup(cfg,preview.profile);
+    }catch{}
   }
-  return (await curlResult(db,row,cfg,{...receipt,expired:task.expired})).state;
+  if(cfg.key==='makeroo'&&makerId(receipt.submission)&&!task.expired){
+    try{
+      const {status,data}=await listingJson(cfg,'submissions/'+receipt.submission);
+      if(status===200&&(!data?.slug||data.slug===receipt.listing)){
+        if(data?.status==='rejected')receipt.source='rejected';
+        if(data?.status==='review')receipt.review=true;
+      }
+    }catch{}
+  }
+  return (await listingResult(db,row,cfg,{...receipt,expired:task.expired})).state;
 }
 
 // Each scheduled send is a separate, revocable grant for one reviewed payload.
@@ -1603,9 +1699,13 @@ function reviewedDelivery(row){
   const preview=JSON.parse(row.preview_json),draft=JSON.parse(row.draft_json);
   if(!row.entry_verified||row.attempt_at||!preview.preview_id||preview.state!=='previewed'||draft.website!==row.target)
     throw Error('请先完成本项目的有效预览');
-  if(row.entry===CURL_ENTRY&&row.category==='directory'&&row.fee==='free'&&preview.mode==='curlship_free'&&
-    preview.target===row.target&&JSON.parse(row.recipe_json).adapter==='curlship-free'){
-    return {route:'curlship',cfg:curlTarget(row.target),email:curlEmail(draft.email)};
+  const site=listingSite(row.entry);
+  if(site&&row.category==='directory'&&row.fee==='free'&&preview.mode===site.key+'_free'&&
+    preview.target===row.target&&JSON.parse(row.recipe_json).adapter===site.key+'-free'){
+    const cfg=listingConfig(site,row.target),approved=listingDraft(cfg,draft);
+    if(JSON.stringify(approved)!==row.draft_json||JSON.stringify(approved.profile)!==JSON.stringify(preview.profile))
+      throw Error('公开资料与授权记录不一致');
+    return {route:site.key,cfg,approved};
   }
   if(route==='api'&&preview.mode==='official_api'&&preview.target===row.target){
     return {route,preview,cfg:nhsTarget(row.target)};
@@ -1629,7 +1729,7 @@ async function scheduleSubmission(db,p){
     .bind(pid,tid).first();
   if(!row||p.target!==row.target||p.entry!==row.entry)throw Error('预览已过期、已排队或项目发生变化');
   const {route,preview}=reviewedDelivery(row);
-  if(route==='curlship')throw Error('请单独确认 CurlShip 管理邮箱');
+  if(listingSite(row.entry))throw Error('请在工作台单独确认该平台的提交资料');
   if(preview.preview_id!==p.preview_id)throw Error('预览已变更');
   await guardChannel(db,row.entry,pid);
   const grant=deliveryGrant(row,route);
@@ -1674,9 +1774,9 @@ async function dispatchApproved(env,job){
         .bind(pid,domain(row.entry)+'/%').first();
       if(existing)throw Error('该站已有有效外链');
       if(d.route==='form'&&!env.BROWSER?.script)throw Error('云浏览器不可用');
-      const listed=d.route==='curlship'?await curlLookup(d.cfg):null;
+      const listed=d.approved?await listingLookup(d.cfg,d.approved.profile):null;
       // Revoke, pause and preview changes win up to the atomic reservation.
-      const redact=d.route==='curlship'?"draft_json='{}',outcome_json='{}',":"";
+      const redact=d.approved?"draft_json='{}',outcome_json='{}',":"";
       const lock=await db.prepare("UPDATE execution_plans SET "+redact+"attempt_at=CURRENT_TIMESTAMP,updated=CURRENT_TIMESTAMP "+
         "WHERE task_id=? AND attempt_at IS NULL AND outcome_json=? AND recipe_json=? AND draft_json=? AND preview_json=? "+
         "AND EXISTS (SELECT 1 FROM tasks t JOIN resources r ON r.id=t.resource_id JOIN projects p ON p.id=r.project_id "+
@@ -1690,11 +1790,11 @@ async function dispatchApproved(env,job){
       if(!lock.meta.changes)throw Error('授权已撤销或检查状态变化');
       reserved=true;
       let result;
-      if(d.route==='curlship'){
-        const unique=await db.prepare("INSERT OR IGNORE INTO platform_attempts(platform,host,task_id,state) VALUES('curlship',?,?,'attempting')")
-          .bind(d.cfg.host,tid).run();
+      if(d.approved){
+        const unique=await db.prepare("INSERT OR IGNORE INTO platform_attempts(platform,host,task_id,state) VALUES(?,?,?,'attempting')")
+          .bind(d.route,d.cfg.host,tid).run();
         if(!unique.meta.changes)throw Error('该域名已有申请');
-        result=await finishCurl(db,row,d.cfg,d.email,listed);
+        result=await finishListing(db,row,d.cfg,d.approved,listed);
       }else if(d.route==='api'){
         const unique=await db.prepare("INSERT OR IGNORE INTO platform_attempts(platform,host,task_id,state) VALUES('nothumansearch',?,?,'attempting')")
           .bind(d.cfg.host,tid).run();
@@ -1705,7 +1805,7 @@ async function dispatchApproved(env,job){
     }catch(e){
       const reason=reserved?'已锁定本次任务，需核实结果，不自动重试':'已跳过，未提交。'+clip(e.message,110);
       if(reserved)await db.prepare("UPDATE tasks SET state='needs_human',detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state='scheduled'").bind(reason,tid).run();
-      else await db.batch([cancelDelivery(db,pid,tid,row.outcome_json,reason),clearCurlDraft(db,pid)]);
+      else await db.batch([cancelDelivery(db,pid,tid,row.outcome_json,reason),clearListingDraft(db,pid)]);
       results.push({task_id:tid,state:reserved?'needs_human':'skipped'});
     }
   }
@@ -1897,10 +1997,12 @@ async function runAutomation(env,pid=null){
       const ignlab=await followIgnlab(db,pr);
       if(ignlab)summary.ignlab=ignlab;
     }catch{summary.errors.push('Ignlab 回访未完成')}
-    try{
-      const result=await followCurl(db,pr);
-      if(result)summary.curlship=result;
-    }catch{summary.errors.push('CurlShip 回访未完成')}
+    for(const site of listingSites){
+      try{
+        const result=await followListing(db,pr,site);
+        if(result)summary[site.key]=result;
+      }catch{summary.errors.push(site.name+' 回访未完成')}
+    }
     try{summary.followup=await followPendingListing(db,pr,job)}
     catch{summary.errors.push('待审核链接回访未完成')}
   }finally{
@@ -1933,7 +2035,7 @@ async function automationAction(env,path,p){
     const setting=db.prepare("INSERT INTO project_automation(project_id,enabled) VALUES(?,?) "+
       "ON CONFLICT(project_id) DO UPDATE SET enabled=excluded.enabled,audit_queue=CASE WHEN excluded.enabled=0 THEN NULL ELSE audit_queue END").bind(pid,+p.enabled);
     if(p.enabled)await setting.run();
-    else await db.batch([setting,cancelDelivery(db,pid),clearCurlDraft(db,pid)]);
+    else await db.batch([setting,cancelDelivery(db,pid),clearListingDraft(db,pid)]);
     return automationStatus(db,pid);
   }
   throw Error('请确认本项目的自动运行设置');
@@ -1946,7 +2048,7 @@ export default {async scheduled(event,env,ctx){
   ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
 if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.17',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.18',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -1962,7 +2064,7 @@ if(path==='/api/usage'){
  try{const rows=await all("SELECT * FROM browser_usage WHERE day>=date('now','-6 days') ORDER BY day DESC");return json({available:true,rows,note:'仅记录脚本 API 报告的浏览器毫秒数；不是账单或完整账号用量。'})}catch(e){if(/no such table/i.test(String(e)))return json({available:false,rows:[],note:'使用量数据表尚未初始化'});throw e}
 }
 if(path==='/api/monitor/settings')return json({enabled:Boolean((await one('SELECT enabled FROM monitor_settings WHERE id=1'))?.enabled)});
-if(path==='/api/capabilities')return json({search:Boolean(env.BRAVE_SEARCH_API_KEY)||typeof env.AI?.websearch==='function',catalog:true,monitor:true,search_provider:env.BRAVE_SEARCH_API_KEY?'brave':typeof env.AI?.websearch==='function'?'cloudflare':'none',ai:Boolean(env.AI),browser:Boolean(env.BROWSER?.quickAction),browser_scripts:typeof env.BROWSER?.script==='function',recommendations:true,nhs_api:true,curlship_free_api:true,automatic_submission:false,approved_scheduled_submission:true,controlled_directory_submission:true});
+if(path==='/api/capabilities')return json({search:Boolean(env.BRAVE_SEARCH_API_KEY)||typeof env.AI?.websearch==='function',catalog:true,monitor:true,search_provider:env.BRAVE_SEARCH_API_KEY?'brave':typeof env.AI?.websearch==='function'?'cloudflare':'none',ai:Boolean(env.AI),browser:Boolean(env.BROWSER?.quickAction),browser_scripts:typeof env.BROWSER?.script==='function',recommendations:true,nhs_api:true,curlship_free_api:true,free_directories:listingSites.map(s=>s.key),automatic_submission:false,approved_scheduled_submission:true,controlled_directory_submission:true});
 if(path==='/api/projects')return json(await all('SELECT * FROM projects ORDER BY id DESC'));
 const m=path.match(/^\/api\/projects\/(\d+)$/);
 if(m){
@@ -1972,7 +2074,7 @@ if(m){
   if(project){
     const checks=await qualityMap(db,resources,pid);
     for(const r of resources){
-      if(r.url===CURL_ENTRY){
+      if(listingSite(r.url)){
         delete r.draft_json;
         if(!r.attempt_at)delete r.outcome_json;
       }
@@ -1994,13 +2096,17 @@ return json({error:'Not found'},404)}
 if(req.method!=='POST')return json({error:'Method not allowed'},405);
 if(req.headers.get('Origin')&&req.headers.get('Origin')!==new URL(req.url).origin)return json({error:'Invalid origin'},403);
 const body=await req.text();if(body.length>(path==='/api/competitors/start'?320000:50000))throw Error('请求过大');const p=JSON.parse(body);
-if(path==='/api/curlship/check'||path==='/api/curlship/queue')return json(await curlAction(db,path.split('/').pop(),p));
+const listingRoute=path.match(/^\/api\/([a-z]+)\/(check|queue)$/);
+if(listingRoute){
+  const site=listingSites.find(s=>s.key===listingRoute[1]);
+  if(site)return json(await listingAction(db,site,listingRoute[2],p));
+}
 if(path==='/api/submissions/ignlab-receipt')return json(await trackIgnlab(db,p));
 if(path==='/api/submissions/queue')return json(await scheduleSubmission(db,p));
 if(path==='/api/submissions/cancel'){
   if(p.confirm!==true)throw Error('请确认取消授权');
   const pid=id(p.project_id);
-  const [changed]=await db.batch([cancelDelivery(db,pid,id(p.task_id)),clearCurlDraft(db,pid)]);
+  const [changed]=await db.batch([cancelDelivery(db,pid,id(p.task_id)),clearListingDraft(db,pid)]);
   if(!changed.meta.changes)throw Error('任务已开始或已取消，请核对状态');
   return json({state:'ready'});
 }
@@ -2063,7 +2169,7 @@ if(['/api/draft','/api/draft/save','/api/execution-preview','/api/execute-one'].
   const pid=id(p.project_id),tid=id(p.task_id);
   const task=await one('SELECT t.id,t.state,r.url entry,r.category,r.fee,r.entry_verified,r.name channel,r.notes,p.url target,p.title,p.description,p.lang,p.topics FROM tasks t JOIN resources r ON r.id=t.resource_id JOIN projects p ON p.id=r.project_id WHERE t.id=? AND p.id=?',tid,pid);
   if(!task||!task.entry_verified)throw Error('任务不存在或入口未确认');
-  if(task.entry===CURL_ENTRY)throw Error('请在工作台单独授权 CurlShip 免费提交');
+  if(listingSite(task.entry))throw Error('请在工作台单独授权免费目录提交');
   const old=await one('SELECT * FROM execution_plans WHERE task_id=?',tid);
   if(path==='/api/draft'||path==='/api/draft/save'){
     if(task.state==='scheduled'||old?.attempt_at)throw Error('定时任务或已执行任务不能修改资料');

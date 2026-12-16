@@ -307,6 +307,38 @@ async function walkthrough(){
   expect(!ui('curlEmail')&&!ui('autoPanel').textContent.includes('test@supplier.example.org'),'private email cleared');
   all('#autoPanel button').find(b=>b.textContent==='取消定时提交').click();
   await until(()=>!ui('projects').disabled&&ui('curlEmail')&&!ui('curlEmail').value,'revoke CurlShip');
+  ui('indiePanel').open=true;ui('makerPanel').open=true;
+  expect(!ui('indieEmail'),'URL-only directory never asks for an email');
+  ui('indieCheck').click();
+  await until(()=>!ui('projects').disabled&&ui('indieResult').textContent.includes('未发送邮箱'),'built.indie lookup');
+  ui('maker-name').value='Supplier Studio';ui('maker-category').value='design';
+  ui('makerCheck').click();
+  await until(()=>!ui('projects').disabled&&ui('makerResult').textContent.includes('按名称和分类'),'Makeroo lookup with no contact');
+  ui('maker-tagline').value='Simple design tools';
+  ui('maker-description').value='Create custom artwork for a shop in a web browser.';
+  ui('makerEmail').value='review@supplier.example.org';
+  await widthCheck('free directory cards');
+  const approvals=[];
+  frame.contentWindow.confirm=text=>{approvals.push(text);return false};
+  ui('indieSend').click();
+  await until(()=>!ui('projects').disabled&&approvals.length===1,'decline URL-only grant');
+  ui('makerSend').click();
+  await until(()=>!ui('projects').disabled&&approvals.length===2,'decline Makeroo grant');
+  expect(approvals[0].includes('built.indie')&&!approvals[0].includes('@'),'no additional data in built.indie preview');
+  expect(approvals[1].includes('review@supplier.example.org')&&approvals[1].includes('Simple design tools')&&
+    approvals[1].includes('Supplier Studio')&&approvals[1].includes('design')&&approvals[1].includes('custom artwork'),'Makeroo preview');
+  frame.contentWindow.confirm=()=>true;
+  ui('makerSend').click();
+  await until(()=>!ui('projects').disabled&&ui('makerPanel').textContent.includes('已授权待提交'),'schedule Makeroo');
+  expect(!ui('autoPanel').textContent.includes('review@supplier.example.org'),'redact management email');
+  ui('indiePanel').open=true;ui('indieSend').click();
+  await until(()=>!ui('projects').disabled&&ui('indiePanel').textContent.includes('已授权待提交'),'schedule built.indie');
+  const revoke=()=>all('#autoPanel button').filter(b=>b.textContent==='取消定时提交');
+  expect(revoke().length===2,'distinct grants');
+  revoke()[0].click();
+  await until(()=>!ui('projects').disabled&&revoke().length===1,'cancel just one listing');
+  revoke()[0].click();
+  await until(()=>!ui('projects').disabled&&revoke().length===0&&ui('maker-name')?.value==='Supplier Studio'&&!ui('makerEmail').value,'preserve public draft only');
   selectFilter('projects','1');
   await until(()=>!ui('projects').disabled&&ui('recTarget').textContent.includes('app.example.org'),'switch for automation');
   expect(!ui('autoResult')&&ui('autoToggle').textContent==='开启定时运行','schedule and report scoped to site');
@@ -364,7 +396,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, three independent directory grants, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){

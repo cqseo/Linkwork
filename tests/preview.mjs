@@ -6,6 +6,10 @@ import {pathToFileURL} from 'node:url';
 export async function preview(withForm=false,testHandler=null){
 const {app,env,urls,api}=await fixture();
 urls.set('https://curlship.com/api/listings?q=supplier.example.org&limit=10',()=>Response.json({ok:true,listings:[]}));
+urls.set('https://built.indie.pit.world/api/v1/search?q=supplier.example.org&limit=5&facets=0',
+  ()=>Response.json({query:{q:'supplier.example.org'},total:0,products:[]}));
+urls.set('https://makeroo.app/api/listings/supplier-studio',()=>Response.json({error:'not_found'},{status:404}));
+urls.set('https://makeroo.app/api/listings?category=design&limit=50&offset=0',()=>Response.json({listings:[]}));
 const website='https://app.example.org/';
 const supplier='https://supplier.example.org/';
 const entry='https://directory.example.net/submit';
