@@ -286,6 +286,11 @@ async function walkthrough(){
   ui('projects').value='1';ui('projects').dispatchEvent(new Event('change'));
   await until(()=>ui('peerScope').textContent.includes('app.example.org')&&!ui('peerStart').disabled,'switch from peers');
   expect(!ui('peerInput').value&&!ui('peerDomains').value&&ui('peerOutput').hidden,'peer data isolation');
+  all('[data-tab=industry]')[0].click();
+  await until(()=>!ui('projects').disabled&&!ui('indWorkspace').hidden&&ui('indScope').textContent.includes('app.example.org'),'public project profile');
+  all('[data-outreach=company]')[0].click();
+  ui('corp-brand').value='Example app';ui('corp-company').value='Example LLC';ui('corpSave').click();
+  await until(()=>!ui('projects').disabled&&ui('corpStatus').textContent.includes('已保存本站'),'app profile saved');
   all('[data-tab=catalog]')[0].click();
   ui('ghLoad').click();
   await until(()=>!ui('projects').disabled&&!ui('ghPanel').hidden,'open GitHub feeds');
@@ -304,6 +309,11 @@ async function walkthrough(){
   expect(all('#ghRows tbody tr')[0].textContent.includes('Free Instead'),'simplest no-email option first');
   all('[data-channel="freeinstead.app"]')[0].click();
   expect(ui('helperDownload')&&ui('helperCopy')&&!ui('ghRequest'),'opt-in local fill only');
+  frame.contentWindow.confirm=()=>true;
+  ui('corpGuideFill').click();
+  await until(()=>!ui('projects').disabled&&ui('ghField-name').value==='Example app','use saved brand in helper preview');
+  expect(!ui('ghGuide').textContent.includes('Example LLC'),'do not export legal name as brand');
+  frame.contentWindow.confirm=originalConfirm;
   ui('helperPanel').open=true;
   await widthCheck('helper instructions');
   ui('ghBack').click();await until(()=>!ui('ghGuide'),'close helper');
@@ -652,6 +662,23 @@ async function walkthrough(){
   expect(!regTask().querySelector('a')&&brief.querySelector('textarea').value.includes('mewepackaging.com')&&
     !brief.querySelector('textarea').value.includes('展会业务组'),'research task uses public data only');
   await widthCheck('registration checklist');
+  regTask().querySelector('[data-corp-preview]').click();
+  expect(!ui('corpPanel').hidden&&ui('corpTarget').value==='ensun.io'&&ui('corpSummary').textContent.includes('企业认领'),'template from registration queue');
+  expect(!ui('corp-company').value&&!ui('corp-brand').value&&!ui('corpPanel').querySelector('a'),'research keeps data internal');
+  ui('corpImport').click();
+  expect(ui('corp-brand').value.includes('Mewepak')&&!ui('corp-company').value,'legal name must be manually supplied');
+  ui('corp-company').value='Fixture Corp';ui('corp-brand').value='Fixture Brand';ui('corp-products').value='Printed bags';
+  ui('corpCustom').open=true;
+  ui('corpLabels').value='Company name\nBrand name\nMain products\nWebsite\nEmail\nPassword\nLogo upload\nName';
+  ui('corpLabels').dispatchEvent(new Event('input'));
+  expect(ui('corpSummary').textContent.includes('4 / 8')&&all('#corpMatches button').length===4,'explicit labels only');
+  expect(all('#corpMatches p')[0].textContent==='Fixture Corp'&&all('#corpMatches p')[1].textContent==='Fixture Brand','brand and legal name separated');
+  await widthCheck('company form preview');
+  ui('corpSave').click();
+  await until(()=>!ui('projects').disabled&&ui('corpStatus').textContent.includes('已保存本站'),'save public profile');
+  all('[data-outreach=registration]')[0].click();
+  regTask().querySelector('button').click();
+  expect(regTask().querySelector('textarea').value.includes('Printed bags')&&!regTask().querySelector('textarea').value.includes('Password'),'preview uses only saved fields');
   const accountSelect=regTask().querySelector('.regSave select');
   accountSelect.value='ready';accountSelect.dispatchEvent(new Event('change'));
   regTask().querySelector('.regSave button').click();
@@ -693,6 +720,7 @@ async function walkthrough(){
   selectFilter('projects','1');
   await until(()=>!ui('projects').disabled&&!ui('indWorkspace').hidden&&!ui('indScope').textContent.includes('mewepackaging.com'),'switch industry project');
   expect(ui('researchNotice').hidden&&ui('autoToggle'),'restore automation after project switch');
+  expect(!ui('corpLabels').value&&!ui('corpPanel').textContent.includes('Fixture Corp'),'clear profile drafts across projects');
   expect(!ui('indRows').textContent.includes('Daily Coffee News')&&!ui('indText').value,'industry state isolated');
   selectFilter('projects','2');
   await until(()=>!ui('projects').disabled&&ui('indScope').textContent.includes('supplier.example.org'),'second manufacturer');

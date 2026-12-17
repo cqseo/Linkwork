@@ -1,6 +1,6 @@
 // Shared by the Worker and the user-initiated local helper. Never inspect
 // field values for matching, or send them to the recommendation engine.
-export function classify(f){
+export function classify(f,localHelper=false){
   const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/^(?:your|enter|please enter)\s+/,'')
     .replace(/\s*\(?(required|optional|必填|选填)\)?\s*\*?$/,'').replace(/[^\p{L}\p{N}]/gu,'');
   const raw=[f.label,f.aria,f.name,f.id,f.placeholder].map(norm);
@@ -12,6 +12,7 @@ export function classify(f){
     tagline:'tagline slogan onelinepitch oneliner shortpitch producttagline onelinedescription 一句话简介 一句话介绍 标语',
     description:'description desc summary about companydescription productdescription appdescription projectdescription websitedescription longdescription tooldescription sitedescription startupdescription shortdescription describeit whatdoesitdo whatdoyouuseitfor 简介 产品介绍 网站介绍 网站简介 产品简介 介绍 描述 紹介 kuvaus'
   };
+  if(localHelper)aliases.name+=' brandname 品牌名 品牌名称';
   const found=new Map();
   for(const [source,list] of Object.entries(aliases)){
     const words=list.split(' ');
@@ -21,6 +22,12 @@ export function classify(f){
   if(found.size>1)return {ambiguous:true};
   if(!found.size)return {};
   const [source,basis]=[...found][0];
+  // A directory's product name is not necessarily a person's name or
+  // the registered business name. Require an explicit product/brand label.
+  if(localHelper&&source==='name'){
+    if(raw.some(x=>/company|businessname|legalname|公司|企业|企業|个人|姓名/.test(x)))return null;
+    if(!raw.some(x=>/^(?:sitename|websitename|productname|appname|projectname|toolname|startupname|servicename|producttitle|product|tool|brandname|品牌名|品牌名称|网站名称|产品名|产品名称|工具名称|サイト名)$/.test(x)))return null;
+  }
   return f.type==='url'&&source!=='website'?null:{source,basis};
 }
 
@@ -88,7 +95,7 @@ function fillHere(packet,undo){
   if(packet?.kind!=='Linkwork/1'||!allowed.includes(packet.entry)||location.href!==packet.entry)
     return '页面与申请资料不一致，请打开工作台指定的申请页。';
   const inputs=Array.from(document.querySelectorAll('input,textarea')).filter(e=>!describe(e).locked);
-  const candidates=inputs.map(node=>({node,source:classify(describe(node))?.source})).filter(v=>v.source);
+  const candidates=inputs.map(node=>({node,source:classify(describe(node),true)?.source})).filter(v=>v.source);
   const urls=candidates.filter(v=>v.source==='website');
   if(urls.length!==1)return '没有唯一的网址字段，请手动填写。';
   const scope=urls[0].node.form||document;
@@ -113,7 +120,7 @@ export function helperFiles(){
   const js='function apply(packet,undo){'+describe.toString()+'\n'+classify.toString()+'\nreturn ('+fillHere.toString()+')(packet,undo)}\n'+
     ('('+popup.toString()+')();');
   return {
-    'manifest.json':JSON.stringify({manifest_version:3,name:'Linkwork 填表助手',version:'0.27.0',permissions:['activeTab','scripting'],action:{default_popup:'popup.html'}},null,2),
+    'manifest.json':JSON.stringify({manifest_version:3,name:'Linkwork 填表助手',version:'0.33.0',permissions:['activeTab','scripting'],action:{default_popup:'popup.html'}},null,2),
     'popup.js':js,
     'popup.html':'<!doctype html><html lang="zh"><meta charset="utf-8"><style>body{font:14px/1.6 system-ui;width:320px;padding:12px;color:#15362d}textarea{width:100%;box-sizing:border-box;border:1px solid #b7cec7;border-radius:8px;padding:8px}button{font:inherit;border:none;background:#12614c;color:white;border-radius:8px;padding:7px 14px;margin:10px 6px 0 0}button+button{background:#e8f2ed;color:#164737}</style><body><strong>Linkwork · 仅填公开资料</strong><p>在申请页粘贴工作台复制的资料。只填空白字段，不填写邮箱、不勾选条款、不提交。网页可能自动保存。</p><textarea aria-label="申请资料" rows="5" placeholder="粘贴本次填表资料"></textarea><button id="apply">填入当前页</button><button id="undo">撤销上次填写</button><p id="status" role="status"></p><script src="popup.js"></script></body></html>'
   };

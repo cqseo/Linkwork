@@ -196,6 +196,8 @@ try{
   assert.equal(pr.title,'Indoor Playground');
   const project={project_id:pr.id};
   const inventoryScope={...project,target:'https://vendor.example.org/'};
+  await api('industry/profile',{...inventoryScope,action:'save',confirm:true,revision:0,
+    fields:{brand:'Play Co',tagline:'',description:'',products:'Playground',company:'',logo:''}});
   const inventoryRow=(await api('industry/list',inventoryScope)).rows[0];
   await api('industry/book',{...inventoryScope,action:'create',host:inventoryRow.host,entry:inventoryRow.entry,
     alias:'测试业务组',status:'ready',method:'company',policy:'unknown',confirm:true});
@@ -282,6 +284,7 @@ try{
   assert.equal(auto.summary.followup,'none');
   await instance.close();instance=await start(options);
   assert.equal((await api('quality/list',catalog)).total,202);
+  assert.equal((await api('industry/list',inventoryScope)).profile.fields.brand,'Play Co');
   assert.equal((await api('industry/list',inventoryScope)).book[0].alias,'测试业务组');
   roboState='approved';
   const approved=await api('github/robo-status',statusBody);

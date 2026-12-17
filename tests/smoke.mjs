@@ -93,6 +93,7 @@ await import('./industry.mjs');
 await import('./industry-rules.mjs');
 await import('./account-book.mjs');
 await import('./registration.mjs');
+await import('./company-profile.mjs');
 await import('./research.mjs');
 await import('./recommendations.mjs');
 await import('./exchanges.mjs');

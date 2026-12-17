@@ -254,11 +254,67 @@ function reviewNext(row,held){
   return ['rules','核对内容要求与链接规则'];
 }
 
+// Only explicit public copy. Never seed a legal name from a page title, import
+// account identifiers or fetch a supplied logo.
+const profileLimits={company:160,brand:100,tagline:160,description:1500,products:600,logo:500};
+async function publicProfile(db,pr){
+  try{
+    const row=await db.prepare('SELECT fields,revision,updated FROM company_profiles WHERE project_id=?').bind(pr.id).first();
+    return {fields:row?JSON.parse(row.fields):{},revision:row?.revision||0,updated:row?.updated||null,limits:profileLimits};
+  }catch(e){
+    if(/no such table: (?:main\.)?company_profiles/.test(e.message))return null;
+    throw e;
+  }
+}
+async function updateProfile(db,pr,p){
+  const {fields,revision}=p;
+  if(p.confirm!==true||!Number.isSafeInteger(revision)||revision<0||!fields||typeof fields!=='object'||
+     Array.isArray(fields)||Object.keys(fields).some(k=>!Object.hasOwn(profileLimits,k)))
+    throw Error('请核对网站及公开资料字段。');
+  const clean={};
+  for(const [k,max] of Object.entries(profileLimits)){
+    const v=fields[k];
+    if(typeof v!=='string'||v.length>max||/[\x00-\x08\x0b-\x1f\x7f]/.test(v.replace(/\r\n/g,'\n'))||
+       (!['description','products'].includes(k)&&/[\r\n]/.test(v)))throw Error('请检查各项内容的长度和格式。');
+    if(/[^\s@]+@[^\s@]+|(?:password|api[_ -]?key|bearer|验证码|密码)\s*[:：= ]\s*\S/i.test(v))
+      throw Error('请移除邮箱、密码或其他登录信息，只保存公开介绍。');
+    clean[k]=v.trim();
+  }
+  if(clean.logo){
+    let u;
+    try{u=new URL(clean.logo)}catch{}
+    if(!u||u.protocol!=='https:'||u.origin!==new URL(pr.url).origin||u.username||u.password||
+      /[?#\\]/.test(clean.logo)||!/^https:\/\//i.test(clean.logo)||!/[.](png|jpe?g|webp|svg|gif|avif|ico)$/i.test(u.pathname))
+      throw Error('Logo 请用官网同源的 HTTPS 图片网址，去掉参数和片段。');
+  }
+  const payload=JSON.stringify(clean);
+  const result=revision?await db.prepare('UPDATE company_profiles SET fields=?,revision=revision+1,updated=CURRENT_TIMESTAMP WHERE project_id=? AND revision=?')
+    .bind(payload,pr.id,revision).run():await db.prepare('INSERT OR IGNORE INTO company_profiles(project_id,fields) VALUES(?,?)')
+    .bind(pr.id,payload).run();
+  if(!result.meta.changes)throw Error('资料已在其他窗口更新，请重新读取后再保存。');
+  return {saved:true,revision:revision+1};
+}
+function profileTemplate(row,guide){
+  if(guide?.entry===row.entry&&guide.fields?.length){
+    return {source:'渠道指南',fields:guide.fields.map(k=>k==='name'?'brand':k).filter(k=>k==='website'||Object.hasOwn(profileLimits,k))};
+  }
+  if(row.requirement.kind==='claim'||row.kind==='认领企业')
+    return {source:'企业认领建议',fields:['company','website','brand','description','products','logo']};
+  if(row.kind==='作品投稿'||row.requirement.flags.includes('editorial'))
+    return {source:'投稿资料建议',fields:['brand','website','tagline','description','logo']};
+  return {source:'通用资料建议',fields:['brand','website','tagline','description','products','logo']};
+}
+
 export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan,auditExisting,qualityMap,hold,officialGuides,prospects,reviews,containsTopic,readBook,changeBook}){
   const pid=id(p.project_id);
   const all=async(q,...args)=>(await db.prepare(q).bind(...args).all()).results;
   const pr=await db.prepare('SELECT * FROM projects WHERE id=?').bind(pid).first();
   if(!pr||pr.url!==p.target)throw Error('项目已切换，请刷新推广计划');
+  if(op==='profile'){
+    if(p.action==='read')return {profile:await publicProfile(db,pr)};
+    if(p.action==='save')return updateProfile(db,pr,p);
+    throw Error('未知的资料操作。');
+  }
   const origin=new URL(pr.url).origin,own=site(pr.url);
   const profile=businessProfile(pr,null,[]);
   const plans=strategies(profile,own,containsTopic);
@@ -363,6 +419,7 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
       row.checkable=row.origin==='catalog'&&!officialGuides.get(row.host)?.noCheck&&!!sourcePage(row.entry);
       row.quality=checks.get(row.entry)||null;
       row.requirement=requirement(row);
+      row.template=profileTemplate(row,officialGuides.get(row.host));
       row.disagreement=(row.account==='none'&&['login','claim'].includes(row.requirement.kind))||
         (row.account==='register'&&row.requirement.kind==='none');
       [row.review,row.next]=reviewNext(row,hold(row.quality)||row.quality?.dismissed);
@@ -379,7 +436,7 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
     }
     const book=await readBook(db,pid,opportunities);
     registrationPlan(rows,book);
-    return {book,project_id:pid,target:pr.url,industry:plans.length?plans.slice(0,2).map(x=>x.title).join(' / '):profile.industry,
+    return {profile:await publicProfile(db,pr),book,project_id:pid,target:pr.url,industry:plans.length?plans.slice(0,2).map(x=>x.title).join(' / '):profile.industry,
       audience:plans[0]?.audience||profile.audience,pages,rows,research,
       strategies:plans.map(({title,audience,material,term})=>({title,audience,material,term})),
       peers:packaging?['packiro.com','epacflexibles.com','roastar.com']:[]};
