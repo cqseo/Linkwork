@@ -47,6 +47,106 @@ const guides=[
   ['Europages','https://help.europages.com/en/supplier/faqs','home','地区待核','unknown','先查重并确认公司注册地是否符合供应商资格，免费建档不保证通过审核。','https://help.europages.com/en/supplier/faqs']
 ];
 const design=/pentawards|dieline|premedia/i;
+// Planning only. Match the project's own phrases, not the suggestions generated
+// from another vertical. No new domains are fetched or added to the catalog here.
+const sectors=[
+  ['pack','包装与印刷','品牌采购与包装设计团队','packaging|stand up pouch|stand up pouches|包装|自立袋',
+    'packaging|flexible packaging|packaging design|packaging printing|food packaging|包装|包装印刷',
+    '按食品、饮料或日化场景选落地页，备好样袋照片、材料说明与可公开的测试结果。','如何比较包装样品的封口效果|印前检查如何减少打样返工',''],
+  ['factory','制造与供应','采购方与分销商','manufacturing|manufacturer|manufacturers|industrial supplier|oem factory|cnc factory|cnc machining|machining factory|contract manufacturer|制造业|制造商|工厂|工业供应商',
+    'manufacturing|industrial supplier|manufacturer|制造业|工业供应商',
+    '核对工厂所在地、企业名称和产品类别，优先整理可验证的生产能力与样品资料。','采购商如何核对打样条件|询价前需要准备的产品规格',''],
+  ['store','电商独立站','线上购物者与商品评测者','online store|online shop|ecommerce store|e commerce store|shop online|shopify store|网店|网上商城|电商独立站|在线商店',
+    'ecommerce|e commerce|online store|网店|website design',
+    '先确认网站可下单，核对配送地区、退换政策和商品图片授权。线上店铺要单独确认实体商家资格。','不同配送地区的收货流程|如何按使用场景选择产品','ecomm.design'],
+  ['ai','AI 应用','寻找具体工作流程的团队','ai tool|ai tools|ai generator|ai assistant|ai agent|ai agents|ai powered|ai application|ai 工具|ai工具|智能体|人工智能工具',
+    'ai tools|ai tool|ai agent|ai application|ai generator|人工智能工具',
+    '备好可复现示例、模型能力边界、数据使用说明与价格，先核对收录范围。','如何用同一组输入比较输出质量|处理用户资料前要检查什么','toolscout.ai aidirectori.es aivalley.ai makerhunt.io launchboosts.com'],
+  ['tool','软件与在线工具','软件用户与开发者','online tool|online tools|web tool|web app|online converter|online calculator|saas|software as a service|developer tools|devtools|在线工具|線上工具|开发工具|在线转换器',
+    'web tool|online tool|online tools|web app|在线工具',
+    '准备可访问的功能页、真实演示、免费范围及收费说明。确认是否要求创作者本人提交。','第一次使用时如何完成核心任务|免费方案有哪些使用限制','10015.io nextgentools.me awesomeindie.com hunt0.com arcapush.com realrank.lol zearches.com'],
+  ['app','移动应用','手机用户与应用评测者','ios app|android app|mobile app|iphone app|安卓应用|移动应用|手机应用',
+    'ios app|android app|iphone app|安卓应用',
+    '确认应用已上架及可用地区，整理商店链接、版本说明、开发者信息与截图。','新版本解决了哪些使用问题|离线场景和跨设备使用说明','appagg.com dealmyapp.com'],
+  ['plugin','插件与扩展','软件用户和集成开发者','wordpress plugin|wordpress plugins|chrome extension|chrome 插件|chrome 扩展|browser extension|firefox extension|firefox 插件|edge extension|edge 插件|shopify app|wordpress插件|wordpress 插件|浏览器扩展|浏览器插件|shopify 插件',
+    '',
+    '按实际支持的宿主平台筛选，备好兼容版本、权限说明、安装包和变更记录。','安装前怎样核对兼容版本|各项扩展权限的用途',''],
+  ['design','设计与创意工具','设计师与创意团队','design tool|design tools|web design tool|design resources|ui kit|设计工具|设计素材',
+    'design tool|design resources|ui kit|设计工具',
+    '准备原创样张，说明素材授权范围、使用场景和定价，区分工具推荐与作品评奖。','从原始素材到成品的工作流程|如何选择适合团队的授权方式','toools.design bestwebdesigntools.com'],
+  ['game','独立游戏','玩家与游戏发行方','browser game|web game|html5 game|indie game|puzzle game|网页游戏|小游戏|独立游戏|益智游戏',
+    'web game|indie game|html5 game|网页游戏',
+    '核对试玩条件、支持设备、分发协议和素材权属，重点准备可玩的版本。','新玩家的第一局体验|不同设备上的操作差异',''],
+  ['learn','教育资源','教师、学生与家长','education|teaching|learning resources|educational resources|教学资源|教育资源|在线教育',
+    'education|teaching|learning resources|教育',
+    '标明适用年龄、学习目标和使用许可，准备公开样课，避免包含学生个人资料。','教师如何安排一次课堂练习|用一个实例说明学习效果',''],
+  ['local','本地服务','所在地区的消费者','local business|salon|restaurant|head spa|本地商家|餐厅|门店|美容院|头疗',
+    'local business|本地商家',
+    '先核对地区资格和已有门店，统一真实店名、营业时间与服务范围。','初次到店的预约流程|如何选择合适的服务项目','brownbook.net addonbiz.com'],
+  ['agency','数字服务机构','项目采购人与品牌团队','digital agency|marketing agency|software agency|design agency|web development agency|数字营销机构|网站开发公司|设计公司',
+    'digital agency|marketing agency|software agency|design agency|web development agency',
+    '按业务类别准备有权公开的客户案例、服务范围与交付说明，核实评价授权。','一个项目怎样从需求变成验收清单|如何比较不同交付方案',''],
+  ['open','开源与开发者项目','开发者和维护者','open source|open source software|开源项目|开源软件|开源工具',
+    'open source|开源项目|开源软件|developer tools',
+    '核对代码仓库、许可证、维护状态和最小运行示例，区分开源软件与托管服务。','从安装到第一次运行|如何选择自托管或托管服务',''],
+  ['play','游乐设备','乐园运营商和设施采购方','indoor playground|outdoor playground|playground equipment|trampoline park|室内乐园|游乐设备|蹦床公园',
+    'playground equipment|amusement equipment|游乐设备',
+    '区分场地运营方和设备供应商，核对协会会员地区要求、项目图库授权与适用标准。','如何按场地尺寸整理询价清单|定制项目前期需要哪些现场资料',''],
+  ['creator','内容创作与贴图','创作者与社交应用用户','stickers|sticker maker|sticker pack|gif maker|贴图|貼圖|表情包|动图制作',
+    'stickers|sticker|贴图|表情包',
+    '核对作品与字体版权、文件规格和平台授权，区分作品分发与可点击的网页链接。','不同聊天应用的图片规格对比|透明背景贴图的导出检查','']
+];
+function strategies(profile,own,containsTopic){
+  const matched=[];
+  for(const [key,title,audience,terms,tags,material,ideas,sources] of sectors){
+    const term=terms.split('|').find(word=>containsTopic(profile.primary,word));
+    if(key==='store'&&/(?:saas|plugin|integration|software|extension|app) for (?:an? |your )?(?:online |shopify |e commerce )?(?:store|shop)|网店管理软件/.test(profile.primary))continue;
+    if(!term&&!(key==='pack'&&own==='mewepackaging.com'))continue;
+    const labels=tags?tags.split('|'):[];
+    if(key==='plugin'){
+      if(profile.primary.includes('wordpress'))labels.push('wordpress plugin','wordpress 插件');
+      if(profile.primary.includes('shopify'))labels.push('shopify app','shopify 插件');
+      const browsers=['chrome','firefox','edge'].filter(b=>containsTopic(profile.primary,b));
+      for(const b of browsers.length?browsers:/浏览器|browser/.test(profile.primary)?['chrome','firefox','edge']:[])labels.push(b+' extension');
+    }
+    matched.push({key,title,audience,term:term||own,tags:labels,material,ideas:ideas.split('|'),sources:sources.split(' ').filter(Boolean)});
+  }
+  return matched.slice(0,4);
+}
+
+// Distinguish a platform requirement from the operator's own account status.
+// Only fixed labels are persisted from HTML checks. Ignore menus, form fields,
+// free pricing, and generic login links as proof of a registration requirement.
+const notices={login:'公开说明提示提交需登录',none:'公开说明提示提交免注册',email:'公开说明提示需验证邮箱',conflict:'公开说明中的账号要求不一致'};
+export function publicRequirement(copy){
+  const s=String(copy).toLowerCase().replace(/\s+/g,' ');
+  const no=/\b(?:no (?:account|registration|login) (?:is )?(?:required|needed) to (?:submit|list|apply)|submit (?:without (?:an? )?(?:account|registration|login)|as a guest))\b|(?:免注册|无需(?:登录|注册))(?:即可|可直接|就能)?(?:提交|投稿|申请)/.test(s);
+  const yes=/\b(?:(?:you must|you need to|please) (?:log in|sign in|register|create an account) (?:first )?(?:to|before you) (?:submit|list|apply)|(?:login|registration) (?:is )?required to (?:submit|list|apply))\b|(?:请先登录后|登录后才[可能]|注册后才[可能])(?:提交|申请|投稿)/.test(s.replace(/\bno (?:account|registration|login) (?:is )?required/g,''));
+  const email=/\b(?:verify|confirm) your email (?:address )?(?:to|before you) (?:submit|list|apply)\b|验证邮箱后才[可能](?:提交|投稿|申请)/.test(s);
+  if(no&&yes)return notices.conflict;
+  return yes?notices.login:email?notices.email:no?notices.none:null;
+}
+function requirement(row){
+  const text=['catalog','guide','review'].includes(row.origin)?row.note:'';
+  const flags=row.flags||[];
+  let kind='unknown';
+  if(row.initial==='register'||flags.includes('login'))kind='login';
+  if(flags.includes('accountless'))kind='none';
+  if(/需注册并验证邮箱|须验证邮箱|需验证邮箱/.test(text))kind='email';
+  else if(/先认领已有|注册后认领|认领企业|创建或认领|本人认证|本人验证|需要商业账号/.test(text)||row.kind==='认领企业')kind='claim';
+  else if(/免注册|无需注册|无须注册|无需登录|无须登录/.test(text))kind='none';
+  else if(/需登录|需要登录|需注册|须注册|登录后|本人登录|并登录投稿|需账号|需创作者账号|使用开发者账号|需开发者账号|用本人账号|用创始人账号|创建账号后|注册创作者|需要免费会员注册|入口注册供应商|通过登录页进入/.test(text))kind='login';
+  const observed=Object.keys(notices).find(k=>row.observed===notices[k]);
+  const origin={guide:'行业指南',catalog:'资源库说明',review:'渠道规则记录',project:'本项目',history:'历史记录'}[row.origin];
+  const prior=kind;
+  if(observed==='conflict'||(observed==='none'&&['login','claim'].includes(kind))||
+     (kind==='none'&&observed==='login'))kind='conflict';
+  else if(kind==='unknown'&&observed)kind=observed;
+  return {kind,origin,date:row.date||'',prior,observed:observed||'',checked:row.observed?row.quality?.checked:null,
+    flags:[...new Set([...flags.filter(k=>['email','badge','editorial','maker','specific'].includes(k)),
+      ...(/需联系邮箱|需要联系邮箱|验证邮箱/.test(text)?['email']:[])])]};
+}
+
 const accounts=['unknown','none','register','verify','ready','expired','blocked'];
 const methods=['unknown','email','google','company','other'];
 const stages=['review','prepare','sent','listed','revise','skip'];
@@ -101,22 +201,24 @@ function reviewNext(row,held){
   if(row.kind==='采购目录'&&row.note.includes('年刊'))return ['print','确认是否提供网页版目录'];
   if(row.research?.sources.length)return ['peer','查看同行出处，核对申请规则'];
   if(row.research?.pending)return ['pending','先核验同行来源页'];
-  if(row.account==='register'||row.account==='verify'||row.account==='expired')return ['account','核对账号要求与企业授权'];
+  if(row.account==='verify'||row.account==='expired')return ['account','由本人核实账号状态'];
+  if(row.account!=='ready'&&(row.account==='register'||['login','claim','email'].includes(row.requirement.kind)))return ['account','核对账号要求与企业授权'];
   if(row.fee==='unknown')return ['fee','先确认是否收费'];
   return ['rules','核对内容要求与链接规则'];
 }
 
-export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan,auditExisting,qualityMap,hold}){
+export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan,auditExisting,qualityMap,hold,officialGuides,prospects,reviews,containsTopic}){
   const pid=id(p.project_id);
   const all=async(q,...args)=>(await db.prepare(q).bind(...args).all()).results;
   const pr=await db.prepare('SELECT * FROM projects WHERE id=?').bind(pid).first();
   if(!pr||pr.url!==p.target)throw Error('项目已切换，请刷新推广计划');
   const origin=new URL(pr.url).origin,own=site(pr.url);
   const profile=businessProfile(pr,null,[]);
-  const packaging=profile.tags.includes('packaging')||own==='mewepackaging.com';
-  const factory=packaging||profile.tags.includes('manufacturing');
+  const plans=strategies(profile,own,containsTopic);
+  const packaging=plans.some(x=>x.key==='pack')||profile.tags.includes('packaging')||own==='mewepackaging.com';
+  const factory=packaging||plans.some(x=>x.key==='factory')||profile.tags.includes('manufacturing');
   const tags=[...new Set([...(packaging?['packaging','flexible packaging','packaging design','packaging printing','packaging machinery','food packaging','包装','包装印刷']:[]),
-    ...(factory?['manufacturing','industrial supplier','manufacturer','制造业']:[]),...profile.tags])].slice(0,100);
+    ...(factory?['manufacturing','industrial supplier','manufacturer','制造业']:[]),...plans.flatMap(x=>x.tags),...profile.tags])].slice(0,150);
   if(op==='page'){
     if(p.confirm!==true||typeof p.landing!=='string'||!p.landing.startsWith(origin+'/')||/[?#\\]/.test(p.landing)||
         sourcePage(p.landing)!==p.landing||new URL(p.landing).origin!==origin||p.landing===pr.url)
@@ -132,6 +234,7 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
     pages[0].draft=brief.home;
     for(const [key,title,path,ideas] of routes)pages.push({key,title,url:origin+path,ideas,draft:brief[key]});
   }
+  else pages[0].ideas=plans.flatMap(x=>x.ideas);
   for(const page of await all('SELECT url,title,checked FROM outreach_pages WHERE project_id=? ORDER BY checked DESC,url',pid)){
     if(new URL(page.url).origin!==origin)continue;
     const prior=pages.find(a=>a.url===page.url);
@@ -142,33 +245,55 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
     }
   }
   const opportunities=new Map();
-  function add(name,entry,key,kind,account,note,proof,fee,rank,region='global'){
+  function add(name,entry,key,kind,account,note,proof,fee,rank,region='global',meta={}){
     const host=platform(entry);
     if(related(host,own)||opportunities.has(host)||!entry.startsWith('https://'))return;
     const page=pages.find(r=>r.key===key)||pages[0];
-    opportunities.set(host,{host,name,entry,kind,account,note,proof:proof||entry,fee:fee||'unknown',rank,region,
-      landing:page.url,method:'unknown',stage:'review',revision:0,idea:'',updated:null});
+    opportunities.set(host,{host,name,entry,kind,account:'unknown',note,proof:proof||entry,fee:fee||'unknown',rank,region,
+      initial:account,origin:'guide',...meta,landing:page.url,method:'unknown',stage:'review',revision:0,idea:'',updated:null});
   }
   const selected=packaging?guides:factory?guides.slice(0,1):[];
   for(const [name,entry,key,kind,account,note,proof,fee] of selected)
     add(name,entry,key,kind,account,note,proof,fee,kind.includes('待核')?2:1);
-  const pool=await all("SELECT c.name,c.url,c.category,c.fee,c.notes,c.reason,c.region,c.source_url FROM catalog c "+
+  const pool=await all("SELECT c.name,c.url,c.category,c.fee,c.notes,c.reason,c.region,c.source_url,c.checked,group_concat(DISTINCT t.tag) hits FROM catalog c "+
     "JOIN catalog_tags t ON t.url=c.url WHERE t.tag IN (SELECT value FROM json_each(?)) GROUP BY c.url ORDER BY count(*) DESC,c.name LIMIT 80",JSON.stringify(tags));
   for(const row of pool){
     const local=row.region!=='global';
     const rank=row.fee==='paid'||local?3:2;
+    const designOnly=plans.some(x=>x.key==='store')&&row.hits==='website design';
     const key=packaging?(design.test(row.name)?'design':/packaging|packworld/i.test(row.name)?'stand':/prosource/i.test(row.name)?'film':'home'):'home';
-    add(row.name,row.url,key,local?'地区待核':row.category==='media'?'行业媒体':'资源库候选','unknown',
-      (local?'先确认企业地区资格。':'')+(row.notes||row.reason||'请先核对准入规则。'),row.source_url,row.fee,rank,row.region);
+    add(row.name,row.url,key,designOnly?'店铺设计展示':local?'地区待核':row.category==='media'?'行业媒体':'资源库候选','unknown',
+      (designOnly?'仅评估店铺的网页设计，先确认作品归属。':'')+(local?'先确认企业地区资格。':'')+(row.notes||row.reason||'请先核对准入规则。'),row.source_url,row.fee,rank,row.region,
+      {origin:'catalog',date:row.checked,hits:row.hits.split(',').sort().slice(0,5)});
   }
   for(const row of await all("SELECT name,url,fee,notes,reason FROM resources WHERE project_id=? ORDER BY id DESC LIMIT 100",pid)){
-    add(row.name,row.url,'home','项目资源','unknown',row.notes||row.reason||'请核对参与条件',row.url,row.fee,2);
+    add(row.name,row.url,'home','项目资源','unknown',row.notes||row.reason||'请核对参与条件',row.url,row.fee,2,'global',{origin:'project'});
+  }
+  // Reuse only individually reviewed records. Feed rows alone cannot establish
+  // fees or access rules. Keep previously selected URLs ahead of suggestions.
+  const relevant=new Map(plans.flatMap(plan=>plan.sources.map(host=>[host,plan])));
+  if(relevant.size){
+    const byUrl=new Map(prospects.map(([entry,name])=>[entry,name]));
+    for(const [entry,review] of Object.entries(reviews)){
+      const plan=relevant.get(site(entry));
+      if(!plan||!byUrl.has(entry))continue;
+      const fee=review.flags.includes('paid')?'paid':review.flags.includes('free')?'free':'unknown';
+      add(byUrl.get(entry),entry,'home','专题候选','unknown',review.note,review.source,fee,2,'global',
+        {origin:'review',hits:[plan.term],flags:review.flags,date:review.checked});
+    }
+    for(const [host,guide] of officialGuides){
+      const plan=relevant.get(host);
+      if(!plan||guide.aiOnly&&plan.key!=='ai')continue;
+      add(guide.name,guide.entry,'home','专题候选','unknown',guide.note,guide.proof,guide.fee,2,'global',
+        {origin:'review',hits:[plan.term],flags:guide.flags,date:guide.date});
+    }
   }
   const saved=await all('SELECT * FROM outreach_work WHERE project_id=?',pid);
   for(const work of saved){
     let row=opportunities.get(work.host);
-    if(!row){
-      add(work.name,work.entry,'home','历史任务','unknown','入口已不在推荐中，使用前请重新核对。',work.entry,'unknown',3);
+    if(!row||row.entry!==work.entry){
+      opportunities.delete(work.host);
+      add(work.name,work.entry,'home','历史任务','unknown','入口已不在推荐中，使用前请重新核对。',work.entry,'unknown',3,'global',{origin:'history'});
       row=opportunities.get(work.host);
     }
     if(row)Object.assign(row,work);
@@ -182,11 +307,31 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
   if(op==='list'){
     const checks=await qualityMap(db,rows.map(r=>({url:r.entry})),pid);
     const research=await researchSignals(all,pid,rows,sourcePage);
+    const latest=await all("SELECT url,json_extract(facts,'$[#-1]') hint FROM channel_checks WHERE checked IS NOT NULL "+
+      "AND state IN ('good','review') AND json_valid(facts) AND url IN (SELECT value FROM json_each(?))",JSON.stringify(rows.map(r=>r.entry)));
+    const hints=new Map(latest.filter(r=>Object.values(notices).includes(r.hint)).map(r=>[r.url,r.hint]));
     for(const row of rows){
+      row.observed=hints.get(row.entry)||null;
+      row.checkable=row.origin==='catalog'&&!officialGuides.get(row.host)?.noCheck&&!!sourcePage(row.entry);
       row.quality=checks.get(row.entry)||null;
+      row.requirement=requirement(row);
+      row.disagreement=(row.account==='none'&&['login','claim'].includes(row.requirement.kind))||
+        (row.account==='register'&&row.requirement.kind==='none');
       [row.review,row.next]=reviewNext(row,hold(row.quality)||row.quality?.dismissed);
+      const restricted=['paid','region','print'].includes(row.review)||row.fee==='paid'||row.region!=='global'||
+        row.disagreement||row.requirement.kind==='conflict'||row.requirement.flags.some(k=>['badge','specific'].includes(k));
+      row.priority=row.review==='hold'?'hold':row.live?'live':row.review==='verify'?'verify':restricted?'conditions':
+        row.research?.sources.length?'peer':row.quality?.state==='good'?'entry':row.rank===1?'guide':'review';
+      if(row.priority==='conditions'&&(row.disagreement||row.requirement.kind==='conflict'))row.next='账号规则有分歧，请到官网复核';
+      if(row.priority==='conditions'&&row.requirement.flags.includes('badge'))row.next='核对徽章要求与展示期限';
+      row.why=row.hits?.length?'匹配主题 · '+row.hits.join(' / '):
+        row.origin==='guide'?'行业指南 · '+(packaging?'包装与印刷':'制造与供应'):row.origin==='project'?'来自项目资源':'保留原入口，规则需复查';
+      delete row.initial;delete row.flags;delete row.date;
+
     }
-    return {project_id:pid,target:pr.url,industry:profile.industry,audience:profile.audience,pages,rows,research,
+    return {project_id:pid,target:pr.url,industry:plans.length?plans.slice(0,2).map(x=>x.title).join(' / '):profile.industry,
+      audience:plans[0]?.audience||profile.audience,pages,rows,research,
+      strategies:plans.map(({title,audience,material,term})=>({title,audience,material,term})),
       peers:packaging?['packiro.com','epacflexibles.com','roastar.com']:[]};
   }
   const row=opportunities.get(p.host);

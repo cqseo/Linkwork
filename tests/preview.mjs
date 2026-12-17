@@ -21,6 +21,7 @@ const website='https://app.example.org/';
 const supplier='https://supplier.example.org/';
 urls.set('https://mewepackaging.com/',()=>page('Custom Flexible Packaging Manufacturer | Mewepak','Custom printed packaging.'));
 urls.set('https://mewepackaging.com/markets/coffee-tea/',()=>page('Coffee & Tea'));
+urls.set('https://factodex.com/pages/for-manufacturers',()=>page('Synthetic supplier directory','','<p>No login required to submit your company.</p>'));
 urls.set('https://dailycoffeenews.com/peer/',()=>page('Story','','<a href="https://roastar.com/">Supplier</a>'));
 urls.set('https://dailycoffeenews.com/test/',()=>page('Story','','<a href="https://mewepackaging.com/markets/coffee-tea/">Coffee packaging</a>'));
 const entry='https://directory.example.net/submit';

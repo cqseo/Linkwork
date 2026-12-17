@@ -607,10 +607,27 @@ async function walkthrough(){
   expect(!all('#indRows [data-vendor]').length,'no fabricated evidence');
   ui('indClear').click();
   expect(ui('indRows').textContent.includes('Daily Coffee News'),'reset filters');
+  ui('indStrategyTitle').click();
+  expect(ui('indMaterials').textContent.includes('样袋'),'briefing materials');
+  selectFilter('indNeed','claim');
+  expect(all('[data-vendor="ensun.io"]').length===1&&!all('[data-vendor="dailycoffeenews.com"]').length,'claim requirement filter');
+  // The supplier's earlier pass can already have checked this shared entry.
+  ui('indClear').click();
+  ui('indQuery').value='factodex.com';ui('indQuery').dispatchEvent(new Event('input'));
+  expect(all('[data-vendor="factodex.com"]').length===1,'shared catalog entry');
+  all('[data-vendor="factodex.com"]')[0].click();
+  selectFilter('indAccount','verify');
+  ui('indReadRule').click();
+  await until(()=>!ui('projects').disabled&&ui('indRequirement').textContent.includes('规则有分歧'),'public rule conflict');
+  expect(ui('indAccount').value==='verify'&&!ui('indApplyNeed'),'manual edit retained on rule check');
+  ui('indClose').click();
+  ui('indClear').click();
   await widthCheck('industry plan');
   all('[data-outreach=accounts]')[0].click();
   all('[data-vendor="ensun.io"]')[0].click();
-  expect(ui('indEdit').open&&ui('indAccount').value==='register','claim queue');
+  expect(ui('indEdit').open&&ui('indAccount').value==='unknown'&&ui('indRequirement').textContent.includes('认领或身份核实'),'separate requirements from account progress');
+  ui('indApplyNeed').click();
+  expect(ui('indAccount').value==='register','explicitly copy suggested progress');
   selectFilter('indAccount','verify');selectFilter('indMethod','company');
   await widthCheck('industry account');
   ui('indSave').click();
