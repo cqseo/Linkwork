@@ -712,10 +712,12 @@ const client=spawn(process.env.CHROME_PATH||'google-chrome',[
 ],{stdio:'ignore'});
 client.on('error',fail);
 client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
-const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
+// Allow for slower shared CI runners across the full six-width walkthrough.
+// Every individual UI wait retains its own short timeout.
+const timer=setTimeout(()=>fail(Error('Browser test timed out')),90000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, ten directories with eligibility and quick checks, GitHub sync and selection, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, industry plans and accounts, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, ten directories with eligibility and quick checks, GitHub sync and selection, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, industry plans, shared account linking and unlinking, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){
