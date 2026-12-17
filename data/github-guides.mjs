@@ -107,7 +107,7 @@ const guides=[
   },
   {
     name:'Conversion Gems',source:'https://www.conversiongems.com/submit-your-tool',terms:'https://www.conversiongems.com/terms-of-service',
-    flags:['editorial','email'],fee:'unknown',noCheck:true,fields:['name','website','description'],
+    flags:['editorial','email'],fee:'unknown',noCheck:true,fields:['name','website'],
     note:'官网要求工具名、网址与邮箱，编辑审核。表单没有明确列出免费收录承诺，条款限制抓取。',
     next:'在官网确认费用并自行填写。分类、定价描述的是你的产品，营销邮件选项由你决定。'
   },

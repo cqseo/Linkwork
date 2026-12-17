@@ -1,6 +1,6 @@
 import {changeBook,readBook} from './data/account-book.mjs';
 import {industryAction,publicRequirement} from './data/industry.mjs';
-import {classify,describe,matchForm,helperArchive} from './data/form-tools.mjs';
+import {classify,describe,matchForm,helperArchive,helperRule} from './data/form-tools.mjs';
 import {communitySources,appendCommunity} from './data/community.mjs';
 import HTML from './index.html';
 import {applyGuide,officialGuides,requestQuickList} from './data/github-guides.mjs';
@@ -15,7 +15,7 @@ const clip=(v,n=1500)=>String(v??'').trim().slice(0,n);
 function url(v){const s=clip(v,2048); if(!s)throw Error('请输入网址');const u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(u.hostname)||/\.(local|internal|localhost|test|invalid|example|onion)$/i.test(u.hostname))throw Error('只允许公开域名');u.hash='';return u.href}
 const domain=u=>new URL(u).hostname.replace(/^www\./,'').toLowerCase();
 const id=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw Error('无效 ID');return n};
-async function fetchHTML(value,redirects=true){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.33 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();if(!redirects)throw Error('目录查询发生跳转');u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,robots:r.headers.get('X-Robots-Tag'),r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
+async function fetchHTML(value,redirects=true){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.34 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();if(!redirects)throw Error('目录查询发生跳转');u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,robots:r.headers.get('X-Robots-Tag'),r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
 async function scan(value,withInvite=false,redirects=true){const {u,r,robots:headerRobots}=await fetchHTML(value,redirects);let title='',description='',lang='',topics='',robots=headerRobots||'',links=[],forms=0;let active=null,base='',invitation='';
   // A public Schema.org context is evidence of machine-readable markup only.
   // Never store script contents or infer platform approval from them.
@@ -1753,6 +1753,7 @@ async function githubAction(env,path,p){
   if(extras)appendCommunity(items,githubSources.length,siteKey);
   for(const r of items){
     applyGuide(r,ai);
+    if(r.guide?.mode==='manual'&&!r.guide.unavailable)r.guide.helper=helperRule(r.guide.entry);
     const issue=r.flags.some(f=>['broken','reported','history','restricted'].includes(f));
     if(issue||blocked.has(r.key)||!r.url||linkSeller.test(r.name)){
       r.group='held';
@@ -3020,13 +3021,13 @@ export default {async scheduled(event,env,ctx){
   ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
 if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.33',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.34',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
 const db=env.DB;const all=async(q,...v)=>(await db.prepare(q).bind(...v).all()).results;const one=(q,...v)=>db.prepare(q).bind(...v).first();const run=(q,...v)=>db.prepare(q).bind(...v).run();
 if(req.method==='GET'){
-if(path==='/api/form/helper.zip')return new Response(helperArchive(),{headers:{...headers,'Content-Type':'application/zip','Content-Disposition':'attachment; filename="Linkwork-Helper-0.33.zip"'}});
+if(path==='/api/form/helper.zip')return new Response(helperArchive(),{headers:{...headers,'Content-Type':'application/zip','Content-Disposition':'attachment; filename="Linkwork-Helper-0.34.zip"'}});
 if(path==='/api/catalog/list'){
  const q=new URL(req.url).searchParams,cat=q.get('category'),reg=q.get('region'),lang=q.get('language'),after=clip(q.get('after'),2048);
  const conditions=['url>?'],params=[after];if(cat&&Object.hasOwn(cats,cat)){conditions.push('category=?');params.push(cat)}if(reg&&reg!=='any'){conditions.push('region=?');params.push(market(reg))}if(lang&&lang!=='any'){conditions.push('lang=?');params.push(clip(lang,10))}
@@ -3076,7 +3077,7 @@ if(req.headers.get('Origin')&&req.headers.get('Origin')!==new URL(req.url).origi
 const body=await req.text();if(body.length>(path==='/api/competitors/start'?320000:50000))throw Error('请求过大');const p=JSON.parse(body);
 await enforceResearch(env,path,p);
 if(path.startsWith('/api/industry/')){
-  try{return json(await industryAction(db,path.slice('/api/industry/'.length),p,{id,businessProfile,sourcePage,scan,auditExisting,qualityMap,hold,officialGuides,prospects,reviews,containsTopic,readBook,changeBook}))}
+  try{return json(await industryAction(db,path.slice('/api/industry/'.length),p,{id,businessProfile,sourcePage,scan,auditExisting,qualityMap,hold,officialGuides,prospects,reviews,containsTopic,readBook,changeBook,listingSites,helperRule}))}
   catch(e){if(/no such table: (?:main\.)?company_profiles/.test(e.message))throw Error('请先安装 0020 企业资料表');if(/no such table: (?:main\.)?outreach_account/.test(e.message))throw Error('请先安装 0019 账号台账数据表');if(/no such table: (?:main\.)?outreach_/.test(e.message))throw Error('请先安装 0018 行业推广数据表');throw e}
 }
 const listingRoute=path.match(/^\/api\/([a-z]+)\/(check|queue)$/);

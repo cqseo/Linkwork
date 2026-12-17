@@ -20,6 +20,20 @@ await save();
 await save({},400);
 const current=await plan();
 assert.deepEqual(current.profile.fields,fields);
+assert.equal(current.forms.length,32);
+assert.equal(new Set(current.forms.map(f=>f.entry)).size,current.forms.length);
+assert.equal(current.forms.filter(f=>f.helper).length,5);
+assert.equal(current.forms.filter(f=>f.source==='工作台接口').length,10);
+for(const form of current.forms){
+  assert(form.fields.length&&form.required.every(k=>form.fields.includes(k)));
+  assert(form.fields.every(k=>k==='website'||Object.hasOwn(fields,k)));
+  assert(form.review&&form.account&&form.manual);
+  assert(Object.keys(form.limits||{}).every(k=>form.fields.includes(k)));
+}
+assert.equal(current.forms.find(f=>f.name==='ensun').limits.description[0],100);
+assert.deepEqual(current.forms.find(f=>f.name==='Business Tool Vault').limits.description,[40,1200]);
+assert.equal(current.forms.find(f=>f.name==='Factodex').warning,true);
+assert(!current.forms.some(f=>f.name==='IndieLogs'));
 assert.equal(current.rows.find(r=>r.host==='ensun.io').template.fields[0],'company');
 assert(!current.rows.find(r=>r.host==='packagingoftheworld.com').template.fields.includes('company'));
 assert.deepEqual((await read(b)).fields,{});

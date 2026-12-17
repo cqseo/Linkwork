@@ -294,6 +294,58 @@ async function updateProfile(db,pr,p){
   if(!result.meta.changes)throw Error('资料已在其他窗口更新，请重新读取后再保存。');
   return {saved:true,revision:revision+1};
 }
+// A preview rule never authorizes a channel or changes a submission payload.
+// Ranges below describe the existing Linkwork connectors, not a live form scan.
+const connectorCopy={
+  listicle:[{brand:[2,60],tagline:[10,120],description:[80,1500]},'选择工具分类。','plain'],
+  neuronfeed:[{brand:[2,100],tagline:[5,160],description:[50,2000]},'仅限符合条件的 AI 项目，需管理邮箱。','english'],
+  develif:[{brand:[2,100],description:[20,500]},'选择分类并确认管理邮箱。','latin'],
+  listedstartups:[{brand:[2,120],tagline:[5,160],description:[20,4000]},'核对分类及公开路径。','text'],
+  postlaunchkit:[{brand:[2,100],tagline:[5,240],description:[20,500]},'核对分类及管理邮箱。','text'],
+  launchsignal:[{brand:[2,120],description:[20,2000]},'核对分类及管理邮箱。','text'],
+  makeroo:[{brand:[2,60],tagline:[5,100],description:[20,2000]},'仅限免费网页产品，需分类和管理邮箱。','line'],
+  curlship:[{},'另需本人确认管理邮箱。'],
+  builtindie:[{},'仅使用网站首页。'],
+  seventhfeed:[{},'先核对项目资格。']
+};
+const specialistForms=[
+  {name:'ensun',entry:'https://app.ensun.io/provider/claim',proof:'https://help.ensun.io/en/articles/4-how-to-claim-your-company',
+    fields:['company','website','description'],required:['company','website','description'],limits:{description:[100]},format:'secure',
+    account:'企业认领，同一邮箱不能认领多家企业。',review:'确认有权管理该企业，核对已有档案。',
+    manual:'所在地、成立年份、员工人数、行业和标签。Logo 可选，JPG 或 PNG，最大 2 MB。'},
+  {name:'Factodex',entry:'https://factodex.com/pages/for-manufacturers',proof:'https://factodex.com/pages/apply',
+    fields:['company','website','products'],required:[],account:'制造企业申请，各公司需单独提供资料。',
+    review:'平台可直接发布后再修改。Checked 级别起展示官网链接，Checked 链接带 nofollow。',warning:true,
+    manual:'本人核对国家、登记号、工作邮箱、联系人和电话，确认生产商身份、材料权利及发布授权。'},
+  {name:'Packaging of the World',entry:'https://packagingoftheworld.com/faq',fields:['brand','website'],required:[],
+    account:'账号登录，提交本人有权展示的包装作品。',review:'由编辑筛选设计作品，企业简介不能代替项目说明。',
+    manual:'准备项目说明、设计署名和作品图。最多 10 张 JPG、PNG 或 GIF，每张小于 3 MB。'}
+];
+export function formLibrary(officialGuides,listingSites,helperRule){
+  const forms=specialistForms.map(s=>({source:'官网说明',date:'2026-12-17',...s}));
+  for(const [host,g] of officialGuides){
+    if(!g.fields?.length||g.fee==='paid')continue;
+    const helper=helperRule(g.entry);
+    const fields=g.fields.map(k=>k==='name'?'brand':k);
+    const conversion=host==='conversiongems.com';
+    const account=g.flags.includes('login')?'需要登录或授权':g.mode==='quicklist'?'邮件验证':
+      g.flags.includes('accountless')||host==='businesstoolvault.com'?'有免注册途径':'账号要求待核';
+    forms.push({name:g.name,entry:g.entry,proof:g.proof,fields,account,
+      required:helper?.required.map(k=>k==='name'?'brand':k)|| (conversion?['brand','website']:[]),
+      limits:helper?.limits,helper:!!helper,source:'渠道指南',date:helper?.checked|| (conversion?'2026-12-17':g.date),
+      review:g.flags.includes('editorial')?'编辑审核':g.mode==='quicklist'?'验证邮箱后由平台审核':'审核方式待核',
+      manual:g.next,notice:g.note});
+  }
+  for(const site of listingSites){
+    const spec=connectorCopy[site.key];
+    if(!spec)continue;
+    const [limits,manual,format]=spec,fields=['website',...Object.keys(limits)];
+    forms.push({name:site.name,entry:site.entry,fields,required:fields,limits,format:format||'home',source:'工作台接口',
+      account:'当前接口不填写登录凭据',review:'收录以平台回执和公开页核验为准。',manual});
+  }
+  return forms;
+}
+
 function profileTemplate(row,guide){
   if(guide?.entry===row.entry&&guide.fields?.length){
     return {source:'渠道指南',fields:guide.fields.map(k=>k==='name'?'brand':k).filter(k=>k==='website'||Object.hasOwn(profileLimits,k))};
@@ -305,7 +357,7 @@ function profileTemplate(row,guide){
   return {source:'通用资料建议',fields:['brand','website','tagline','description','products','logo']};
 }
 
-export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan,auditExisting,qualityMap,hold,officialGuides,prospects,reviews,containsTopic,readBook,changeBook}){
+export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan,auditExisting,qualityMap,hold,officialGuides,prospects,reviews,containsTopic,readBook,changeBook,listingSites,helperRule}){
   const pid=id(p.project_id);
   const all=async(q,...args)=>(await db.prepare(q).bind(...args).all()).results;
   const pr=await db.prepare('SELECT * FROM projects WHERE id=?').bind(pid).first();
@@ -409,6 +461,8 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
     row.live=row.links.some(a=>a.state==='live'&&a.status==='live');
   }
   if(op==='list'){
+    const forms=formLibrary(officialGuides,listingSites,helperRule);
+    const byEntry=new Map(forms.map(f=>[f.entry,f]));
     const checks=await qualityMap(db,rows.map(r=>({url:r.entry})),pid);
     const research=await researchSignals(all,pid,rows,sourcePage);
     const latest=await all("SELECT url,json_extract(facts,'$[#-1]') hint FROM channel_checks WHERE checked IS NOT NULL "+
@@ -419,7 +473,8 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
       row.checkable=row.origin==='catalog'&&!officialGuides.get(row.host)?.noCheck&&!!sourcePage(row.entry);
       row.quality=checks.get(row.entry)||null;
       row.requirement=requirement(row);
-      row.template=profileTemplate(row,officialGuides.get(row.host));
+      const form=byEntry.get(row.entry);
+      row.template=form?{source:form.name==='ensun'?'企业认领建议':form.source,fields:form.fields}:profileTemplate(row,officialGuides.get(row.host));
       row.disagreement=(row.account==='none'&&['login','claim'].includes(row.requirement.kind))||
         (row.account==='register'&&row.requirement.kind==='none');
       [row.review,row.next]=reviewNext(row,hold(row.quality)||row.quality?.dismissed);
@@ -436,7 +491,7 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
     }
     const book=await readBook(db,pid,opportunities);
     registrationPlan(rows,book);
-    return {profile:await publicProfile(db,pr),book,project_id:pid,target:pr.url,industry:plans.length?plans.slice(0,2).map(x=>x.title).join(' / '):profile.industry,
+    return {forms,profile:await publicProfile(db,pr),book,project_id:pid,target:pr.url,industry:plans.length?plans.slice(0,2).map(x=>x.title).join(' / '):profile.industry,
       audience:plans[0]?.audience||profile.audience,pages,rows,research,
       strategies:plans.map(({title,audience,material,term})=>({title,audience,material,term})),
       peers:packaging?['packiro.com','epacflexibles.com','roastar.com']:[]};

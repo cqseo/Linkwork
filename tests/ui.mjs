@@ -304,6 +304,13 @@ async function walkthrough(){
   expect(!all('[data-channel="launchboosts.com"]').length&&!all('[data-channel="indielogs.com"]').length,'no paid or incompatible handoff');
   selectFilter('ghFee','free');
   expect(all('#ghRows tbody tr').length===17,'fee filter follows official price');
+  all('[data-channel="businesstoolvault.com"]')[0].click();
+  expect(ui('helperPanel')&&ui('helperCopy'),'reviewed business software helper');
+  ui('helperPanel').open=true;
+  ui('ghField-name').value='Fixture app';ui('ghField-description').value='short';
+  ui('helperCopy').click();
+  expect(ui('helperPanel').textContent.includes('40–1200'),'short business description blocked before copy');
+  ui('ghBack').click();await until(()=>!ui('ghGuide'),'close business helper');
   all('#ghStats button[data-group=simple]')[0].click();
   expect(all('#ghRows tbody tr').length===5&&!ui('ghRows').textContent.includes('RoboDebut'),'accountless without badges');
   expect(all('#ghRows tbody tr')[0].textContent.includes('Free Instead'),'simplest no-email option first');
@@ -665,6 +672,24 @@ async function walkthrough(){
   regTask().querySelector('[data-corp-preview]').click();
   expect(!ui('corpPanel').hidden&&ui('corpTarget').value==='ensun.io'&&ui('corpSummary').textContent.includes('企业认领'),'template from registration queue');
   expect(!ui('corp-company').value&&!ui('corp-brand').value&&!ui('corpPanel').querySelector('a'),'research keeps data internal');
+  expect(ui('formTotal').textContent.includes('32 套')&&ui('formRule').textContent.includes('同一邮箱'),'ensun claim policy');
+  ui('formLibrary').open=true;
+  selectFilter('formFilter','local');
+  expect(all('#formResults button').length===5,'five local helper templates');
+  ui('formQuery').value='toolvault';ui('formQuery').dispatchEvent(new Event('input'));
+  expect(all('#formResults button').length===1,'template search');
+  all('#formResults button')[0].click();
+  expect(ui('formRule').textContent.includes('仅研究预览')&&!ui('formRule').querySelector('a'),'no external handoff in research mode');
+  const setDescription=n=>{ui('corp-description').value='x'.repeat(n);ui('corp-description').dispatchEvent(new Event('input'))};
+  setDescription(39);expect(ui('formRule').textContent.includes('还差 1 个字符')&&ui('corpSummary').dataset.warn==='true','minimum minus one');
+  setDescription(40);expect(!ui('formRule').textContent.includes('还差'),'minimum accepted');
+  setDescription(1200);expect(!ui('formRule').textContent.includes('超出'),'maximum accepted');
+  setDescription(1201);expect(ui('formRule').textContent.includes('超出 1 个字符'),'maximum exceeded');
+  await widthCheck('library form constraints');
+  setDescription(0);
+  selectFilter('corpTarget','form:https://factodex.com/pages/for-manufacturers');
+  expect(ui('formRule').textContent.includes('nofollow')&&ui('formRule').textContent.includes('直接发布'),'factory publication warning');
+  selectFilter('corpTarget','ensun.io');
   ui('corpImport').click();
   expect(ui('corp-brand').value.includes('Mewepak')&&!ui('corp-company').value,'legal name must be manually supplied');
   ui('corp-company').value='Fixture Corp';ui('corp-brand').value='Fixture Brand';ui('corp-products').value='Printed bags';
@@ -678,7 +703,7 @@ async function walkthrough(){
   await until(()=>!ui('projects').disabled&&ui('corpStatus').textContent.includes('已保存本站'),'save public profile');
   all('[data-outreach=registration]')[0].click();
   regTask().querySelector('button').click();
-  expect(regTask().querySelector('textarea').value.includes('Printed bags')&&!regTask().querySelector('textarea').value.includes('Password'),'preview uses only saved fields');
+  expect(regTask().querySelector('textarea').value.includes('Fixture Corp')&&!regTask().querySelector('textarea').value.includes('Printed bags')&&!regTask().querySelector('textarea').value.includes('Password'),'claim preview uses scoped fields only');
   const accountSelect=regTask().querySelector('.regSave select');
   accountSelect.value='ready';accountSelect.dispatchEvent(new Event('change'));
   regTask().querySelector('.regSave button').click();
@@ -720,7 +745,7 @@ async function walkthrough(){
   selectFilter('projects','1');
   await until(()=>!ui('projects').disabled&&!ui('indWorkspace').hidden&&!ui('indScope').textContent.includes('mewepackaging.com'),'switch industry project');
   expect(ui('researchNotice').hidden&&ui('autoToggle'),'restore automation after project switch');
-  expect(!ui('corpLabels').value&&!ui('corpPanel').textContent.includes('Fixture Corp'),'clear profile drafts across projects');
+  expect(!ui('formQuery').value&&!ui('corpLabels').value&&!ui('corpPanel').textContent.includes('Fixture Corp'),'clear profile drafts across projects');
   expect(!ui('indRows').textContent.includes('Daily Coffee News')&&!ui('indText').value,'industry state isolated');
   selectFilter('projects','2');
   await until(()=>!ui('projects').disabled&&ui('indScope').textContent.includes('supplier.example.org'),'second manufacturer');
@@ -776,7 +801,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),90000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, ten directories with eligibility and quick checks, GitHub sync and selection, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, industry plans, registration queue, shared account linking and unlinking, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, ten directories with eligibility and quick checks, GitHub sync and selection, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, industry plans, registration queue, form templates and constraints, shared account linking and unlinking, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){

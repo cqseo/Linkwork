@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {fixture,page} from './harness.mjs';
-import {classify,matchForm,helperFiles,helperArchive} from '../data/form-tools.mjs';
+import {classify,matchForm,helperFiles,helperArchive,helperRule} from '../data/form-tools.mjs';
 import {appendCommunity} from '../data/community.mjs';
 import {siteKey} from '../data/github-sync.mjs';
 const entry='https://fixture.example.net/apply',target='https://project.example.org/';
@@ -28,6 +28,12 @@ for(const label of ['Product name','Brand name','品牌名称','网站名称'])a
 assert(!classify({type:'text',label:'Company name',name:'product_name'},true)?.source);
 const list=[];appendCommunity(list,4,siteKey);assert.equal(list.length,585);
 appendCommunity(list,4,siteKey);assert.equal(list.length,585);
+const vault='https://www.businesstoolvault.com/submit/';
+assert.deepEqual(helperRule(vault).limits.description,[40,1200]);
+assert.equal(helperRule(vault).representative,true);
+assert.equal(helperRule(vault+'?other=1'),null);
+assert.equal(helperRule('https://factodex.com/pages/apply'),null);
+assert.equal(helperRule('https://www.realrank.lol/submit').limits.description[0],100);
 const files=helperFiles();
 assert.deepEqual(JSON.parse(files['manifest.json']).permissions,['activeTab','scripting']);
 assert(!/fetch\(|\.click\(|\.submit\(|localStorage|XMLHttpRequest/.test(files['popup.js']));
