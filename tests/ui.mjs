@@ -640,6 +640,31 @@ async function walkthrough(){
   await until(()=>!ui('bookEdit').open&&!ui('projects').disabled&&ui('bookRows').textContent.includes('展会业务组'),'saved book');
   expect(ui('bookRows').textContent.includes('mewepackaging.com'),'site linked');
   await widthCheck('account book');
+  all('[data-outreach=registration]')[0].click();
+  all('[data-reg-group=person]')[0].click();
+  expect(ui('regScope').value==='person'&&all('[data-reg-group=person]')[0].getAttribute('aria-pressed')==='true','registration group shortcut');
+  selectFilter('regScope','verify');
+  const regTask=()=>all('[data-reg-host="ensun.io"]')[0];
+  expect(regTask()&&all('.regTask').length===1,'current progress before linked account readiness');
+  regTask().querySelector('button').click();
+  const brief=regTask().querySelector('details');
+  brief.open=true;
+  expect(!regTask().querySelector('a')&&brief.querySelector('textarea').value.includes('mewepackaging.com')&&
+    !brief.querySelector('textarea').value.includes('展会业务组'),'research task uses public data only');
+  await widthCheck('registration checklist');
+  const accountSelect=regTask().querySelector('.regSave select');
+  accountSelect.value='ready';accountSelect.dispatchEvent(new Event('change'));
+  regTask().querySelector('.regSave button').click();
+  await until(()=>!ui('projects').disabled&&!regTask(),'verification task resolved');
+  selectFilter('regScope','ready');
+  expect(regTask(),'ready tasks searchable');
+  selectFilter('regScope','claim');
+  expect(!regTask(),'no duplicate claim');
+  ui('regReset').click();
+  selectFilter('regCost','free');
+  expect(!regTask()&&ui('regRows').textContent.includes('Packaging of the World'),'free registration filter');
+  ui('regSearch').value='no-result.invalid';ui('regSearch').dispatchEvent(new Event('input'));
+  expect(!all('.regTask').length,'filter registration by host');
   all('[data-outreach=topics]')[0].click();
   expect(all('#indIdeas li').length===20,'topic route cards');
   await widthCheck('industry topics');
@@ -671,6 +696,12 @@ async function walkthrough(){
   expect(!ui('indRows').textContent.includes('Daily Coffee News')&&!ui('indText').value,'industry state isolated');
   selectFilter('projects','2');
   await until(()=>!ui('projects').disabled&&ui('indScope').textContent.includes('supplier.example.org'),'second manufacturer');
+  all('[data-outreach=registration]')[0].click();
+  expect(!ui('regSearch').value&&ui('regCost').value==='all','registration filters reset on project switch');
+  selectFilter('regScope','reuse');
+  expect(regTask()&&regTask().textContent.includes('可复用账号'),'reuse beats new registration');
+  regTask().querySelector('button').click();
+  expect(regTask().querySelector('a')&&!regTask().querySelector('textarea').value.includes('mewepackaging.com'),'separate website brief');
   all('[data-outreach=book]')[0].click();
   selectFilter('bookScope','available');
   expect(all('[data-book-link="available"]').length===1,'verified reuse option');
@@ -717,7 +748,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),90000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, ten directories with eligibility and quick checks, GitHub sync and selection, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, industry plans, shared account linking and unlinking, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, ten directories with eligibility and quick checks, GitHub sync and selection, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, industry plans, registration queue, shared account linking and unlinking, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){

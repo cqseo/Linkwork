@@ -191,6 +191,53 @@ async function researchSignals(all,pid,rows,sourcePage){
     .sort((a,b)=>b.found-a.found||b.pending-a.pending||a.host.localeCompare(b.host));
   return {pages:pages.length,hosts:groups.size,pending,found,details};
 }
+// One current step per platform. Reading a plan never writes a task or contacts a platform.
+export function registrationStep(row,accounts=[]){
+  const req=row.requirement,flags=req.flags;
+  const linked=accounts.find(a=>a.action==='linked');
+  const reuse=accounts.some(a=>a.action==='available');
+  const cautions=[];
+  if(row.fee==='paid')cautions.push('涉及付费，先确认预算');
+  if(row.region!=='global'||row.kind==='地区待核')cautions.push('核对注册地与服务地区');
+  if(row.review==='print')cautions.push('确认是否提供线上收录');
+  if(flags.includes('badge'))cautions.push('核对徽章和展示期限');
+  if(flags.includes('specific')||flags.includes('maker'))cautions.push('核对申请人资格');
+  if(row.fee==='unknown')cautions.push('费用待确认');
+  const step=(kind,hint)=>({kind,hint,cautions});
+  if(row.review==='hold')return step('paused',row.next);
+  if(row.live||['sent','listed'].includes(row.stage))return step('tracked','已进入发布跟进，避免重复申请。');
+  if(row.disagreement||req.kind==='conflict'||row.origin==='history')
+    return step('rules','核对官网最新要求与原记录，暂不建议新建账号。');
+  if(linked?.needs_review||linked?.status==='blocked')
+    return step('book','已关联的账号受限或超出使用规则，先核对台账。');
+  if(row.account==='verify'||linked?.status==='verify')
+    return step('verify','由本人核实邮箱或企业身份，完成后更新对应记录。');
+  if(row.account==='expired'||linked?.status==='expired')
+    return step('expired','由本人检查原账号的访问权限，避免重复注册。');
+  if(row.account==='ready'||linked?.status==='ready')
+    return step('ready',linked?'台账已关联可用账号，单站进度仍独立。':'已记录账号可用，无需重复注册。');
+  if(row.priority==='conditions'||flags.includes('maker'))
+    return step('conditions','先确认申请条件，符合要求后再处理账号。');
+  if(req.kind==='email'||req.observed==='email')
+    return step('email','平台提示需要验证邮箱，先核对邮箱归属，尚未发起验证。');
+  if(row.account==='none'||req.kind==='none')return step('exempt','有免注册记录，仍需核实当前规则。');
+  if(reuse)return step('reuse','已有可关联的账号，确认企业授权与名额后可复用。');
+  if(accounts.length)return step('book','同平台有账号记录，需核对状态、多站规则或名额。');
+  if(req.kind==='claim')return step('claim','先查找现有企业资料，核实认领资格与授权人。');
+  if(req.kind==='login'||row.account==='register')
+    return step('register','先核对已有账号和登录方式，确认需要后再由本人注册。');
+  return step('rules','查看平台申请说明，确认是否要求注册、登录或验证。');
+}
+function registrationPlan(rows,book){
+  const byHost=new Map();
+  for(const item of book||[]){
+    if(item.status==='archived')continue;
+    if(!byHost.has(item.host))byHost.set(item.host,[]);
+    byHost.get(item.host).push(item);
+  }
+  for(const row of rows)row.setup=registrationStep(row,byHost.get(row.host));
+}
+
 function reviewNext(row,held){
   if(held)return ['hold','入口暂停或不可用，先复查渠道'];
   if(row.stage==='skip'||row.account==='blocked')return ['hold','已暂缓或资格受限'];
@@ -330,7 +377,9 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
       delete row.initial;delete row.flags;delete row.date;
 
     }
-    return {book:await readBook(db,pid,opportunities),project_id:pid,target:pr.url,industry:plans.length?plans.slice(0,2).map(x=>x.title).join(' / '):profile.industry,
+    const book=await readBook(db,pid,opportunities);
+    registrationPlan(rows,book);
+    return {book,project_id:pid,target:pr.url,industry:plans.length?plans.slice(0,2).map(x=>x.title).join(' / '):profile.industry,
       audience:plans[0]?.audience||profile.audience,pages,rows,research,
       strategies:plans.map(({title,audience,material,term})=>({title,audience,material,term})),
       peers:packaging?['packiro.com','epacflexibles.com','roastar.com']:[]};
