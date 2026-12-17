@@ -89,6 +89,7 @@ console.log('NHS duplicate and consent guards passed');
 
 await import('./form-tools.mjs');
 await import('./industry.mjs');
+await import('./research.mjs');
 await import('./recommendations.mjs');
 await import('./exchanges.mjs');
 await import('./wordpress.mjs');

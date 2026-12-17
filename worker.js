@@ -14,7 +14,7 @@ const clip=(v,n=1500)=>String(v??'').trim().slice(0,n);
 function url(v){const s=clip(v,2048); if(!s)throw Error('请输入网址');const u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(u.hostname)||/\.(local|internal|localhost|test|invalid|example|onion)$/i.test(u.hostname))throw Error('只允许公开域名');u.hash='';return u.href}
 const domain=u=>new URL(u).hostname.replace(/^www\./,'').toLowerCase();
 const id=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw Error('无效 ID');return n};
-async function fetchHTML(value,redirects=true){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.28 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();if(!redirects)throw Error('目录查询发生跳转');u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,robots:r.headers.get('X-Robots-Tag'),r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
+async function fetchHTML(value,redirects=true){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.29 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();if(!redirects)throw Error('目录查询发生跳转');u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,robots:r.headers.get('X-Robots-Tag'),r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
 async function scan(value,withInvite=false,redirects=true){const {u,r,robots:headerRobots}=await fetchHTML(value,redirects);let title='',description='',lang='',topics='',robots=headerRobots||'',links=[],forms=0;let active=null,base='',invitation='';
   // A public Schema.org context is evidence of machine-readable markup only.
   // Never store script contents or infer platform approval from them.
@@ -1403,10 +1403,15 @@ async function qualityCron(env){
       let summary;
       try{
         const pr=await db.prepare('SELECT * FROM projects WHERE id=?').bind(job.project_id).first();
-        const terms=[job.topic],profile={tags:terms};
-        const items=await searchWeb(env,job.topic+' ("submit your site" OR "get listed" OR "write for us" OR "提交网站" OR "投稿")');
-        const rows=searchCandidates(items,pr,profile).map(x=>({...x,origin:'daily',category:detectEntry(tokenize(x.name+' '+x.description+' '+new URL(x.url).pathname))}));
-        summary='上次检索新增 '+await recordLeads(db,pr,rows)+' 个候选入口';
+        if(researchOnly(env,pr.url)){
+          await db.prepare("UPDATE channel_schedule SET enabled=0 WHERE project_id=?").bind(pr.id).run();
+          summary='仅研究，已停止每日搜索';
+        }else{
+          const terms=[job.topic],profile={tags:terms};
+          const items=await searchWeb(env,job.topic+' ("submit your site" OR "get listed" OR "write for us" OR "提交网站" OR "投稿")');
+          const rows=searchCandidates(items,pr,profile).map(x=>({...x,origin:'daily',category:detectEntry(tokenize(x.name+' '+x.description+' '+new URL(x.url).pathname))}));
+          summary='上次检索新增 '+await recordLeads(db,pr,rows)+' 个候选入口';
+        }
       }catch{summary='检索失败，请核对搜索配置与额度。下次到期再试'}
       await db.prepare('UPDATE channel_schedule SET summary=? WHERE project_id=? AND next_search=?').bind(summary,job.project_id,job.next_search).run();
     }
@@ -2888,6 +2893,13 @@ async function runAutomation(env,pid=null){
   const summary={checked:0,added:0,rechecked:0,live:0,followup:'none',errors:[]};
   try{
     const pr=await db.prepare('SELECT * FROM projects WHERE id=?').bind(job.project_id).first();
+    if(researchOnly(env,pr.url)){
+      // Retire any old grants when a previously active domain becomes research-only.
+      await db.batch([db.prepare('UPDATE project_automation SET enabled=0,audit_queue=NULL WHERE project_id=? AND claim=?').bind(pr.id,claim),
+        cancelDelivery(db,pr.id),clearListingDraft(db,pr.id)]);
+      summary.errors.push(researchMessage);
+      return summary;
+    }
     try{
       const matched=await automationCatalog(db,pr);
       const scope='(('+leadScope+') OR q.url IN (SELECT value FROM json_each(?)))';
@@ -2959,6 +2971,42 @@ async function automationAction(env,path,p){
   throw Error('请确认本项目的自动运行设置');
 }
 
+// Operator policy applies to the stored project, including sibling URLs on the same domain.
+// It cannot be cleared by a saved browser setting, an old preview, or a request body.
+function researchOnly(env,target){
+  if(!env.RESEARCH_ONLY_DOMAINS)return false;
+  const host=domain(target).replace(/\.$/,'');
+  return String(env.RESEARCH_ONLY_DOMAINS).toLowerCase().split(/[,\s]+/).some(value=>{
+    const name=value.replace(/^www\./,'').replace(/\.$/,'');
+    return name&&(host===name||host.endsWith('.'+name));
+  });
+}
+const researchMessage='该网站仅供研究。可以整理资料和核验公开来源，已停用发布、试填、定时运行与付费扩展。';
+const researchReads=new Set([
+  'industry/list','industry/page','industry/save','industry/verify',
+  'competitors/read','competitors/start','competitors/next','competitors/retry','competitors/save',
+  'recommendations','discover','catalog/match','catalog/add','catalog/save','import','resources','resources/edit',
+  'exchanges/check','exchanges/save','assets/audit','verify','monitor/run','monitor/asset',
+  'github/list','github/save','github/sync','quality/list','quality/check','quality/collect',
+  'quality/prospects','quality/save-prospects','quality/dismiss','quality/approve','quality/add','quality/pause',
+  'automation/cancel','submissions/cancel','draft','draft/save','recipe/suggest'
+]);
+function permittedResearch(op,p){
+  if(op==='automation/settings'||op==='quality/daily')return p.enabled===false;
+  if(op==='exchanges/wordpress')return ['remove','disconnect'].includes(p.op);
+  return researchReads.has(op)&&!p.online&&!p.ai&&!p.use_ai;
+}
+async function enforceResearch(env,path,p){
+  if(!env.RESEARCH_ONLY_DOMAINS)return;
+  const op=path.slice(5);
+  if(permittedResearch(op,p))return;
+  // The legacy single task endpoint only accepts a resource ID.
+  const project=op==='tasks'?
+    await env.DB.prepare('SELECT p.url FROM projects p JOIN resources r ON r.project_id=p.id WHERE r.id=?').bind(id(p.id)).first():
+    p.project_id!=null?await env.DB.prepare('SELECT url FROM projects WHERE id=?').bind(id(p.project_id)).first():null;
+  if(project&&researchOnly(env,project.url))throw Error(researchMessage);
+}
+
 export default {async scheduled(event,env,ctx){
   ctx.waitUntil(runAutomation(env).catch(e=>{if(!missingAutomation(e))throw e}));
   ctx.waitUntil(qualityCron(env));
@@ -2969,7 +3017,7 @@ export default {async scheduled(event,env,ctx){
   ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
 if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.28',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.29',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -2995,6 +3043,7 @@ if(m){
   const resources=await all('SELECT r.*,t.id task_id,t.state task_state,t.detail task_detail,t.updated task_updated,e.draft_json,e.recipe_json,e.preview_json,e.preview_at,e.attempt_at,e.outcome_json FROM resources r LEFT JOIN tasks t ON r.id=t.resource_id LEFT JOIN execution_plans e ON t.id=e.task_id WHERE r.project_id=? ORDER BY category,id',pid);
   if(project){
     const checks=await qualityMap(db,[...resources,...listingSites.map(s=>({url:s.entry}))],pid);
+    project.research_only=researchOnly(env,project.url);
     project.seventh_eligible=seventhEligible(project);
     project.neuron_eligible=neuronEligible(project);
     project.held_directories=listingSites.map(s=>s.entry).filter(entry=>hold(checks.get(entry))||checks.get(entry)?.dismissed);
@@ -3022,8 +3071,9 @@ return json({error:'Not found'},404)}
 if(req.method!=='POST')return json({error:'Method not allowed'},405);
 if(req.headers.get('Origin')&&req.headers.get('Origin')!==new URL(req.url).origin)return json({error:'Invalid origin'},403);
 const body=await req.text();if(body.length>(path==='/api/competitors/start'?320000:50000))throw Error('请求过大');const p=JSON.parse(body);
+await enforceResearch(env,path,p);
 if(path.startsWith('/api/industry/')){
-  try{return json(await industryAction(db,path.slice('/api/industry/'.length),p,{id,businessProfile,sourcePage,scan,auditExisting}))}
+  try{return json(await industryAction(db,path.slice('/api/industry/'.length),p,{id,businessProfile,sourcePage,scan,auditExisting,qualityMap,hold}))}
   catch(e){if(/no such table: (?:main\.)?outreach_/.test(e.message))throw Error('请先安装 0018 行业推广数据表');throw e}
 }
 const listingRoute=path.match(/^\/api\/([a-z]+)\/(check|queue)$/);

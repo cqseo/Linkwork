@@ -65,7 +65,48 @@ function audienceFor(url){
   return routes.find(([, ,suffix])=>samePath(path,suffix))?.[0]||'custom';
 }
 
-export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan,auditExisting}){
+// Reuse only the most recent run for this project. A queued URL or a peer
+// citation is never proof of a backlink to the project, nor an approved entry.
+async function researchSignals(all,pid,rows,sourcePage){
+  const pages=await all("SELECT source_url,state,checked,CASE WHEN state='found' THEN json_extract(evidence,'$.refs') END refs "+
+    "FROM competitor_pages WHERE run_id=(SELECT id FROM competitor_runs WHERE project_id=? ORDER BY created DESC,rowid DESC LIMIT 1) ORDER BY id",pid);
+  const groups=new Map();
+  let pending=0,found=0;
+  for(const page of pages){
+    const url=sourcePage(page.source_url);
+    if(!url)continue;
+    const host=platform(url);
+    if(!groups.has(host))groups.set(host,{pending:0,sources:[],peers:[]});
+    const group=groups.get(host);
+    if(['queued','reading'].includes(page.state)){pending++;group.pending++;continue}
+    if(page.state!=='found'||!page.checked||!page.refs)continue;
+    const peers=[...new Set(JSON.parse(page.refs).map(r=>r.peer).filter(Boolean))];
+    if(!peers.length)continue;
+    found++;
+    group.sources.push({url,peers,checked:page.checked});
+    group.peers=[...new Set([...group.peers,...peers])];
+  }
+  for(const row of rows)row.research=groups.get(row.host)||null;
+  const details=[...groups].map(([host,g])=>({host,pending:g.pending,found:g.sources.length,peers:g.peers}))
+    .sort((a,b)=>b.found-a.found||b.pending-a.pending||a.host.localeCompare(b.host));
+  return {pages:pages.length,hosts:groups.size,pending,found,details};
+}
+function reviewNext(row,held){
+  if(held)return ['hold','入口暂停或不可用，先复查渠道'];
+  if(row.stage==='skip'||row.account==='blocked')return ['hold','已暂缓或资格受限'];
+  if(row.live)return ['live','已核验目标页直链'];
+  if(['sent','listed'].includes(row.stage))return ['verify','核对公开发布页及目标网址'];
+  if(row.fee==='paid')return ['paid','收费渠道，先了解费用'];
+  if(row.region!=='global'||row.kind==='地区待核')return ['region','核对企业注册地与准入条件'];
+  if(row.kind==='采购目录'&&row.note.includes('年刊'))return ['print','确认是否提供网页版目录'];
+  if(row.research?.sources.length)return ['peer','查看同行出处，核对申请规则'];
+  if(row.research?.pending)return ['pending','先核验同行来源页'];
+  if(row.account==='register'||row.account==='verify'||row.account==='expired')return ['account','核对账号要求与企业授权'];
+  if(row.fee==='unknown')return ['fee','先确认是否收费'];
+  return ['rules','核对内容要求与链接规则'];
+}
+
+export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan,auditExisting,qualityMap,hold}){
   const pid=id(p.project_id);
   const all=async(q,...args)=>(await db.prepare(q).bind(...args).all()).results;
   const pr=await db.prepare('SELECT * FROM projects WHERE id=?').bind(pid).first();
@@ -138,8 +179,16 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
     row.links=assets.filter(a=>platform(a.live_url)===row.host&&samePath(a.target_url,row.landing));
     row.live=row.links.some(a=>a.state==='live'&&a.status==='live');
   }
-  if(op==='list')return {project_id:pid,target:pr.url,industry:profile.industry,audience:profile.audience,pages,rows,
-    peers:packaging?['packiro.com','epacflexibles.com','roastar.com']:[]};
+  if(op==='list'){
+    const checks=await qualityMap(db,rows.map(r=>({url:r.entry})),pid);
+    const research=await researchSignals(all,pid,rows,sourcePage);
+    for(const row of rows){
+      row.quality=checks.get(row.entry)||null;
+      [row.review,row.next]=reviewNext(row,hold(row.quality)||row.quality?.dismissed);
+    }
+    return {project_id:pid,target:pr.url,industry:profile.industry,audience:profile.audience,pages,rows,research,
+      peers:packaging?['packiro.com','epacflexibles.com','roastar.com']:[]};
+  }
   const row=opportunities.get(p.host);
   if(!row||row.entry!==p.entry||row.revision!==p.revision)throw Error('渠道或进度已变更，请刷新列表');
   const page=pages.find(a=>a.url===p.landing);

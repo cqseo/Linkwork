@@ -600,6 +600,13 @@ async function walkthrough(){
   all('[data-tab=industry]')[0].click();
   await until(()=>!ui('indWorkspace').hidden&&ui('indRows').textContent.includes('Daily Coffee News'),'industry plan');
   expect(ui('indAudience').textContent.includes('20 个选题'),'packaging topics');
+  expect(!ui('researchNotice').hidden&&!ui('autoToggle')&&!ui('autoRun'),'research policy shown');
+  selectFilter('indFee','free');
+  expect(ui('indRows').textContent.includes('Roast Magazine')&&!ui('indRows').textContent.includes('Daily Coffee News'),'free routes only');
+  selectFilter('indSignal','peers');
+  expect(!all('#indRows [data-vendor]').length,'no fabricated evidence');
+  ui('indClear').click();
+  expect(ui('indRows').textContent.includes('Daily Coffee News'),'reset filters');
   await widthCheck('industry plan');
   all('[data-outreach=accounts]')[0].click();
   all('[data-vendor="ensun.io"]')[0].click();
@@ -620,9 +627,22 @@ async function walkthrough(){
   expect(ui('assetList').textContent.includes('coffee-tea'),'archived exact landing');
   ui('indPeers').click();
   expect(!ui('view-competitors').hidden&&ui('peerDomains').value.includes('roastar.com')&&!ui('peerOnline').checked,'no paid search');
+  await until(()=>!ui('peerStart').disabled,'research import available');
+  ui('peerInput').value='https://dailycoffeenews.com/peer/';
+  ui('peerStart').click();
+  await until(()=>!ui('peerStart').disabled&&ui('peerStatus').textContent.includes('核验完成'),'research read');
   all('[data-tab=industry]')[0].click();
+  await until(()=>!ui('indResearch').hidden&&ui('indBreakdown').textContent.includes('roastar.com'),'source summary');
+  ui('indResearchInfo').click();
+  selectFilter('indSignal','peers');
+  expect(all('#indRows [data-vendor]').length===1,'only confirmed peer channels');
+  await widthCheck('research sources');
+  all('[data-vendor="dailycoffeenews.com"]')[0].click();
+  expect(ui('indSourceLinks').textContent.includes('roastar.com'),'source detail');
+  ui('indClose').click();
   selectFilter('projects','1');
   await until(()=>!ui('projects').disabled&&!ui('indWorkspace').hidden&&!ui('indScope').textContent.includes('mewepackaging.com'),'switch industry project');
+  expect(ui('researchNotice').hidden&&ui('autoToggle'),'restore automation after project switch');
   expect(!ui('indRows').textContent.includes('Daily Coffee News')&&!ui('indText').value,'industry state isolated');
   frame.contentWindow.confirm=originalConfirm;
 

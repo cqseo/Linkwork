@@ -318,6 +318,16 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 #qcSummary,#qcItems p{margin:10px 0}
 #qcPages{justify-content:center}
 @media(max-width:600px){#view-quality .row{flex-wrap:wrap}#qcRun{width:100%}#view-quality .spacer{display:none}}
+#researchNotice,#indResearch{padding:11px 14px;margin:0 0 14px;background:#edf6f3;color:#17513f;border:1px solid #c1dfd2;border-radius:10px;font-size:13px;line-height:1.65}
+#researchNotice strong{margin-right:10px}
+#indResearch{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+#indResearch details{min-width:0;flex:1 1 420px}
+#indResearch summary{cursor:pointer;font-weight:600}
+#indBreakdown>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px 14px;border-top:1px solid #c1dfd2;margin-top:7px;padding-top:7px}
+#indResearch[hidden],.researchMode :is(#analyzeAI,#discoverOnline,#qcDailyRow,#exOnline,#peerOnlineLabel,#exWpOpen,#selectReady,#batchTasks,#selectionCount,#executionPanel){display:none!important}
+#indReviewTools{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+#indReviewTools select{max-width:100%;width:auto;min-width:0;flex:1 1 125px}
+#indSourceLinks{display:grid;gap:6px;margin:10px 0}
 #view-industry,#indEdit{overflow-wrap:anywhere}
 #view-industry .page-intro,#view-industry .panel-head,#indEdit .row{flex-wrap:wrap;gap:12px}
 #view-industry .page-intro{justify-content:space-between}
@@ -354,7 +364,8 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1>进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
 <div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="industry"><svg><use href="#i-globe"/></svg>行业推广</button><button data-tab="competitors"><svg><use href="#i-search"/></svg>竞品外链</button><button data-tab="exchanges"><svg><use href="#i-logo"/></svg>友链交换<span class="spacer"></span><small id="navExchanges" style="color:inherit"></small></button><button data-tab="quality"><svg><use href="#i-check"/></svg>资源检查</button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
-<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.28 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.29 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div id="researchNotice" hidden><strong>仅研究</strong>可筛选渠道、整理草稿和核验公开页面。已停用发布、试填、定时运行和付费扩展。</div>
 <div id="view-overview"><div class="page-intro"><div><div class="eyebrow">Overview</div><h1 style="margin-top:5px">外链工作台</h1><p>发现适合你的网站的推广机会，管理每一条发布成果。</p></div><button id="refresh" class="secondary">刷新数据</button></div>
 <section class="panel welcome" id="addPanel"><div><div class="eyebrow">01 / Website analysis</div><h2>输入网址，找到值得申请的外链</h2><p>自动识别业务和潜在受众，按相关性排列渠道，列出费用和发布要求。</p><div class="urlbar"><input id="website" placeholder="https://your-website.com" aria-label="网站网址" inputmode="url"><button id="addProject" class="primary">查找外链 <svg><use href="#i-arrow"/></svg></button></div><div class="discoveryOptions">
 <label title="使用 Workers AI 分析网页内容"><input id="optAI" type="checkbox" disabled> AI 分析</label>
@@ -412,6 +423,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
     <section class="panel indIntro">
       <div class="panel-head"><div><div class="eyebrow">推广计划</div><h2 id="indIndustry"></h2><p id="indAudience" class="hint"></p></div><button id="indPeers">带入同行对比 ↗</button></div>
       <div id="indStats"></div>
+      <div id="indResearch" hidden><details><summary id="indResearchInfo"></summary><div id="indBreakdown"></div></details><button data-go="competitors">查看竞品外链</button></div>
       <div class="row" id="indTabs">
         <button data-outreach="channels">渠道与进度</button><button data-outreach="accounts">平台账号</button><button data-outreach="topics">页面与选题</button>
       </div>
@@ -422,6 +434,11 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
           <select id="indRoute" aria-label="按落地页筛选"></select>
           <select id="indFilter" aria-label="按进度筛选"></select>
           <select id="indGate" aria-label="按账号状态筛选"></select>
+        </div>
+        <div id="indReviewTools">
+          <select id="indFee" aria-label="按费用筛选"></select>
+          <select id="indSignal" aria-label="按渠道证据筛选"></select>
+          <button id="indClear">清空筛选</button>
         </div>
         <p class="hint" id="indHint"></p>
         <div id="indRows"></div>
@@ -438,7 +455,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 </div>
 <dialog id="indEdit" aria-labelledby="indName">
   <div class="row"><h2 id="indName"></h2><span class="spacer"></span><button id="indClose">关闭</button></div>
-  <p class="hint" id="indNote"></p><div id="indVisit" class="row"></div>
+  <p class="hint" id="indNote"></p><div id="indVisit" class="row"></div><div id="indSourceLinks"></div>
   <div class="indPair">
     <label>账号进度<select id="indAccount"></select></label>
     <label>登录方式<select id="indMethod"></select></label>
@@ -720,13 +737,20 @@ function stats(){const resources=state?.resources||[],assets=state?.assets||[],k
 function noProject(){indReset();clearCatalog();delete $('topic').dataset.pid;executionTask=null;$('executionPanel').hidden=true;state=null;$('workspace').hidden=true;$('firstHelp').hidden=false;$('manual').hidden=true;$('importPanel').hidden=true;selected.clear();$('aiResult').hidden=true;$('planResult').hidden=true;stats();render()}
 async function projects(){const data=await api('projects');projectsData=data;$('projects').replaceChildren(new Option('选择网站',''));for(const p of data)$('projects').append(new Option(p.title+' · '+p.url,p.id));if(pid&&!data.some(p=>p.id===pid))pid=null;if(!pid&&data.length)pid=data[0].id;if(pid){$('projects').value=pid;await load()}else noProject()}
 async function load(){const next=await api('projects/'+pid);if(!next.project)throw Error('项目不存在');state=next;$('workspace').hidden=false;$('firstHelp').hidden=true;$('manual').hidden=false;$('importPanel').hidden=false;$('title').textContent=state.project.title;$('description').textContent=state.project.url+' · '+(state.project.description||'暂无页面描述');$('topics').textContent='页面主题：'+(state.project.topics||'待确认')+' · '+(state.project.lang||'语言未知');if($('topic').dataset.pid!==String(pid)){indReset();clearCatalog();selected.clear();executionTask=null;$('executionPanel').hidden=true;$('aiResult').hidden=true;$('planResult').hidden=true;$('topic').value=state.project.title;$('matchTags').value='';$('market').value='global';$('matchLanguage').value='any';$('matchSummary').hidden=true;$('topic').dataset.pid=String(pid)}stats();render();if(activeTab==='industry')await indLoad()}
-function selection(){const valid=new Set((state?.resources||[]).filter(x=>x.entry_verified&&!x.task_id).map(x=>x.id));for(const n of selected)if(!valid.has(n))selected.delete(n);$('selectionCount').textContent='已选择 '+selected.size+' 条';$('batchTasks').disabled=!selected.size;$('selectReady').disabled=!valid.size}function render(){drawAudit();drawRecommendations();drawExchanges();drawCompetitors();selection();const list=$('resourceList'),tasks=$('taskList'),assets=$('assetList');list.replaceChildren();tasks.replaceChildren();assets.replaceChildren();$('export').disabled=!state?.assets.length;$('opportunityCount').textContent=state?String(state.resources.length):'—';if(!state){for(const [d,i] of [[list,'search'],[tasks,'task'],[assets,'logo']])d.append(empty(i,'还没有选择网站','先在工作台添加或选择一个网站。'));return}
+function selection(){const valid=new Set((state?.resources||[]).filter(x=>x.entry_verified&&!x.task_id).map(x=>x.id));for(const n of selected)if(!valid.has(n))selected.delete(n);$('selectionCount').textContent='已选择 '+selected.size+' 条';$('batchTasks').disabled=!selected.size;$('selectReady').disabled=!valid.size}function render(){
+  const restricted=!!state?.project.research_only;
+  $('app').classList.toggle('researchMode',restricted);
+  $('researchNotice').hidden=!restricted;
+  if(restricted)$('optAI').checked=$('optOnline').checked=false;
+  $('optAI').disabled=restricted||!capabilities?.ai;
+  $('optOnline').disabled=restricted||!capabilities?.search;
+  drawAudit();drawRecommendations();drawExchanges();drawCompetitors();selection();const list=$('resourceList'),tasks=$('taskList'),assets=$('assetList');list.replaceChildren();tasks.replaceChildren();assets.replaceChildren();$('export').disabled=!state?.assets.length;$('opportunityCount').textContent=state?String(state.resources.length):'—';if(!state){for(const [d,i] of [[list,'search'],[tasks,'task'],[assets,'logo']])d.append(empty(i,'还没有选择网站','先在工作台添加或选择一个网站。'));return}
 const filtered=state.resources.filter(x=>($('category').value==='all'||x.category===$('category').value)&&($('fee').value==='all'||x.fee===$('fee').value)&&($('attribute').value==='all'||x.attr===$('attribute').value));if(!filtered.length)list.append(empty('search','暂无符合条件的外链机会','在工作台发现资源，或手动添加已经找到的发布入口。'));
-for(const [c,title] of Object.entries(cats)){const rows=filtered.filter(x=>x.category===c);if(!rows.length)continue;const h=el('h3',title,'group-title');h.append(el('span',String(rows.length),'count'));list.append(h);const group=table(['站点 / 发布入口','相关性与操作门槛','费用 / 属性','核实状态','操作'],rows.map(r=>{const bar=el('div');if(r.url==='https://launch.ignlab.net/'&&!r.task_id)bar.append(trackIgnlabButton(r));if(r.entry_verified&&!r.task_id){const ch=el('input');ch.type='checkbox';ch.checked=selected.has(r.id);ch.setAttribute('aria-label','选择 '+r.name);ch.onchange=()=>{if(ch.checked&&selected.size>=30){ch.checked=false;message('每批最多选择30条',true);return}if(ch.checked)selected.add(r.id);else selected.delete(r.id);selection()};bar.append(ch)}bar.append(btn('编辑',async()=>{const f=prompt('费用：free / paid / unknown',r.fee);if(f===null)return;const a=prompt('链接属性：follow / nofollow / sponsored / ugc / unknown',r.attr);if(a===null)return;const reason=prompt('相关性切入点',r.reason||'');if(reason===null)return;const notes=prompt('操作门槛及平台规则',r.notes||'');if(notes===null)return;await api('resources/edit',{project_id:pid,id:r.id,fee:f,attr:a,reason,notes});await load()}));bar.append(btn('检查入口',async()=>{const out=await api('check',{id:r.id});const entries=(out.candidate_entries||[]).map(x=>x.label+' · '+x.url).join('\n');message('检查状态：'+out.status+' · 页面：'+(out.title||out.url)+(out.persisted===false?' · 证据未持久化':'')+'\n表单数：'+out.forms+(entries?'\n候选入口：\n'+entries:'')+'\n'+out.warning);await load()}));if(!r.entry_verified)bar.append(btn('确认规则',async()=>{if(!confirm('确认此入口、平台规则与业务相关性已经人工核实？'))return;await api('approve',{id:r.id,confirm:true});await load()}));else if(!r.task_id)bar.append(btn('创建任务',async()=>{await api('tasks',{id:r.id});await load()}));else bar.append(btn('查看任务',async()=>tab('tasks')));if(r.entry_verified)bar.append(btn('加入公共资源库',async()=>{const tags=prompt('可复用的行业关键词（逗号分隔）','');if(tags===null)return;const reason=prompt('公开的行业相关性说明（不含私人资料）',r.reason||'');if(reason===null)return;const notes=prompt('公开的准入、费用与平台规则（不含账号或客户资料）','');if(notes===null||!confirm('确认仅保存公共资源事实，不包含任何客户或账号信息？'))return;const out=await api('catalog/save',{project_id:pid,id:r.id,tags:tags.split(/[,，;；]/),region:$('market').value,language:$('matchLanguage').value,reason,notes,confirm:true});message(out.note)}));if(r.entry_verified)bar.append(btn('云浏览器检查',async()=>{if(!confirm('使用云浏览器读取这个已核实的页面？仅读取表单，不提交。'))return;const out=await api('browser-inspect',{project_id:pid,id:r.id,confirm:true});message('云浏览器检查：'+out.title+'\n表单 '+out.forms+' 个 · '+out.elapsed_ms+' ms\n'+out.fields.map(f=>(f.name||'未命名')+' · '+f.type+(f.required?' · 必填':'')).join('\n')+(out.flags.length?'\n提醒：'+out.flags.join('、'):'')+'\n'+out.note)}));return [stack(el('strong',r.name),link(r.url,'打开发布入口 ↗')),stack(el('span',r.reason||'相关性待确认'),el('small',r.notes||'操作条件待确认')),stack(pill(fees[r.fee]||r.fee),el('br'),pill(attrs[r.attr]||r.attr)),pill(r.entry_verified?'已确认':'待核实',r.entry_verified?'good':'pending'),bar]}));
+for(const [c,title] of Object.entries(cats)){const rows=filtered.filter(x=>x.category===c);if(!rows.length)continue;const h=el('h3',title,'group-title');h.append(el('span',String(rows.length),'count'));list.append(h);const group=table(['站点 / 发布入口','相关性与操作门槛','费用 / 属性','核实状态','操作'],rows.map(r=>{const bar=el('div');if(!state.project.research_only&&r.url==='https://launch.ignlab.net/'&&!r.task_id)bar.append(trackIgnlabButton(r));if(!state.project.research_only&&r.entry_verified&&!r.task_id){const ch=el('input');ch.type='checkbox';ch.checked=selected.has(r.id);ch.setAttribute('aria-label','选择 '+r.name);ch.onchange=()=>{if(ch.checked&&selected.size>=30){ch.checked=false;message('每批最多选择30条',true);return}if(ch.checked)selected.add(r.id);else selected.delete(r.id);selection()};bar.append(ch)}bar.append(btn('编辑',async()=>{const f=prompt('费用：free / paid / unknown',r.fee);if(f===null)return;const a=prompt('链接属性：follow / nofollow / sponsored / ugc / unknown',r.attr);if(a===null)return;const reason=prompt('相关性切入点',r.reason||'');if(reason===null)return;const notes=prompt('操作门槛及平台规则',r.notes||'');if(notes===null)return;await api('resources/edit',{project_id:pid,id:r.id,fee:f,attr:a,reason,notes});await load()}));bar.append(btn('检查入口',async()=>{const out=await api('check',{id:r.id});const entries=(out.candidate_entries||[]).map(x=>x.label+' · '+x.url).join('\n');message('检查状态：'+out.status+' · 页面：'+(out.title||out.url)+(out.persisted===false?' · 证据未持久化':'')+'\n表单数：'+out.forms+(entries?'\n候选入口：\n'+entries:'')+'\n'+out.warning);await load()}));if(!r.entry_verified)bar.append(btn('确认规则',async()=>{if(!confirm('确认此入口、平台规则与业务相关性已经人工核实？'))return;await api('approve',{id:r.id,confirm:true});await load()}));else if(!r.task_id&&state.project.research_only)bar.append(pill('仅研究'));else if(!r.task_id)bar.append(btn('创建任务',async()=>{await api('tasks',{id:r.id});await load()}));else bar.append(btn('查看任务',async()=>tab('tasks')));if(r.entry_verified)bar.append(btn('加入公共资源库',async()=>{const tags=prompt('可复用的行业关键词（逗号分隔）','');if(tags===null)return;const reason=prompt('公开的行业相关性说明（不含私人资料）',r.reason||'');if(reason===null)return;const notes=prompt('公开的准入、费用与平台规则（不含账号或客户资料）','');if(notes===null||!confirm('确认仅保存公共资源事实，不包含任何客户或账号信息？'))return;const out=await api('catalog/save',{project_id:pid,id:r.id,tags:tags.split(/[,，;；]/),region:$('market').value,language:$('matchLanguage').value,reason,notes,confirm:true});message(out.note)}));if(!state.project.research_only&&r.entry_verified)bar.append(btn('云浏览器检查',async()=>{if(!confirm('使用云浏览器读取这个已核实的页面？仅读取表单，不提交。'))return;const out=await api('browser-inspect',{project_id:pid,id:r.id,confirm:true});message('云浏览器检查：'+out.title+'\n表单 '+out.forms+' 个 · '+out.elapsed_ms+' ms\n'+out.fields.map(f=>(f.name||'未命名')+' · '+f.type+(f.required?' · 必填':'')).join('\n')+(out.flags.length?'\n提醒：'+out.flags.join('、'):'')+'\n'+out.note)}));return [stack(el('strong',r.name),link(r.url,'打开发布入口 ↗')),stack(el('span',r.reason||'相关性待确认'),el('small',r.notes||'操作条件待确认')),stack(pill(fees[r.fee]||r.fee),el('br'),pill(attrs[r.attr]||r.attr)),pill(r.entry_verified?'已确认':'待核实',r.entry_verified?'good':'pending'),bar]}));
   group.querySelectorAll('tbody tr').forEach((tr,i)=>tr.dataset.resourceId=rows[i].id);
   list.append(group);
 }
-const taskRows=state.resources.filter(r=>r.task_id);if(!taskRows.length)tasks.append(empty('task','尚无发布任务','先确认外链机会的发布入口及平台规则，再创建任务。'));else tasks.append(table(['站点','类型','状态','操作'],taskRows.map(r=>[stack(el('strong',r.name),link(r.url,'打开发布入口 ↗'),channelPill(r.quality)),cats[r.category]||r.category,stack(pill(status(r.task_state),r.task_state==='verified'?'good':'pending'),el('small',r.task_detail||'')),r.task_state==='scheduled'?(r.attempt_at?el('span','执行已开始，请稍后刷新'):cancelSubmitButton(r)):stack(freeDirectories.some(s=>s.entry===r.url)?btn('查看免费收录',async()=>{
+const taskRows=state.resources.filter(r=>r.task_id);if(!taskRows.length)tasks.append(empty('task','尚无发布任务','先确认外链机会的发布入口及平台规则，再创建任务。'));else tasks.append(table(['站点','类型','状态','操作'],taskRows.map(r=>[stack(el('strong',r.name),link(r.url,'打开发布入口 ↗'),channelPill(r.quality)),cats[r.category]||r.category,stack(pill(status(r.task_state),r.task_state==='verified'?'good':'pending'),el('small',r.task_detail||'')),state.project.research_only&&r.task_state!=='scheduled'?pill('仅研究'):r.task_state==='scheduled'?(r.attempt_at?el('span','执行已开始，请稍后刷新'):cancelSubmitButton(r)):stack(freeDirectories.some(s=>s.entry===r.url)?btn('查看免费收录',async()=>{
   tab('overview');const card=$(freeDirectories.find(s=>s.entry===r.url).id+'Panel');if(card){card.open=true;card.scrollIntoView({block:'center'})}
 }):taskPrimary(r),btn('更新状态',async()=>{const next=prompt('任务状态：ready / pending / failed / needs_human',r.task_state);if(next===null)return;const detail=prompt('执行备注',r.task_detail||'');if(detail===null)return;await api('task-status',{project_id:pid,task_id:r.task_id,state:next,detail});await load()}),btn('核验发布地址',async()=>{const u=prompt('请输入实际发布页面 URL');if(!u)return;const out=await api('verify',{task_id:r.task_id,live_url:u});await load();message('核实发现 '+out.links.length+' 条链接。'+out.note)}))])));
 if(!state.assets.length)assets.append(empty('logo','尚无已核验外链','发布后提供实际页面地址，系统检查目标链接是否存在，并保存真实结果。'));else assets.append(table(['实际外链页面','目标网址','链接属性','最近确认状态','回访记录','操作'],state.assets.map(x=>[link(x.live_url),link(x.target_url),pill(x.attr),pill(x.state==='live'?'有效':x.state==='not_found'?'未找到':x.state,x.state==='live'?'good':'pending'),stack(el('strong',({live:'链接存在',not_found:'静态页面未找到',unreachable:'暂时无法访问',redirected:'跨域跳转'})[x.check_status]||'尚未自动回访'),el('small',x.last_attempt||x.checked||'—'),el('small',x.check_detail||''),el('small',x.next_check?'下次：'+x.next_check:'未排期')),btn('立即检查',async()=>{const r=await api('monitor/asset',{project_id:pid,id:x.id});await load();message(r.detail,r.status!=='live')})])))}
@@ -1074,6 +1098,10 @@ function ghGuide(r){
   const body=el('div',undefined,'ghBody');
   dialog.append(head,body);
   body.append(el('p',g.note),el('p',g.next),links);
+  if(state.project.research_only){
+    body.append(el('p','仅研究模式，可查看规则和资料。','hint'));
+    document.body.append(dialog);dialog.showModal();back.focus({preventScroll:true});return;
+  }
   const fields=ghPublicFields();
   if(!quick)body.append(el('small',g.mode==='robodebut'?'以下为拟公开资料，请核对后再提交。':'取自本项目的公开资料，可修改后复制。修改只在本窗口有效。'));
   if(g.mode==='manual'&&g.flags.includes('accountless')&&r.group==='new'&&!g.unavailable)body.append(helperPanel(g));
@@ -1306,7 +1334,7 @@ function directoryFor(r){
   return freeDirectories.find(site=>site.entry===r.url);
 }
 function canPrepare(r){
-  return !directoryFor(r)&&!r.live&&!r.already_attempted&&!r.attempt_at&&(!r.task_id||r.task_state==='ready')&&
+  return !state?.project.research_only&&!directoryFor(r)&&!r.live&&!r.already_attempted&&!r.attempt_at&&(!r.task_id||r.task_state==='ready')&&
     (r.route==='api'||(r.route==='form'&&capabilities?.browser_scripts));
 }
 function syncPick(){
@@ -1350,6 +1378,8 @@ function renderChannel(r){
   const actions=el('div',undefined,'recActions');
   if(r.live){
     actions.append(pill('已有外链','good'),btn('查看记录',async()=>tab('assets')));
+  }else if(state.project.research_only){
+    actions.append(pill('仅研究'));
   }else if(directory){
     actions.append(btn('查看定时提交',async()=>{
       const box=$(directory.id+'Panel');
@@ -1832,6 +1862,11 @@ function drawAutomation(){
   const box=$('autoPanel'),aut=state?.automation;
   box.replaceChildren();box.hidden=!state;
   if(!state)return;
+  if(state.project.research_only){
+    const row=el('div',undefined,'row');
+    row.append(btn('查看行业推广',async()=>tab('industry')),btn('核对同行来源',async()=>tab('competitors')));
+    box.append(row);return;
+  }
   if(!aut){box.append(el('p','部署数据库迁移 0014 后可按项目自动检查。','hint'));return}
   const pending=state.resources.filter(r=>r.task_state==='scheduled');
   const row=el('div',undefined,'row'),target=state.project.url;
@@ -1980,7 +2015,7 @@ function drawRecommendations(){
 }
 async function recommendForCurrent(fresh=false){
   if(!pid||!state)throw Error('请先添加网站');
-  const online=$('optOnline').checked&&!!capabilities?.search,use_ai=$('optAI').checked&&!!capabilities?.ai;
+  const online=!state.project.research_only&&$('optOnline').checked&&!!capabilities?.search,use_ai=!state.project.research_only&&$('optAI').checked&&!!capabilities?.ai;
   const tags=fresh?[]:$('recTags').value.split(/[,，;；]/).map(t=>t.trim()).filter(Boolean);
   const region=fresh?'global':$('recMarket').value;
   const panel=$('recommend');
@@ -2858,6 +2893,9 @@ const indRoutes={us:'美国',eu:'欧洲',fi:'芬兰',jp:'日本','north-america'
 let indPlan=null,indMode='channels',indOffset=0,indGeneration=0,indCurrent=null;
 const indSize=8;
 opt('indFilter',{...indStages,live:'已验证直链',saved:'已记录',priority:'优先了解'},'全部进度');
+opt('indFee',{free:'有免费途径',paid:'收费',unknown:'费用待核'},'全部费用');
+opt('indSignal',{peers:'有同行引用',pending:'同行来源待核',checked:'入口有申请提示',region:'核对地区资格',hold:'暂停或受限'},'全部渠道证据');
+$('indClear').onclick=()=>indSwitch(indMode);
 opt('indGate',indAccounts,'全部账号状态');
 opt('indAccount',indAccounts);opt('indMethod',indMethods);opt('indStage',indStages);
 function indArgs(){return {project_id:pid,target:state.project.url}}
@@ -2867,9 +2905,9 @@ function indReset(){
   $('indWorkspace').hidden=true;
   $('indStatus').textContent='';
   $('indScope').textContent='请先选择网站。';
-  $('indRows').replaceChildren();$('indIdeas').replaceChildren();
+  $('indRows').replaceChildren();$('indIdeas').replaceChildren();$('indSourceLinks').replaceChildren();$('indBreakdown').replaceChildren();$('indResearch').querySelector('details').open=false;
   $('indQuery').value=$('indLanding').value=$('indSource').value=$('indText').value='';
-  $('indFilter').value=$('indGate').value='all';
+  $('indSignal').value=$('indFee').value=$('indFilter').value=$('indGate').value='all';
   indMode='channels';indOffset=0;
 }
 function indMessage(text,error=false){
@@ -2888,10 +2926,19 @@ async function indLoad(){
     if(generation!==indGeneration||!state||pid!==data.project_id||state.project.url!==data.target)return;
     indPlan=data;
     $('indWorkspace').hidden=false;
-    $('indScope').textContent=exHost(data.target)+' · 手动跟进，保存进度不会向平台发送资料。';
+    $('indScope').textContent=exHost(data.target)+(state.project.research_only?' · 研究记录只保存在本项目。':' · 手动跟进，保存进度不会向平台发送资料。');
     $('indIndustry').textContent=data.industry;
     $('indAudience').textContent=data.audience+' · '+data.pages.length+' 个目标页面，'+data.pages.flatMap(p=>p.ideas).length+' 个选题';
     $('indPeers').hidden=!data.peers.length;
+    const report=data.research;
+    $('indResearch').hidden=!report?.pages;
+    $('indBreakdown').replaceChildren(...(report?.details||[]).map(g=>{
+      const row=el('div');
+      const info=[g.found?g.found+' 页引用 '+g.peers.join('、'):'',g.pending?g.pending+' 页待核验':''].filter(Boolean);
+      row.append(el('strong',g.host),el('span',info.join(' · ')||'未确认同行引用'));
+      return row;
+    }));
+    $('indResearchInfo').textContent=report?.pages?'最近一轮同行研究 · '+report.hosts+' 个网站 / '+report.pages+' 页 · '+report.found+' 页确认引用同行，'+report.pending+' 页待核验':'';
     const old=$('indRoute').value;
     opt('indRoute',indOptions(),'全部落地页');
     if(indPageInfo(old))$('indRoute').value=old;
@@ -2901,7 +2948,10 @@ async function indLoad(){
 function indDraw(){
   if(!indPlan||indPlan.project_id!==pid)return;
   const {rows,pages}=indPlan;
-  const metrics=[['候选平台',rows.length],['待注册或验证',rows.filter(r=>['register','verify','expired'].includes(r.account)&&r.stage!=='skip').length],
+  const metrics=state.project.research_only?[
+    ['候选平台',rows.length],['有免费途径',rows.filter(r=>r.fee==='free').length],
+    ['费用待核',rows.filter(r=>r.fee==='unknown').length],['有同行引用的平台',rows.filter(r=>r.research?.sources.length).length]
+  ]:[['候选平台',rows.length],['待注册或验证',rows.filter(r=>['register','verify','expired'].includes(r.account)&&r.stage!=='skip').length],
     ['已提交待核实',rows.filter(r=>r.stage==='sent'&&!r.live).length],['有直链的平台',rows.filter(r=>r.live).length]];
   $('indStats').replaceChildren(...metrics.map(([title,n])=>stack(el('strong',String(n)),el('span',title))));
   for(const b of $('indTabs').children)b.setAttribute('aria-pressed',String(b.dataset.outreach===indMode));
@@ -2925,13 +2975,17 @@ function indDraw(){
     }));return;
   }
   const query=$('indQuery').value.trim().toLowerCase(),dest=$('indRoute').value,f=$('indFilter').value,gate=$('indGate').value;
-  const shown=rows.filter(r=>(!account||r.account!=='none'||gate==='none')&&(gate==='all'||gate===r.account)&&
-    (dest==='all'||r.landing===dest)&&(f==='all'||(f==='live'?r.live:f==='priority'?r.rank===1:f==='saved'?r.revision>0:r.stage===f&&!r.live))&&
-    [r.name,r.host,r.kind,r.note,r.idea,indPageInfo(r.landing)?.title].join(' ').toLowerCase().includes(query));
+  const fee=$('indFee').value,signal=$('indSignal').value;
+  const matchSignal=r=>signal==='all'||(signal==='peers'?!!r.research?.sources.length:signal==='pending'?!!r.research?.pending:
+    signal==='checked'?r.quality?.state==='good'&&r.review!=='hold':signal==='region'?r.region!=='global'||r.kind==='地区待核':r.review===signal);
+  const shown=rows.filter(r=>matchSignal(r)&&(fee==='all'||fee===r.fee)&&(!account||r.account!=='none'||gate==='none')&&(gate==='all'||gate===r.account)&&
+    (dest==='all'||r.landing===dest)&&(f==='all'||(f==='live'?r.live:f==='priority'?r.rank===1&&r.review!=='hold':f==='saved'?r.revision>0:r.stage===f&&!r.live))&&
+    [r.name,r.host,r.kind,r.note,r.idea,r.next,...(r.research?.peers||[]),indPageInfo(r.landing)?.title].join(' ').toLowerCase().includes(query));
   const weight=r=>account?(['verify','expired','register','ready','unknown','blocked','none'].indexOf(r.account)):r.stage==='skip'?10:r.live?9:r.revision?0:r.rank;
-  shown.sort((a,b)=>weight(a)-weight(b));
+  shown.sort((a,b)=>Number(a.review==='hold')-Number(b.review==='hold')||weight(a)-weight(b)||
+    (b.research?.peers.length||0)-(a.research?.peers.length||0));
   $('indHint').textContent=account?'手动记录的账号状态，系统不读取浏览器登录信息。优先显示待验证和需要重新登录的平台。':
-    '按跟进进度和行业匹配排序。未核实的费用、收录资格和网页链接需向平台确认。';
+    '同行引用只代表对方曾链接同行。入口检查分仅反映页面信号，网站权重和流量未知。';
   const total=Math.max(1,Math.ceil(shown.length/indSize));
   indOffset=Math.max(0,Math.min(total-1,indOffset));
   $('indPage').textContent=shown.length+' 条 · 第 '+(indOffset+1)+' / '+total+' 页';
@@ -2940,22 +2994,27 @@ function indDraw(){
   if(!shown.length)box.append(empty('search','没有匹配平台','调整筛选条件，或先在外链机会中添加相关资源。'));
   for(const row of shown.slice(indOffset*indSize,(indOffset+1)*indSize)){
     const item=el('article',undefined,'indItem'),info=el('div'),badges=el('div',undefined,'row');
-    if(row.rank===1)badges.append(pill('优先了解','good'));
+    if(row.review==='hold')badges.append(pill('暂缓','bad'));
+    else if(row.rank===1)badges.append(pill('优先了解','good'));
+    if(row.research?.sources.length)badges.append(pill('引用 '+row.research.peers.length+' 家同行'));
+    if(row.research?.pending)badges.append(pill(row.research.pending+' 页待核验','pending'));
     badges.append(pill(row.kind),pill(row.fee==='free'?'有免费途径':row.fee==='paid'?'收费':'费用待核'));
     if(row.region!=='global')badges.append(pill(indRoutes[row.region]||row.region));
     info.append(badges,el('h3',row.name),link(row.entry,row.host+' ↗'));
     const dest=stack(el('small',account?'登录方式':'推广落地页'),account?el('strong',indMethods[row.method]):link(row.landing,indPageInfo(row.landing)?.title||row.landing));
     const stage=stack(pill(row.live?'直链已核验':indStages[row.stage],row.live?'good':'pending'),el('small',indAccounts[row.account]));
+    stage.append(el('small',row.next));
+    if(row.quality?.checked||row.quality?.paused||row.quality?.dismissed)info.append(channelPill(row.quality));
     if(row.idea)info.append(el('small',row.idea));
     else if(row.rank===1)info.append(el('small',row.note));
-    const open=el('button',account?'记录账号':'查看与跟进');
+    const open=el('button',account?'记录账号':state.project.research_only?'查看资料':'查看与跟进');
     open.dataset.vendor=row.host;open.onclick=()=>indOpen(row);
     item.append(info,dest,stage,open);box.append(item);
   }
 }
 function indSwitch(mode){
   indMode=mode;indOffset=0;$('indQuery').value='';
-  for(const k of ['indGate','indFilter','indRoute'])$(k).value='all';
+  for(const k of ['indGate','indFilter','indRoute','indFee','indSignal'])$(k).value='all';
   indDraw();
 }
 function indSelectIdea(value){
@@ -2970,9 +3029,15 @@ function indSelectIdea(value){
 }
 function indOpen(row){
   indCurrent=row;
+  $('indEdit').querySelector('.indPair + .hint').textContent=state.project.research_only?'仅作内部记录，无需注册或登录。这里不保存密码和验证码。':'按实际情况手动记录。登录、验证和发布在平台官网完成。这里不保存密码、验证码或登录凭据。';
   $('indName').textContent=row.name;$('indNote').textContent=row.note;
   $('indFeedback').textContent='';$('indVisit').replaceChildren(link(row.entry,'打开渠道 ↗'));
   if(row.proof&&row.proof!==row.entry)$('indVisit').append(link(row.proof,'查看规则 ↗'));
+  const refs=$('indSourceLinks');
+  refs.replaceChildren(el('small',row.next));
+  for(const source of row.research?.sources||[]){
+    refs.append(link(source.url,source.peers.join(' / ')+' · '+exTime(source.checked)+' · 查看引用页 ↗'));
+  }
   $('indMethod').value=row.method;$('indAccount').value=row.account;$('indStage').value=row.stage;
   opt('indDest',indOptions());$('indDest').value=row.landing;
   indSelectIdea(row.idea);
@@ -3036,7 +3101,7 @@ async function indCheckPage(landing){
 }
 $('indAdd').onclick=action(()=>indCheckPage($('indLanding').value.trim()));
 for(const b of $('indTabs').children)b.onclick=()=>indSwitch(b.dataset.outreach);
-for(const k of ['indGate','indRoute','indFilter','indQuery'])$(k).addEventListener(k==='indQuery'?'input':'change',()=>{indOffset=0;indDraw()});
+for(const k of ['indGate','indRoute','indFilter','indQuery','indFee','indSignal'])$(k).addEventListener(k==='indQuery'?'input':'change',()=>{indOffset=0;indDraw()});
 $('indPrev').onclick=()=>{indOffset--;indDraw()};
 $('indNext').onclick=()=>{indOffset++;indDraw()};
 

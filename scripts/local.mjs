@@ -75,7 +75,7 @@ export async function start({dir=join(homedir(),'.linkwork'),port=8787,outboundS
       {type:'ESModule',path:join(root,'data/github-sync.mjs')},
       {type:'ESModule',path:join(root,'data/github-guides.mjs')},{type:'Text',path:join(root,'index.html')}],
     d1Databases:['DB'],d1Persist:join(dir,'db'),
-    bindings:{LOCAL_NONCE:nonce,ADMIN_TOKEN:token,BRAVE_SEARCH_API_KEY:process.env.BRAVE_SEARCH_API_KEY||''},
+    bindings:{RESEARCH_ONLY_DOMAINS:process.env.RESEARCH_ONLY_DOMAINS||'',LOCAL_NONCE:nonce,ADMIN_TOKEN:token,BRAVE_SEARCH_API_KEY:process.env.BRAVE_SEARCH_API_KEY||''},
     outboundService:outboundService||{network:{allow:['public'],tlsOptions:{trustBrowserCas:true}}}
   });
   try{

@@ -6,6 +6,7 @@ import {fixture,page} from './harness.mjs';
 import {pathToFileURL} from 'node:url';
 export async function preview(withForm=false,testHandler=null){
 const {app,env,urls,api}=await fixture();
+env.RESEARCH_ONLY_DOMAINS='mewepackaging.com';
 for(const [raw,text] of githubFiles(true))urls.set(raw,()=>new Response(text));
 urls.set('https://listicle.fulinlabs.com/api/tools?limit=100&offset=0',()=>Response.json({
   limit:100,offset:0,tools:[{slug:'sample',page:'https://listicle.fulinlabs.com/tools/sample',name:'Sample',url:'https://sample.example.org/'}]}));
@@ -20,6 +21,7 @@ const website='https://app.example.org/';
 const supplier='https://supplier.example.org/';
 urls.set('https://mewepackaging.com/',()=>page('Custom Flexible Packaging Manufacturer | Mewepak','Custom printed packaging.'));
 urls.set('https://mewepackaging.com/markets/coffee-tea/',()=>page('Coffee & Tea'));
+urls.set('https://dailycoffeenews.com/peer/',()=>page('Story','','<a href="https://roastar.com/">Supplier</a>'));
 urls.set('https://dailycoffeenews.com/test/',()=>page('Story','','<a href="https://mewepackaging.com/markets/coffee-tea/">Coffee packaging</a>'));
 const entry='https://directory.example.net/submit';
 const published='https://directory.example.net/apps/1';
