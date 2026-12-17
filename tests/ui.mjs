@@ -596,6 +596,34 @@ async function walkthrough(){
   ui('ghVerifiedEmail').click();
   await until(()=>!ui('projects').disabled&&!ui('ghVerifiedEmail')&&ui('taskList').textContent.includes('本人已确认完成邮箱验证'),'manual email confirmation');
   expect(!ui('assetList').textContent.includes('DealMyApp'),'confirmation is not a verified link');
+  await search('mewepackaging.com');
+  all('[data-tab=industry]')[0].click();
+  await until(()=>!ui('indWorkspace').hidden&&ui('indRows').textContent.includes('Daily Coffee News'),'industry plan');
+  expect(ui('indAudience').textContent.includes('20 个选题'),'packaging topics');
+  await widthCheck('industry plan');
+  all('[data-outreach=accounts]')[0].click();
+  all('[data-vendor="ensun.io"]')[0].click();
+  expect(ui('indEdit').open&&ui('indAccount').value==='register','claim queue');
+  selectFilter('indAccount','verify');selectFilter('indMethod','company');
+  await widthCheck('industry account');
+  ui('indSave').click();
+  await until(()=>!ui('indEdit').open&&!ui('projects').disabled&&ui('indRows').textContent.includes('待本人验证'),'account saved');
+  all('[data-outreach=topics]')[0].click();
+  expect(all('#indIdeas li').length===20,'topic route cards');
+  await widthCheck('industry topics');
+  all('[data-outreach=channels]')[0].click();
+  all('[data-vendor="dailycoffeenews.com"]')[0].click();
+  expect(ui('indDest').value.endsWith('/markets/coffee-tea/'),'coffee landing');
+  ui('indSource').value='https://dailycoffeenews.com/test/';
+  ui('indVerify').click();
+  await until(()=>!ui('indEdit').open&&!ui('projects').disabled&&ui('indRows').textContent.includes('直链已核验'),'industry public evidence');
+  expect(ui('assetList').textContent.includes('coffee-tea'),'archived exact landing');
+  ui('indPeers').click();
+  expect(!ui('view-competitors').hidden&&ui('peerDomains').value.includes('roastar.com')&&!ui('peerOnline').checked,'no paid search');
+  all('[data-tab=industry]')[0].click();
+  selectFilter('projects','1');
+  await until(()=>!ui('projects').disabled&&!ui('indWorkspace').hidden&&!ui('indScope').textContent.includes('mewepackaging.com'),'switch industry project');
+  expect(!ui('indRows').textContent.includes('Daily Coffee News')&&!ui('indText').value,'industry state isolated');
   frame.contentWindow.confirm=originalConfirm;
 
 }
@@ -607,7 +635,7 @@ const server=await preview(true,(req,res)=>{
   if(req.url==='/test/run'){
     res.setHeader('Content-Type','text/html; charset=utf-8');
     res.end('<!doctype html><iframe width="1440" height="980" src="/test/app"></iframe><script>'+
-      '('+walkthrough.toString()+')().then(()=>fetch("/test/ok"),e=>fetch("/test/error?"+encodeURIComponent(e.message)));</script>');
+      '('+walkthrough.toString()+')().then(()=>fetch("/test/ok"),e=>fetch("/test/error?"+encodeURIComponent(e.stack||e.message)));</script>');
   }else if(req.url==='/test/app'){
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const hooks='<script>window.onerror=(msg,url,line)=>{parent.appError=msg+" at "+line};window.onunhandledrejection=e=>{parent.appError=String(e.reason)};</script>';
@@ -629,7 +657,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),35000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, ten directories with eligibility and quick checks, GitHub sync and selection, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, ten directories with eligibility and quick checks, GitHub sync and selection, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, industry plans and accounts, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){

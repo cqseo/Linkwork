@@ -18,6 +18,9 @@ urls.set('https://postlaunchkit.com/api/v1/projects?q=Supplier%20Studio',
   ()=>Response.json({count:0,results:[],next:null}));
 const website='https://app.example.org/';
 const supplier='https://supplier.example.org/';
+urls.set('https://mewepackaging.com/',()=>page('Custom Flexible Packaging Manufacturer | Mewepak','Custom printed packaging.'));
+urls.set('https://mewepackaging.com/markets/coffee-tea/',()=>page('Coffee & Tea'));
+urls.set('https://dailycoffeenews.com/test/',()=>page('Story','','<a href="https://mewepackaging.com/markets/coffee-tea/">Coffee packaging</a>'));
 const entry='https://directory.example.net/submit';
 const published='https://directory.example.net/apps/1';
 const listing=target=>'https://nothumansearch.ai/site/'+new URL(target).hostname;

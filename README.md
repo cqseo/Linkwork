@@ -1,6 +1,18 @@
-# Linkwork v0.27 · 自用外链工作台
+# Linkwork v0.28 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
+
+## v0.28 行业推广
+
+选择网站后打开「行业推广」。系统按项目标题、简介和主题匹配资源库，合并本项目的外链资源，同一平台只显示一行。包装行业另有采购目录、企业认领和编辑部入口。优先了解只表示值得先查阅，地区、费用、投稿条件和收录结果均须以平台实际答复为准。
+
+- **渠道与进度**　选择平台、目标页、选题和实际进度，再点「只保存进度」。每个项目独立保存，同一平台保留一条当前计划。变更目标页不会移除已归档的外链。待核实的地区或付费渠道靠后展示。
+- **平台账号**　只记录账号状态和登录方式。登录、验证和发布由本人在渠道网站进行。工作台不探测登录状态，不保存密码、验证码和第三方会话。无需账号的渠道默认从这个列表隐藏。
+- **页面与选题**　Mewepak 首页配有九个采购场景、二十个内部选题和十份公开英文资料草稿。默认路径来自官网导航，不代表全部页面已验证。点击「检查页面」或加入自己的同源页面时读取公开 HTML，拒绝参数、跳转和禁止索引的页面。读取成功不代表搜索引擎已收录。
+- **核验外链**　输入该平台的公开来源页，必须在静态网页中找到指向所选落地页的实际链接，才归档至「已发布外链」。主页、其他路径及年刊 PDF 不算作目标产品页的网页证据。按原有回访配置追踪后续状态，无法读取、动态渲染及跨域跳转均需人工复查。
+- **带入同行对比**　预填 Packiro、ePac 与 Roastar 的公开域名，仍需导入来源或自行确认搜索。浏览计划不会启动搜索、注册、发信、投递或定时任务。
+
+首批渠道参照 [ensun](https://help.ensun.io/en/articles/4-how-to-claim-your-company)、[Packaging of the World](https://packagingoftheworld.com/faq)、[Roast](https://www.roastmagazine.com/industrydirectory)、[Daily Coffee News](https://dailycoffeenews.com/contact/)、[Packaging Europe](https://www.packagingeurope.com/submissions/)、[BeverageDaily](https://www.beveragedaily.com/Info/Press-Releases-Guidelines/) 和 [Packaging Insights](https://www.packaginginsights.com/contactus.html)。包装作品需核对展示授权。Packaging Europe 要求人工作者撰写，工作台不提供该平台的稿件。目录收录、新闻报道与真正指向本站的外链分别记录。
 
 ## v0.27 试填与核验
 
@@ -280,7 +292,7 @@ https://notes.example.net/article
 
 | 配置 | 用途 |
 | --- | --- |
-| `worker.js`、`data/prospects.mjs`、`data/github-sync.mjs`、`data/github-guides.mjs`、`data/form-tools.mjs`、`data/community.mjs`、`index.html` | 入口和线索库使用 ES 模块，HTML 使用文本模块，需同次发布 |
+| `worker.js`、`data/prospects.mjs`、`data/github-sync.mjs`、`data/github-guides.mjs`、`data/form-tools.mjs`、`data/community.mjs`、`data/industry.mjs`、`index.html` | 入口和线索库使用 ES 模块，HTML 使用文本模块，需同次发布 |
 | `DB` | 必需的 Cloudflare D1 绑定 |
 | `ADMIN_TOKEN` | 必需的 Cloudflare Secret，禁止写入仓库 |
 | `AI` | 可选，启用业务分析、文案生成或可用的联网搜索服务 |
@@ -308,6 +320,8 @@ https://notes.example.net/article
 升级到 v0.24 最后执行 [0017_github_sync.sql](migrations/0017_github_sync.sql)。它只新增共享名单快照表和一条初始配置。已执行 0016 的实例只需补这一项。从已完成 0007 的 v0.9 升级请依次应用 0008–0017。v0.12 需补 0013–0017。已完成 0013 的 v0.13 或 v0.14 需补 0014–0017。
 
 v0.24、v0.25 或 v0.26 升级到 v0.27 无需新增数据库迁移。更新时保留已有目录及标签。完成迁移后同时发布 `worker.js`、`index.html`、`data/prospects.mjs`、`data/github-sync.mjs`、`data/github-guides.mjs`、`data/form-tools.mjs` 和 `data/community.mjs`，重新打开项目并点「重新匹配」。如需回退，请先断开 WordPress 连接并清理缓存，再恢复旧模块，保留新增表供以后使用。
+
+从 v0.27 升级到 v0.28，先应用 [0018_industry.sql](migrations/0018_industry.sql) 创建两张表，再按上表一并发布模块，包含 `data/industry.mjs`。新增表不写入旧项目或现有发布任务，回滚时可保留。
 
 ## 验证和维护
 

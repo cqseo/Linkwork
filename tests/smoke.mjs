@@ -9,6 +9,7 @@ const stub=new vm.SyntheticModule(['default'],function(){this.setExport('default
 await mod.link(async spec=>{
     if(spec==='./data/prospects.mjs')return new vm.SourceTextModule(readFileSync('data/prospects.mjs','utf8'),{context:mod.context});
     if(spec==='./data/form-tools.mjs')return new vm.SourceTextModule(readFileSync('data/form-tools.mjs','utf8'),{context:mod.context});
+    if(spec==='./data/industry.mjs')return new vm.SourceTextModule(readFileSync('data/industry.mjs','utf8'),{context:mod.context});
     if(spec==='./data/community.mjs')return new vm.SourceTextModule(readFileSync('data/community.mjs','utf8'),{context:mod.context});
     if(spec==='./data/github-sync.mjs')return new vm.SourceTextModule(readFileSync('data/github-sync.mjs','utf8'),{context:mod.context});
     if(spec==='./data/github-guides.mjs')return new vm.SourceTextModule(readFileSync('data/github-guides.mjs','utf8'),{context:mod.context});
@@ -87,6 +88,7 @@ assert.equal(nhsCalls,0);
 console.log('NHS duplicate and consent guards passed');
 
 await import('./form-tools.mjs');
+await import('./industry.mjs');
 await import('./recommendations.mjs');
 await import('./exchanges.mjs');
 await import('./wordpress.mjs');
