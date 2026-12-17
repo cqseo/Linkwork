@@ -1,6 +1,16 @@
-# Linkwork v0.30 · 自用外链工作台
+# Linkwork v0.31 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
+
+## v0.31 企业账号台账
+
+1. 在「行业推广 → 平台账号」选择「登记已有账号」，或在「企业账号台账」按平台、内部代号或网站域名查找已有记录。只填内部代号、登录方式、状态和平台规则，不要填写密码、验证码、邮箱或其他凭据。旧版的单站进度保持原样，系统不会据此推断账号归属。
+2. 首次登记只关联当前网站。跨站复用前，请核实平台是否允许同一账号管理多站、适用的企业和名额。账号状态选择「可用」，规则选「允许多站」，有数量上限时填入上限。切换到另一个匹配此平台的网站后，选择「可关联当前站」，核实授权后再关联。每站每平台最多关联一个账号。
+3. 规则收紧或状态失效时，保留历史关联供核对，阻止不符合规则的新关联。切换至相关网站即可单独解除关联。清空关联后可归档账号。
+
+台账供同一工作台管理员跨项目使用。规则和账号状态由管理员核实，工作台不注册或登录第三方平台。关联不会同步推广进度、转移发布授权、创建投递任务或改变仅研究模式。
+
+从 v0.30 升级前先执行 [0019_account_book.sql](migrations/0019_account_book.sql)，新增两张空表、索引和关联变动触发器，再按部署清单一并更新模块。沿用原绑定和定时任务。未迁移时仍可使用原有行业推广功能。
 
 ## v0.30 行业匹配与平台账号要求
 
@@ -311,7 +321,7 @@ https://notes.example.net/article
 
 | 配置 | 用途 |
 | --- | --- |
-| `worker.js`、`data/prospects.mjs`、`data/github-sync.mjs`、`data/github-guides.mjs`、`data/form-tools.mjs`、`data/community.mjs`、`data/industry.mjs`、`index.html` | 入口和线索库使用 ES 模块，HTML 使用文本模块，需同次发布 |
+| `worker.js`、`data/prospects.mjs`、`data/github-sync.mjs`、`data/github-guides.mjs`、`data/form-tools.mjs`、`data/community.mjs`、`data/industry.mjs`、`data/account-book.mjs`、`index.html` | 入口和线索库使用 ES 模块，HTML 使用文本模块，需同次发布 |
 | `DB` | 必需的 Cloudflare D1 绑定 |
 | `ADMIN_TOKEN` | 必需的 Cloudflare Secret，禁止写入仓库 |
 | `AI` | 可选，启用业务分析、文案生成或可用的联网搜索服务 |

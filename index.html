@@ -335,6 +335,28 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 #indReviewTools{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
 #indReviewTools select{max-width:100%;width:auto;min-width:0;flex:1 1 125px}
 #indSourceLinks{display:grid;gap:6px;margin:10px 0}
+#bookEdit{width:min(625px,96vw);max-height:90vh;overflow:auto;padding:22px;border:1px solid var(--line);border-radius:16px;color:var(--ink);overflow-wrap:anywhere}
+#bookEdit::backdrop{background:#101f1d75}
+#bookEdit .indPair label{display:grid;gap:6px;font-size:13px;font-weight:600}
+#bookEdit :is(input:not([type=checkbox]),select),.bookTools>*{width:100%;min-width:0}
+#bookEdit .row,#indBook .row{gap:8px;flex-wrap:wrap}
+#bookEdit p,#indBook p{font-size:13px;line-height:1.7;margin:10px 0}
+#bookRelated:not(:empty){background:#f1f6f4;border-radius:10px;padding:10px}
+#bookReviewedLabel{font-size:13px}
+#bookReviewedLabel input{accent-color:var(--green)}
+#bookError{color:#a23f29;font-size:13px}
+.bookTools{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin:16px 0}
+#bookRows .indItem{grid-template-columns:minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,1.35fr) auto}
+#bookRows{margin-bottom:12px}
+#bookRows h3{margin:5px 0 0}
+#bookRows .bookControls{display:grid;gap:6px}
+#bookRows .bookIssue{color:#9d451b}
+#bookRows .bookSites small{overflow-wrap:anywhere}
+#bookEdit [hidden]{display:none!important}
+@media(max-width:950px){#bookRows .indItem{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.bookTools{grid-template-columns:repeat(2,minmax(0,1fr))}.bookTools input{grid-column:1/-1}#bookRows .indItem{grid-template-columns:minmax(0,1fr)}#bookRows .bookControls{display:flex;flex-wrap:wrap}}
+
+.indItem .bookControls{display:grid;gap:6px;justify-items:start}
 #view-industry,#indEdit{overflow-wrap:anywhere}
 #view-industry .page-intro,#view-industry .panel-head,#indEdit .row{flex-wrap:wrap;gap:12px}
 #view-industry .page-intro{justify-content:space-between}
@@ -371,7 +393,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1>进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
 <div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="industry"><svg><use href="#i-globe"/></svg>行业推广</button><button data-tab="competitors"><svg><use href="#i-search"/></svg>竞品外链</button><button data-tab="exchanges"><svg><use href="#i-logo"/></svg>友链交换<span class="spacer"></span><small id="navExchanges" style="color:inherit"></small></button><button data-tab="quality"><svg><use href="#i-check"/></svg>资源检查</button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
-<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.30 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.31 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
 <div id="researchNotice" hidden><strong>仅研究</strong>可筛选渠道、整理草稿和核验公开页面。已停用发布、试填、定时运行和付费扩展。</div>
 <div id="view-overview"><div class="page-intro"><div><div class="eyebrow">Overview</div><h1 style="margin-top:5px">外链工作台</h1><p>发现适合你的网站的推广机会，管理每一条发布成果。</p></div><button id="refresh" class="secondary">刷新数据</button></div>
 <section class="panel welcome" id="addPanel"><div><div class="eyebrow">01 / Website analysis</div><h2>输入网址，找到值得申请的外链</h2><p>自动识别业务和潜在受众，按相关性排列渠道，列出费用和发布要求。</p><div class="urlbar"><input id="website" placeholder="https://your-website.com" aria-label="网站网址" inputmode="url"><button id="addProject" class="primary">查找外链 <svg><use href="#i-arrow"/></svg></button></div><div class="discoveryOptions">
@@ -433,7 +455,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
       <div id="indStats"></div>
       <div id="indResearch" hidden><details><summary id="indResearchInfo"></summary><div id="indBreakdown"></div></details><button data-go="competitors">查看竞品外链</button></div>
       <div class="row" id="indTabs">
-        <button data-outreach="channels">渠道与进度</button><button data-outreach="accounts">平台账号</button><button data-outreach="topics">页面与选题</button>
+        <button data-outreach="channels">渠道与进度</button><button data-outreach="accounts">平台账号</button><button data-outreach="book">企业账号台账</button><button data-outreach="topics">页面与选题</button>
       </div>
     </section>
     <div id="indChannels">
@@ -455,6 +477,19 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
         <div class="row"><span id="indPage" class="hint"></span><span class="spacer"></span><button id="indPrev">上一页</button><button id="indNext">下一页</button></div>
       </section>
     </div>
+    <section id="indBook" class="panel" hidden>
+      <div class="row"><h2>企业账号台账</h2><span class="spacer"></span><button id="bookNew" class="primary">登记已有账号</button></div>
+      <p id="bookIntro" class="hint"></p>
+      <div class="bookTools">
+        <input id="bookSearch" type="search" placeholder="搜索平台、代号或关联网站" aria-label="搜索企业账号">
+        <select id="bookScope" aria-label="筛选账号关联"></select>
+        <select id="bookRule" aria-label="筛选多站规则"></select>
+      </div>
+      <p id="bookCount" class="hint" aria-live="polite"></p>
+      <div id="bookRows"></div>
+      <div class="row"><button id="bookPrevious">上一页</button><button id="bookNext">下一页</button></div>
+    </section>
+
     <section class="panel" id="indTopics" hidden>
       <h2>目标页面与内容选题</h2>
       <p class="hint">从官网入口整理的推荐路径需在推广前复查。选题供内部准备，投稿前核实数据、图片授权和平台规则。</p>
@@ -463,6 +498,23 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
     </section>
   </div>
 </div>
+<dialog id="bookEdit" aria-labelledby="bookTitle">
+  <div class="row"><h2 id="bookTitle"></h2><span class="spacer"></span><button id="bookClose">关闭</button></div>
+  <p class="hint" id="bookTarget"></p>
+  <div class="indPair">
+    <label>平台<select id="bookHost"></select></label>
+    <label>内部代号<input id="bookAlias" type="text" autocomplete="off" maxlength="30" placeholder="例如 海外业务组 A"></label>
+    <label>登录方式<select id="bookMethod"></select></label>
+    <label>账号状态<select id="bookState"></select></label>
+    <label>平台对该账号的使用规则<select id="bookPolicy"></select></label>
+    <label id="bookLimitLabel">最多关联网站数<input id="bookLimit" type="number" min="2" max="9999" placeholder="平台没写明时留空"></label>
+  </div>
+  <p id="bookRelated"></p>
+  <label id="bookReviewedLabel"><input id="bookReviewed" type="checkbox"> 我已核对该平台的当前规则和账号名额</label>
+  <p class="hint">只填内部代号。请勿输入邮箱、密码、验证码或任何登录凭据。台账仅供管理，不会注册、登录、发信或发布。</p>
+  <div class="row"><button class="primary" id="bookSave">保存台账</button><span id="bookError" role="alert"></span></div>
+</dialog>
+
 <dialog id="indEdit" aria-labelledby="indName">
   <div class="row"><h2 id="indName"></h2><span class="spacer"></span><button id="indClose">关闭</button></div>
   <p class="hint" id="indNote"></p><div id="indVisit" class="row"></div><div id="indRequirement"></div><div id="indSourceLinks"></div>
@@ -2913,8 +2965,140 @@ opt('indGate',indAccounts,'我的账号进度');
 opt('indNeed',{...indNeeds,mismatch:'与我的记录不同'},'全部账号要求');
 opt('indPriority',indPriorityNames,'全部核对事项');
 opt('indAccount',indAccounts);opt('indMethod',indMethods);opt('indStage',indStages);
+// Shared administrator inventory. Associations never trigger any external action.
+const bookPolicies={unknown:'规则待核实',single:'仅限单站',multi:'允许多站'};
+const bookStatuses={verify:'待验证',ready:'可用',expired:'需重新登录',blocked:'受限',archived:'已归档'};
+const bookMethods={...indMethods,github:'GitHub'};
+const bookActions={linked:'已关联当前站',available:'可关联当前站',occupied:'当前站已关联其他账号',inactive:'账号尚不可用',
+  restricted:'未确认可跨站使用',unmatched:'当前站未匹配此平台',full:'名额已满'};
+let bookPage=0,bookContext=null;
+opt('bookScope',{linked:'已关联当前站',available:'可关联当前站',attention:'待核实或处理',archived:'已归档'},'全部未归档');
+opt('bookRule',bookPolicies,'全部使用规则');
+opt('bookMethod',bookMethods);
+opt('bookPolicy',bookPolicies);
+function bookReset(){
+  if($('bookEdit').open)$('bookEdit').close();
+  bookContext=null;bookPage=0;
+  $('bookSearch').value=$('bookAlias').value=$('bookLimit').value='';
+  $('bookScope').value=$('bookRule').value='all';
+  for(const k of ['bookRows','bookRelated','bookHost','bookError','bookTarget','bookIntro','bookCount'])$(k).replaceChildren();
+}
+const bookAttention=a=>a.needs_review||a.policy==='unknown'||a.status!=='ready';
+const bookKey=a=>({host:a.host,account_id:a.id,book_revision:a.revision});
+function bookTools(host){
+  if(!indPlan?.book)return;
+  $('bookSearch').value=host;$('bookScope').value=$('bookRule').value='all';bookPage=0;
+  indSwitch('book');
+}
+function drawBook(){
+  const accounts=indPlan.book||[],scope=$('bookScope').value,rule=$('bookRule').value,q=$('bookSearch').value.trim().toLowerCase();
+  const box=$('bookRows');box.replaceChildren();
+  $('bookNew').disabled=!indPlan.book||!indPlan.rows.length;
+  $('bookIntro').textContent=indPlan.book?'当前网站 '+exHost(indPlan.target)+'。这里汇总工作台内各网站的账号记录，关联只用于内部管理，不会改变发布授权或网站推广进度。':'请先安装 0019 账号台账数据表。';
+  const rows=accounts.filter(a=>(scope==='archived'?a.status==='archived':a.status!=='archived'&&
+    (scope==='all'||(scope==='attention'?bookAttention(a):a.action===scope)))&&
+    (rule==='all'||a.policy===rule)&&[a.alias,a.name,a.host,...a.sites.map(s=>s.domain)].join(' ').toLowerCase().includes(q));
+  const weight=a=>a.action==='linked'?0:a.action==='available'?1:bookAttention(a)?2:3;
+  rows.sort((a,b)=>weight(a)-weight(b));
+  const total=Math.max(1,Math.ceil(rows.length/indSize));
+  bookPage=Math.min(Math.max(0,bookPage),total-1);
+  $('bookCount').textContent=rows.length+' 条记录 · 第 '+(bookPage+1)+' / '+total+' 页';
+  $('bookPrevious').hidden=$('bookNext').hidden=total===1;
+  $('bookPrevious').disabled=!bookPage;$('bookNext').disabled=bookPage===total-1;
+  if(!rows.length)box.append(empty('search',accounts.length?'没有符合筛选条件的记录':'还没有登记企业账号',
+    accounts.length?'尝试调整关键词、关联范围或使用规则。':'如果已有企业账号，请从上方登记，或在「平台账号」中选择渠道。'));
+  for(const a of rows.slice(bookPage*indSize,(bookPage+1)*indSize)){
+    const item=el('article',undefined,'indItem'),tag=el('div'),meta=el('div'),sites=el('div',undefined,'bookSites'),buttons=el('div',undefined,'bookControls');
+    tag.append(pill(bookStatuses[a.status],a.status==='ready'?'good':'pending'),el('h3',a.alias),el('small',a.name+' · '+a.host),el('small',bookMethods[a.method]));
+    meta.append(el('strong',bookPolicies[a.policy]),el('small',a.reviewed?'规则核对 · '+exTime(a.reviewed):'跨站使用前需先核对'));
+    if(a.needs_review)meta.append(el('small','原有关联超出当前规则，请复核。','bookIssue'));
+    if(a.action==='full')meta.append(el('small','可用名额为 0','bookIssue'));
+    sites.append(pill(bookActions[a.action],a.action==='linked'?'good':''),el('small','已关联 '+a.sites.length+(a.max_sites?' / '+a.max_sites:'')+' 个网站'));
+    for(const s of a.sites)sites.append(el(s.project_id===pid?'strong':'small',s.domain));
+    const edit=el('button','管理记录');edit.onclick=()=>bookOpen(null,a);edit.dataset.bookEdit=a.id;buttons.append(edit);
+    if(['available','linked'].includes(a.action)){
+      const attach=a.action==='available';
+      const button=btn(attach?'关联当前站':'解除关联',async()=>{
+        if(!indPlan||indPlan.project_id!==pid)return;
+        const project=indArgs(),row=indPlan.rows.find(r=>r.host===a.host);
+        const msg=attach?'确认已核实平台规则、剩余名额及企业授权，将此账号与当前站关联？':'只解除此网站的台账关联，保留企业账号和网站推广记录。确定继续？';
+        if(!confirm(msg+'\n'+a.host+' · '+a.alias+'\n'+project.target))return;
+        await api('industry/book',{...project,...bookKey(a),entry:row?.entry,confirm:true,authorized:attach,action:attach?'attach':'detach'});
+        await indLoad();
+        if(!$('indWorkspace').hidden)indMessage(attach?'已关联当前网站，未登录或提交。':'已解除台账关联，原有推广记录已保留。');
+      });
+      button.dataset.bookLink=a.action;buttons.append(button);
+    }
+    item.append(tag,meta,sites,buttons);box.append(item);
+  }
+}
+function bookSync(){
+  const policy=$('bookPolicy').value;
+  $('bookReviewedLabel').hidden=policy==='unknown';$('bookLimitLabel').hidden=policy!=='multi';
+  $('bookReviewed').checked=false;
+  const active=bookContext?.record,host=$('bookHost').value;
+  const list=indPlan.book.filter(a=>a.host===host&&a.status!=='archived');
+  const linked=list.find(a=>a.action==='linked');
+  $('bookRelated').textContent=active?'关联网站 · '+(active.sites.map(s=>s.domain).join('、')||'尚未关联')+
+    (active.sites.length?'。修改会对这些网站的台账同时生效。':''):
+    linked?'当前网站已关联「'+linked.alias+'」，请先管理原有记录。':list.length?'同平台已登记 '+list.map(a=>a.alias).join('、')+'。请先检查能否复用，避免重复登记。':'';
+  $('bookSave').disabled=!active&&!!linked;
+}
+function bookOpen(host,record=null){
+  if(busy||!indPlan?.book||indPlan.project_id!==pid)return;
+  const rows=indPlan.rows;
+  if(!record&&!rows.length)return;
+  bookContext={...indArgs(),record};
+  $('bookTitle').textContent=record?'管理企业账号':'登记已有账号';
+  $('bookTarget').textContent=record?'维护内部账号记录，不改变任何网站的发布权限。':'保存后仅在台账中关联 '+exHost(indPlan.target)+'。';
+  opt('bookHost',record?{[record.host]:record.name+' · '+record.host}:Object.fromEntries(
+    rows.map(r=>[r.host,r.name+' · '+r.host]).sort((a,b)=>a[1].localeCompare(b[1]))));
+  $('bookHost').disabled=!!record;
+  $('bookHost').value=record?.host||host||'';
+  if(!record&&!host){
+    $('bookHost').prepend(new Option('选择当前网站的候选平台',''));$('bookHost').value='';
+  }
+  const status={...bookStatuses};
+  if(!record||record.sites.length)delete status.archived;
+  opt('bookState',status);
+  $('bookAlias').value=record?.alias||'';$('bookMethod').value=record?.method||'unknown';
+  $('bookState').value=record?.status||'verify';$('bookPolicy').value=record?.policy||'unknown';
+  $('bookLimit').value=record?.max_sites||'';$('bookError').textContent='';
+  $('bookSave').textContent=record?'保存修改':'保存并关联当前站';
+  bookSync();$('bookEdit').showModal();
+}
+$('bookNew').onclick=()=>bookOpen(null);
+$('bookClose').onclick=()=>{if(!busy)$('bookEdit').close()};
+$('bookEdit').oncancel=e=>{if(busy)e.preventDefault()};
+$('bookEdit').onclose=()=>{bookContext=null;$('bookAlias').value=''};
+for(const id of ['bookPolicy','bookHost','bookLimit'])$(id).onchange=bookSync;
+$('bookSave').onclick=action(async()=>{
+  try{
+    const context=bookContext,record=context?.record;
+    if(context?.project_id!==pid||context.target!==state?.project.url)throw Error('项目已切换，请重新打开。');
+    const host=$('bookHost').value,row=indPlan.rows.find(r=>r.host===host);
+    if(!record&&!row)throw Error('请先选择平台。');
+    const policy=$('bookPolicy').value,limit=$('bookLimit').value;
+    if(policy!=='unknown'&&!$('bookReviewed').checked)throw Error('请先核实该账号的多站使用规则和名额。');
+    const data={project_id:pid,target:context.target,host,alias:$('bookAlias').value,method:$('bookMethod').value,
+      status:$('bookState').value,policy,reviewed:$('bookReviewed').checked,max_sites:policy==='multi'&&limit!==''?Number(limit):null,confirm:true};
+    if(record?.sites.length&&!confirm('更新「'+record.alias+'」的台账信息？关联网站为 '+record.sites.map(x=>x.domain).join('、')+'。不会修改发布授权。'))return;
+    await api('industry/book',{...data,...(record?{...bookKey(record),action:'edit'}:{entry:row.entry,action:'create'})});
+    $('bookEdit').close();
+    $('bookSearch').value='';$('bookRule').value='all';$('bookScope').value=data.status==='archived'?'archived':'all';bookPage=0;
+    indSwitch('book');await indLoad();
+    if(!$('indWorkspace').hidden)indMessage('已保存账号台账，未访问第三方平台。');
+  }catch(e){$('bookError').textContent=e.message}
+},()=>{if($('bookEdit').open&&bookContext&&!bookContext.record)$('bookSave').disabled=indPlan.book.some(a=>a.host===$('bookHost').value&&a.action==='linked')});
+for(const k of ['bookSearch','bookScope','bookRule'])$(k).addEventListener(k==='bookSearch'?'input':'change',()=>{
+  bookPage=0;if(indPlan)drawBook();
+});
+$('bookPrevious').onclick=()=>{bookPage--;drawBook()};
+$('bookNext').onclick=()=>{bookPage++;drawBook()};
+
 function indArgs(){return {project_id:pid,target:state.project.url}}
 function indReset(){
+  bookReset();
   indGeneration++;indPlan=indCurrent=null;
   if($('indEdit').open)$('indEdit').close();
   $('indWorkspace').hidden=true;
@@ -2970,7 +3154,8 @@ async function indLoad(){
 function indDraw(){
   if(!indPlan||indPlan.project_id!==pid)return;
   const {rows,pages}=indPlan;
-  const metrics=indMode==='accounts'?[
+  const activeBook=(indPlan.book||[]).filter(a=>a.status!=='archived');
+  const metrics=indMode==='book'?[['已登记账号',activeBook.length],['关联当前站',activeBook.filter(a=>a.action==='linked').length],['可关联当前站',activeBook.filter(a=>a.action==='available').length],['待核实或处理',activeBook.filter(bookAttention).length]]:indMode==='accounts'?[
     ['需登录或认领',rows.filter(r=>['login','claim'].includes(r.requirement.kind)).length],
     ['有免注册途径',rows.filter(r=>r.requirement.kind==='none').length],
     ['要求待核或有分歧',rows.filter(r=>['unknown','conflict'].includes(r.requirement.kind)||r.disagreement).length],
@@ -2983,7 +3168,9 @@ function indDraw(){
   $('indStats').replaceChildren(...metrics.map(([title,n])=>stack(el('strong',String(n)),el('span',title))));
   for(const b of $('indTabs').children)b.setAttribute('aria-pressed',String(b.dataset.outreach===indMode));
   const topics=indMode==='topics',account=indMode==='accounts';
-  $('indTopics').hidden=!topics;$('indChannels').hidden=topics;
+  const book=indMode==='book';$('indBook').hidden=!book;
+  $('indTopics').hidden=!topics;$('indChannels').hidden=topics||book;
+  if(book){drawBook();return}
   if(topics){
     $('indIdeas').replaceChildren(...pages.map(p=>{
       const card=el('article'),title=el('h3',p.title),list=el('ul');
@@ -3046,7 +3233,16 @@ function indDraw(){
     else if(row.rank===1)info.append(el('small',row.note));
     const open=el('button',account?'记录账号':state.project.research_only?'查看资料':'查看与跟进');
     open.dataset.vendor=row.host;open.onclick=()=>indOpen(row);
-    item.append(info,dest,stage,open);box.append(item);
+    const controls=el('div',undefined,'bookControls');controls.append(open);
+    if(account&&indPlan.book){
+      const existing=indPlan.book.filter(a=>a.host===row.host&&a.status!=='archived');
+      const connected=existing.find(a=>a.action==='linked');
+      if(connected)stage.append(el('small','关联账号 · '+connected.alias+' · '+bookStatuses[connected.status]));
+      const manage=el('button',connected?'查看台账':existing.some(a=>a.action==='available')?'可关联账号':existing.length?'查看已有账号':'登记已有账号');
+      manage.dataset.bookHost=row.host;manage.onclick=()=>existing.length?bookTools(row.host):bookOpen(row.host);
+      controls.append(manage);
+    }
+    item.append(info,dest,stage,controls);box.append(item);
   }
 }
 function indSwitch(mode){

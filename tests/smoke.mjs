@@ -9,6 +9,7 @@ const stub=new vm.SyntheticModule(['default'],function(){this.setExport('default
 await mod.link(async spec=>{
     if(spec==='./data/prospects.mjs')return new vm.SourceTextModule(readFileSync('data/prospects.mjs','utf8'),{context:mod.context});
     if(spec==='./data/form-tools.mjs')return new vm.SourceTextModule(readFileSync('data/form-tools.mjs','utf8'),{context:mod.context});
+    if(spec==='./data/account-book.mjs')return new vm.SourceTextModule(readFileSync('data/account-book.mjs','utf8'),{context:mod.context});
     if(spec==='./data/industry.mjs')return new vm.SourceTextModule(readFileSync('data/industry.mjs','utf8'),{context:mod.context});
     if(spec==='./data/community.mjs')return new vm.SourceTextModule(readFileSync('data/community.mjs','utf8'),{context:mod.context});
     if(spec==='./data/github-sync.mjs')return new vm.SourceTextModule(readFileSync('data/github-sync.mjs','utf8'),{context:mod.context});
@@ -90,6 +91,7 @@ console.log('NHS duplicate and consent guards passed');
 await import('./form-tools.mjs');
 await import('./industry.mjs');
 await import('./industry-rules.mjs');
+await import('./account-book.mjs');
 await import('./research.mjs');
 await import('./recommendations.mjs');
 await import('./exchanges.mjs');

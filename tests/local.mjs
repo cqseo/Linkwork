@@ -195,6 +195,11 @@ try{
   const pr=await api('projects',{url:'https://vendor.example.org/'});
   assert.equal(pr.title,'Indoor Playground');
   const project={project_id:pr.id};
+  const inventoryScope={...project,target:'https://vendor.example.org/'};
+  const inventoryRow=(await api('industry/list',inventoryScope)).rows[0];
+  await api('industry/book',{...inventoryScope,action:'create',host:inventoryRow.host,entry:inventoryRow.entry,
+    alias:'测试业务组',status:'ready',method:'company',policy:'unknown',confirm:true});
+  assert.equal((await api('industry/list',inventoryScope)).book[0].action,'linked');
   const sync=await api('github/sync',{...project,target:'https://vendor.example.org/'});
   assert(!sync.error&&sync.items.some(x=>x.flags.includes('cross')));
   assert.equal(sync.sources.length,4);
@@ -277,6 +282,7 @@ try{
   assert.equal(auto.summary.followup,'none');
   await instance.close();instance=await start(options);
   assert.equal((await api('quality/list',catalog)).total,202);
+  assert.equal((await api('industry/list',inventoryScope)).book[0].alias,'测试业务组');
   roboState='approved';
   const approved=await api('github/robo-status',statusBody);
   assert.equal(approved.listing,'https://robodebut.com/p/local-example');

@@ -207,7 +207,7 @@ function reviewNext(row,held){
   return ['rules','核对内容要求与链接规则'];
 }
 
-export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan,auditExisting,qualityMap,hold,officialGuides,prospects,reviews,containsTopic}){
+export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan,auditExisting,qualityMap,hold,officialGuides,prospects,reviews,containsTopic,readBook,changeBook}){
   const pid=id(p.project_id);
   const all=async(q,...args)=>(await db.prepare(q).bind(...args).all()).results;
   const pr=await db.prepare('SELECT * FROM projects WHERE id=?').bind(pid).first();
@@ -298,6 +298,7 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
     }
     if(row)Object.assign(row,work);
   }
+  if(op==='book')return changeBook(db,pr,p,opportunities);
   const rows=[...opportunities.values()];
   const assets=await all("SELECT a.live_url,a.target_url,a.attr,a.state,a.checked,c.status FROM assets a LEFT JOIN asset_checks c ON c.asset_id=a.id WHERE a.project_id=?",pid);
   for(const row of rows){
@@ -329,7 +330,7 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
       delete row.initial;delete row.flags;delete row.date;
 
     }
-    return {project_id:pid,target:pr.url,industry:plans.length?plans.slice(0,2).map(x=>x.title).join(' / '):profile.industry,
+    return {book:await readBook(db,pid,opportunities),project_id:pid,target:pr.url,industry:plans.length?plans.slice(0,2).map(x=>x.title).join(' / '):profile.industry,
       audience:plans[0]?.audience||profile.audience,pages,rows,research,
       strategies:plans.map(({title,audience,material,term})=>({title,audience,material,term})),
       peers:packaging?['packiro.com','epacflexibles.com','roastar.com']:[]};

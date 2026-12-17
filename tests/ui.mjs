@@ -632,6 +632,14 @@ async function walkthrough(){
   await widthCheck('industry account');
   ui('indSave').click();
   await until(()=>!ui('indEdit').open&&!ui('projects').disabled&&ui('indRows').textContent.includes('待本人验证'),'account saved');
+  all('[data-book-host="ensun.io"]')[0].click();
+  expect(ui('bookEdit').open&&ui('bookHost').value==='ensun.io','prefilled book platform');
+  ui('bookAlias').value='展会业务组';selectFilter('bookPolicy','multi');selectFilter('bookState','ready');
+  ui('bookLimit').value='2';ui('bookReviewed').checked=true;await widthCheck('account book dialog');
+  ui('bookSave').click();
+  await until(()=>!ui('bookEdit').open&&!ui('projects').disabled&&ui('bookRows').textContent.includes('展会业务组'),'saved book');
+  expect(ui('bookRows').textContent.includes('mewepackaging.com'),'site linked');
+  await widthCheck('account book');
   all('[data-outreach=topics]')[0].click();
   expect(all('#indIdeas li').length===20,'topic route cards');
   await widthCheck('industry topics');
@@ -661,6 +669,19 @@ async function walkthrough(){
   await until(()=>!ui('projects').disabled&&!ui('indWorkspace').hidden&&!ui('indScope').textContent.includes('mewepackaging.com'),'switch industry project');
   expect(ui('researchNotice').hidden&&ui('autoToggle'),'restore automation after project switch');
   expect(!ui('indRows').textContent.includes('Daily Coffee News')&&!ui('indText').value,'industry state isolated');
+  selectFilter('projects','2');
+  await until(()=>!ui('projects').disabled&&ui('indScope').textContent.includes('supplier.example.org'),'second manufacturer');
+  all('[data-outreach=book]')[0].click();
+  selectFilter('bookScope','available');
+  expect(all('[data-book-link="available"]').length===1,'verified reuse option');
+  all('[data-book-link="available"]')[0].click();
+  await until(()=>!ui('projects').disabled&&!all('[data-book-link="available"]').length,'linked account left available list');
+  selectFilter('bookScope','linked');
+  expect(ui('bookRows').textContent.includes('supplier.example.org')&&ui('bookRows').textContent.includes('mewepackaging.com'),'both websites displayed');
+  all('[data-book-link="linked"]')[0].click();
+  await until(()=>!ui('projects').disabled&&!all('[data-book-link="linked"]').length,'detach current site only');
+  selectFilter('bookScope','all');
+  expect(ui('bookRows').textContent.includes('mewepackaging.com')&&!ui('bookRows').textContent.includes('supplier.example.org'),'other website retained');
   frame.contentWindow.confirm=originalConfirm;
 
 }

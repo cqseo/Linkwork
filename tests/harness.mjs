@@ -69,6 +69,7 @@ export async function fixture(){
   await mod.link(async spec=>{
     if(spec==='./data/prospects.mjs')return new vm.SourceTextModule(read('data/prospects.mjs'),{context:mod.context});
     if(spec==='./data/form-tools.mjs')return new vm.SourceTextModule(read('data/form-tools.mjs'),{context:mod.context});
+    if(spec==='./data/account-book.mjs')return new vm.SourceTextModule(read('data/account-book.mjs'),{context:mod.context});
     if(spec==='./data/industry.mjs')return new vm.SourceTextModule(read('data/industry.mjs'),{context:mod.context});
     if(spec==='./data/community.mjs')return new vm.SourceTextModule(read('data/community.mjs'),{context:mod.context});
     if(spec==='./data/github-sync.mjs')return new vm.SourceTextModule(read('data/github-sync.mjs'),{context:mod.context});
