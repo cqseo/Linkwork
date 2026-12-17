@@ -617,6 +617,28 @@ async function walkthrough(){
   all('[data-tab=industry]')[0].click();
   await until(()=>!ui('indWorkspace').hidden&&ui('indRows').textContent.includes('Daily Coffee News'),'industry plan');
   expect(ui('indAudience').textContent.includes('20 个选题'),'packaging topics');
+  all('[data-outreach=value]')[0].click();
+  expect(!ui('valuePanel').hidden&&ui('indChannels').hidden&&ui('valueIntro').textContent.includes('仅研究'),'assessment view');
+  all('[data-value-group=first]')[0].click();
+  const pack=all('[data-value-host="packagingoftheworld.com"]')[0];
+  expect(pack&&pack.dataset.group==='first'&&pack.querySelectorAll('progress').length===5,'score breakdown');
+  pack.querySelector('details').open=true;
+  await widthCheck('priority breakdown');
+  ui('valueReset').click();
+  selectFilter('valueCost','paid');
+  expect(all('.valueCard').length&&all('.valueCard').every(n=>n.dataset.group==='restricted'),'paid review queue');
+  ui('valueReset').click();
+  selectFilter('valueProof','peer');
+  expect(!all('.valueCard').length,'no points for absent evidence');
+  ui('valueReset').click();
+  selectFilter('valueSort','score');
+  const scores=all('.valueScore strong').map(n=>Number(n.textContent));
+  expect(scores.length>1&&scores.every((n,i)=>!i||scores[i-1]>=n),'descending score');
+  ui('valueNext').click();expect(ui('valueCount').textContent.includes('第 2 /'),'value pagination');
+  ui('valueQuery').value='factodex';ui('valueQuery').dispatchEvent(new Event('input'));
+  expect(all('.valueCard').length===1&&ui('valueRows').textContent.includes('nofollow'),'publication condition shown');
+  all('.valueTitle button')[0].click();expect(ui('indEdit').open,'open details from assessment');ui('indClose').click();
+  all('[data-outreach=channels]')[0].click();
   expect(!ui('researchNotice').hidden&&!ui('autoToggle')&&!ui('autoRun'),'research policy shown');
   selectFilter('indFee','free');
   expect(ui('indRows').textContent.includes('Roast Magazine')&&!ui('indRows').textContent.includes('Daily Coffee News'),'free routes only');
@@ -742,9 +764,14 @@ async function walkthrough(){
   all('[data-vendor="dailycoffeenews.com"]')[0].click();
   expect(ui('indSourceLinks').textContent.includes('roastar.com'),'source detail');
   ui('indClose').click();
+  all('[data-outreach=value]')[0].click();
+  ui('valueReset').click();selectFilter('valueProof','live');
+  const verified=all('[data-value-host="dailycoffeenews.com"]')[0];
+  expect(verified&&verified.dataset.group==='live'&&!verified.querySelector('progress')&&verified.textContent.includes('roastar.com'),'verified target excluded with peer evidence');
   selectFilter('projects','1');
   await until(()=>!ui('projects').disabled&&!ui('indWorkspace').hidden&&!ui('indScope').textContent.includes('mewepackaging.com'),'switch industry project');
   expect(ui('researchNotice').hidden&&ui('autoToggle'),'restore automation after project switch');
+  expect(!ui('valueRows').textContent&&ui('valueProof').value==='all','assessment isolation');
   expect(!ui('formQuery').value&&!ui('corpLabels').value&&!ui('corpPanel').textContent.includes('Fixture Corp'),'clear profile drafts across projects');
   expect(!ui('indRows').textContent.includes('Daily Coffee News')&&!ui('indText').value,'industry state isolated');
   selectFilter('projects','2');
@@ -801,7 +828,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),90000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, ten directories with eligibility and quick checks, GitHub sync and selection, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, industry plans, registration queue, form templates and constraints, shared account linking and unlinking, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, ten directories with eligibility and quick checks, GitHub sync and selection, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, industry plans, channel scoring, registration queue, form templates and constraints, shared account linking and unlinking, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){

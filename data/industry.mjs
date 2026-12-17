@@ -168,7 +168,7 @@ function audienceFor(url){
 // Reuse only the most recent run for this project. A queued URL or a peer
 // citation is never proof of a backlink to the project, nor an approved entry.
 async function researchSignals(all,pid,rows,sourcePage){
-  const pages=await all("SELECT source_url,state,checked,CASE WHEN state='found' THEN json_extract(evidence,'$.refs') END refs "+
+  const pages=await all("SELECT source_url,state,checked,CASE WHEN state='found' THEN evidence END evidence "+
     "FROM competitor_pages WHERE run_id=(SELECT id FROM competitor_runs WHERE project_id=? ORDER BY created DESC,rowid DESC LIMIT 1) ORDER BY id",pid);
   const groups=new Map();
   let pending=0,found=0;
@@ -179,11 +179,17 @@ async function researchSignals(all,pid,rows,sourcePage){
     if(!groups.has(host))groups.set(host,{pending:0,sources:[],peers:[]});
     const group=groups.get(host);
     if(['queued','reading'].includes(page.state)){pending++;group.pending++;continue}
-    if(page.state!=='found'||!page.checked||!page.refs)continue;
-    const peers=[...new Set(JSON.parse(page.refs).map(r=>r.peer).filter(Boolean))];
+    if(page.state!=='found'||!page.checked||!page.evidence)continue;
+    let evidence;
+    try{evidence=JSON.parse(page.evidence)}catch{continue}
+    if(!Array.isArray(evidence?.refs))continue;
+    const refs=evidence.refs.filter(r=>r&&typeof r.peer==='string'&&r.peer);
+    const peers=[...new Set(refs.map(r=>r.peer))];
     if(!peers.length)continue;
     found++;
-    group.sources.push({url,peers,checked:page.checked});
+    const pageNoFollow=/\b(?:nofollow|none)\b/i.test(evidence.robots||'');
+    group.sources.push({url,peers,checked:page.checked,attrs:[...new Set(refs.map(r=>linkAttrs(pageNoFollow?'nofollow '+r.rel:r.rel)))],
+      noindex:/\b(?:noindex|none)\b/i.test(evidence.robots||''),myLink:evidence.myLink===true});
     group.peers=[...new Set([...group.peers,...peers])];
   }
   for(const row of rows)row.research=groups.get(row.host)||null;
@@ -236,6 +242,90 @@ function registrationPlan(rows,book){
     byHost.get(item.host).push(item);
   }
   for(const row of rows)row.setup=registrationStep(row,byHost.get(row.host));
+}
+
+// A project-specific order for manual research, never a submission decision.
+// Only direct observations contribute link points. Keep directory hints separate.
+function linkAttrs(value){
+  const tokens=String(value||'').toLowerCase().split(/\s+/);
+  const marks=['nofollow','sponsored','ugc'].filter(k=>tokens.includes(k));
+  return marks.length?marks.join(' '):tokens.length===1&&tokens[0]==='follow'?'follow':'unknown';
+}
+function recent(stamp,days,now){
+  if(!stamp)return false;
+  const t=Date.parse(/^\d{4}-\d\d-\d\d /.test(stamp)?stamp.replace(' ','T')+'Z':stamp);
+  return t<=now&&t>=now-days*86400000;
+}
+export function assessChannel(r,tasks=[],otherLinks=[],form=null,now=Date.now()){
+  const sources=r.research?.sources||[],flags=r.requirement.flags;
+  const eligible=sources.filter(s=>!s.noindex&&recent(s.checked,90,now));
+  const peers=new Set(eligible.flatMap(s=>s.peers));
+  const rels=[...new Set(eligible.flatMap(s=>s.attrs))];
+  const observed=rels.filter(k=>k!=='unknown');
+  const own=[...new Set(r.links.filter(a=>a.state==='live'&&a.status==='live').map(a=>linkAttrs(a.attr)))];
+  const checked=r.quality?.state==='good'&&recent(r.quality.checked,30,now);
+  const fit=r.origin==='guide'?(r.rank===1?30:22):r.origin==='review'?22:
+    r.origin==='catalog'?15+3*Math.min(5,r.hits?.length||0):r.origin==='project'?8:0;
+  const peerPoints=peers.size>1?14:peers.size?10:0;
+  const attrPoints=!observed.length?0:observed.every(k=>k==='follow')?10:
+    observed.some(k=>k.includes('sponsored')||k.includes('ugc'))?2:5;
+  const proof=(checked?6:0)+peerPoints+attrPoints;
+  const cost=r.fee==='free'?15:r.fee==='paid'?0:4;
+  const editorial=flags.includes('editorial')||['编辑投稿','编辑联系','本人撰稿','作品投稿','新闻线索','行业媒体'].includes(r.kind);
+  const identity=r.requirement.kind==='claim'||flags.includes('maker');
+  const known=r.requirement.kind!=='unknown'||['ready','none','verify','expired'].includes(r.account)||['ready','verify','expired'].includes(r.setup.kind);
+  const hard=editorial||identity||flags.includes('badge');
+  const ready=['ready','exempt'].includes(r.setup.kind);
+  const effort=hard?3:ready?10:!known?4:['verify','expired','email'].includes(r.setup.kind)?5:7;
+  const difficulty=hard?'high':ready?'low':known?'medium':'unknown';
+  const blockers=[];
+  if(r.fee==='paid')blockers.push('仅有收费记录，先确认预算');
+  if(r.region!=='global'||r.kind==='地区待核')blockers.push('核对企业所在地是否符合要求');
+  if(r.review==='print')blockers.push('年刊收录，网页链接待确认');
+  if(r.disagreement||r.requirement.kind==='conflict')blockers.push('账号要求存在分歧');
+  if(flags.includes('specific')||flags.includes('maker'))blockers.push('需要特定身份或资质');
+  if(flags.includes('badge'))blockers.push('核对徽章及展示要求');
+  if(form?.warning)blockers.push(form.review);
+  if(r.origin==='history')blockers.push('旧入口需要重新核实');
+  if(r.kind==='规则待核')blockers.push('需要核对最新投稿条件');
+  if(r.setup.kind==='book')blockers.push('已有账号需核实使用范围或状态');
+  const access=blockers.length?0:!known?8:['verify','expired'].includes(r.setup.kind)?9:15;
+  const summary=[];
+  if(checked)summary.push('近期入口检查 +6');
+  if(peers.size){
+    summary.push(peers.size+' 家同行 +'+peerPoints);
+    summary.push('链接属性 +'+attrPoints);
+  }
+  if(sources.length>eligible.length)summary.push('过期或限制索引的来源未加分');
+  if(r.research?.pending)summary.push(r.research.pending+' 页待核验，未加分');
+  const parts=[
+    [fit,30,r.why],
+    [proof,30,summary.join(' · ')||'缺少近期入口或同行链接证据'],
+    [cost,15,r.fee==='free'?'有免费途径，仍需核对当前方案':r.fee==='paid'?'记录为收费':'费用待核实'],
+    [access,15,blockers.join('。')||(!known?'账号要求待核实':r.setup.hint)],
+    [effort,10,editorial?'需准备作品或编辑材料':identity?'涉及企业认领或身份核实':hard?'需要核对徽章条件':
+      ready?'已记录可用账号或免注册途径':!known?'审核步骤尚不明确':'需要登录、注册或本人验证']
+  ];
+  const score=fit+proof+cost+access+effort;
+  let group='check',next;
+  const active=tasks.filter(t=>t!=='skipped');
+  if(r.live){group='live';next='已有目标页直链，定期复核即可'}
+  else if(active.length||['sent','listed'].includes(r.stage)||r.links.length||otherLinks.length||sources.some(s=>s.myLink)){
+    group='track';
+    next=active.includes('scheduled')?'已有排期，请勿重复提交':r.links.length?'目标页有历史链接，请复查当前状态':
+      otherLinks.length?'本站其他落地页已有直链，请先核对':sources.some(s=>s.myLink)?'同行来源页也提及本站，请先核验目标网址':
+      active.length?'已有发布任务，请先查看原任务':'已提交或已收录，请核对公开链接';
+  }else if(r.review==='hold'||tasks.includes('skipped')){
+    group='hold';next=r.review==='hold'?r.next:'已有跳过记录，请先复核原任务';
+  }else if(blockers.length){group='restricted';next=blockers[0]}
+  else if(score>=60&&fit>=20&&r.fee==='free'&&known&&!['verify','expired'].includes(r.setup.kind)){
+    group='first';next=editorial?'核对作品授权、投稿要求和链接政策':identity?'核对认领资格及官网链接显示条件':'核实当期免费收录和链接规则';
+  }else next=r.fee!=='free'?'先核对费用与免费收录范围':!known?'先核对账号和申请条件':
+    ['verify','expired'].includes(r.setup.kind)?r.setup.hint:'补充相关性或公开链接证据';
+  const candidate=['first','check','restricted'].includes(group);
+  return {group,next,score:candidate?score:null,parts:candidate?parts:[],difficulty,rels,own,
+    hint:linkAttrs(r.attrHint),otherLinks,tasks:[...new Set(tasks)],eligible:eligible.length,
+    blockers,checked,peerCount:peers.size};
 }
 
 function reviewNext(row,held){
@@ -410,7 +500,7 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
   const selected=packaging?guides:factory?guides.slice(0,1):[];
   for(const [name,entry,key,kind,account,note,proof,fee] of selected)
     add(name,entry,key,kind,account,note,proof,fee,kind.includes('待核')?2:1);
-  const pool=await all("SELECT c.name,c.url,c.category,c.fee,c.notes,c.reason,c.region,c.source_url,c.checked,group_concat(DISTINCT t.tag) hits FROM catalog c "+
+  const pool=await all("SELECT c.name,c.url,c.category,c.fee,c.attr,c.notes,c.reason,c.region,c.source_url,c.checked,group_concat(DISTINCT t.tag) hits FROM catalog c "+
     "JOIN catalog_tags t ON t.url=c.url WHERE t.tag IN (SELECT value FROM json_each(?)) GROUP BY c.url ORDER BY count(*) DESC,c.name LIMIT 80",JSON.stringify(tags));
   for(const row of pool){
     const local=row.region!=='global';
@@ -419,10 +509,10 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
     const key=packaging?(design.test(row.name)?'design':/packaging|packworld/i.test(row.name)?'stand':/prosource/i.test(row.name)?'film':'home'):'home';
     add(row.name,row.url,key,designOnly?'店铺设计展示':local?'地区待核':row.category==='media'?'行业媒体':'资源库候选','unknown',
       (designOnly?'仅评估店铺的网页设计，先确认作品归属。':'')+(local?'先确认企业地区资格。':'')+(row.notes||row.reason||'请先核对准入规则。'),row.source_url,row.fee,rank,row.region,
-      {origin:'catalog',date:row.checked,hits:row.hits.split(',').sort().slice(0,5)});
+      {origin:'catalog',attrHint:row.attr,date:row.checked,hits:row.hits.split(',').sort().slice(0,5)});
   }
-  for(const row of await all("SELECT name,url,fee,notes,reason FROM resources WHERE project_id=? ORDER BY id DESC LIMIT 100",pid)){
-    add(row.name,row.url,'home','项目资源','unknown',row.notes||row.reason||'请核对参与条件',row.url,row.fee,2,'global',{origin:'project'});
+  for(const row of await all("SELECT name,url,fee,attr,notes,reason FROM resources WHERE project_id=? ORDER BY id DESC LIMIT 100",pid)){
+    add(row.name,row.url,'home','项目资源','unknown',row.notes||row.reason||'请核对参与条件',row.url,row.fee,2,'global',{origin:'project',attrHint:row.attr});
   }
   // Reuse only individually reviewed records. Feed rows alone cannot establish
   // fees or access rules. Keep previously selected URLs ahead of suggestions.
@@ -491,6 +581,18 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
     }
     const book=await readBook(db,pid,opportunities);
     registrationPlan(rows,book);
+    const tasks=await all('SELECT r.url,t.state FROM resources r JOIN tasks t ON t.resource_id=r.id WHERE r.project_id=?',pid);
+    const states=new Map(),now=Date.now();
+    for(const t of tasks){
+      const host=platform(t.url);
+      if(!states.has(host))states.set(host,[]);
+      states.get(host).push(t.state);
+    }
+    for(const row of rows){
+      const other=assets.filter(a=>a.state==='live'&&a.status==='live'&&platform(a.live_url)===row.host&&!samePath(a.target_url,row.landing));
+      row.assessment=assessChannel(row,states.get(row.host)||[],other,byEntry.get(row.entry),now);
+      delete row.attrHint;
+    }
     return {forms,profile:await publicProfile(db,pr),book,project_id:pid,target:pr.url,industry:plans.length?plans.slice(0,2).map(x=>x.title).join(' / '):profile.industry,
       audience:plans[0]?.audience||profile.audience,pages,rows,research,
       strategies:plans.map(({title,audience,material,term})=>({title,audience,material,term})),

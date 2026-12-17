@@ -62,6 +62,13 @@ for(let i=0;i<2;i++)assert.equal((await call('verify',verify)).results[0].state,
 assert.equal(count('assets'),1);
 assert.equal(db.prepare('SELECT target_url FROM assets').get().target_url,coffee);
 assert.equal((await read()).live,true);
+assert.equal((await read()).assessment.group,'live');
+assert.deepEqual((await read()).assessment.own,['nofollow']);
+assert.equal((await read()).assessment.score,null);
+db.prepare('UPDATE assets SET target_url=? WHERE project_id=1').run(target);
+assert.equal((await read()).assessment.group,'track');
+assert.equal((await read()).assessment.otherLinks.length,1);
+db.prepare('UPDATE assets SET target_url=? WHERE project_id=1').run(coffee);
 assert.equal((await read(second)).live,false);
 db.exec("UPDATE asset_checks SET status='unreachable'");
 assert.equal((await read()).live,false);

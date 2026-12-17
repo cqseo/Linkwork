@@ -411,6 +411,30 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 #corpStatus[data-error=true]{color:#a23f29}
 @media(max-width:980px){#corpPanel:not([hidden]){grid-template-columns:minmax(0,1fr)}}
 
+#valuePanel{scroll-margin-top:76px}
+#valuePanel .panel-head,#valuePanel .row{gap:8px;flex-wrap:wrap}
+#valuePanel p,#valueCount,#valueHelp{font-size:13px;line-height:1.65;margin:8px 0}
+#valueHelp summary,#valueRows summary{color:var(--green);font-weight:600;cursor:pointer}
+.valueFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.valueFilters>*{width:100%;min-width:0}
+.valueCard{padding:17px 0;border-top:1px solid var(--line);margin-top:10px}
+.valueCard h3{font-size:16px;margin:4px 0}
+.valueTitle{display:grid;grid-template-columns:76px minmax(0,1fr) minmax(0,1.25fr) auto;align-items:center;gap:16px}
+.valueScore{display:grid;place-content:center;background:#f1f4f4;border-radius:12px;text-align:center;min-height:70px;color:#41504e}
+.valueScore strong{font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}
+.valueScore small{font-size:11px}
+.valueCard[data-group=first] .valueScore{color:#08563c;background:#ddf4e8}
+.valueCard[data-group=restricted] .valueScore{color:#924316;background:#fff2e3}
+.valueCard details{margin-top:12px;font-size:13px}
+.valueCard details[open]{padding:12px;background:#f7f9f8;border-radius:10px}
+.valueParts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin:14px 0 6px}
+.valueParts progress{display:block;width:100%;height:8px;margin:6px 0;accent-color:var(--green)}
+.valueParts small{display:block;font-size:12px;line-height:1.55}
+.valueEvidence{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;margin-top:9px;line-height:1.6}
+.valueEvidence a{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:1000px){.valueTitle{grid-template-columns:72px minmax(0,1fr) auto}.valueTitle>div:nth-child(3){grid-column:2/4;grid-row:2}.valueParts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.valueTitle{grid-template-columns:68px minmax(0,1fr);gap:9px 12px}.valueTitle>div:nth-child(3){grid-column:1/-1}.valueTitle button{grid-column:1/-1;justify-self:start}.valueFilters{grid-template-columns:repeat(2,minmax(0,1fr))}.valueFilters>*{font-size:13px;padding-left:7px;padding-right:5px}.valueCard details[open]{padding:9px}.valueParts{grid-template-columns:minmax(0,1fr);gap:10px}}
+
 #view-industry,#indEdit{overflow-wrap:anywhere}
 #view-industry .page-intro,#view-industry .panel-head,#indEdit .row{flex-wrap:wrap;gap:12px}
 #view-industry .page-intro{justify-content:space-between}
@@ -447,7 +471,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1>进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
 <div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="industry"><svg><use href="#i-globe"/></svg>行业推广</button><button data-tab="competitors"><svg><use href="#i-search"/></svg>竞品外链</button><button data-tab="exchanges"><svg><use href="#i-logo"/></svg>友链交换<span class="spacer"></span><small id="navExchanges" style="color:inherit"></small></button><button data-tab="quality"><svg><use href="#i-check"/></svg>资源检查</button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
-<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.34 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.35 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
 <div id="researchNotice" hidden><strong>仅研究</strong>可筛选渠道、整理草稿和核验公开页面。已停用发布、试填、定时运行和付费扩展。</div>
 <div id="view-overview"><div class="page-intro"><div><div class="eyebrow">Overview</div><h1 style="margin-top:5px">外链工作台</h1><p>发现适合你的网站的推广机会，管理每一条发布成果。</p></div><button id="refresh" class="secondary">刷新数据</button></div>
 <section class="panel welcome" id="addPanel"><div><div class="eyebrow">01 / Website analysis</div><h2>输入网址，找到值得申请的外链</h2><p>自动识别业务和潜在受众，按相关性排列渠道，列出费用和发布要求。</p><div class="urlbar"><input id="website" placeholder="https://your-website.com" aria-label="网站网址" inputmode="url"><button id="addProject" class="primary">查找外链 <svg><use href="#i-arrow"/></svg></button></div><div class="discoveryOptions">
@@ -509,7 +533,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
       <div id="indStats"></div>
       <div id="indResearch" hidden><details><summary id="indResearchInfo"></summary><div id="indBreakdown"></div></details><button data-go="competitors">查看竞品外链</button></div>
       <div class="row" id="indTabs">
-        <button data-outreach="channels">渠道与进度</button><button data-outreach="registration">注册与验证</button><button data-outreach="accounts">平台账号</button><button data-outreach="company">企业资料库</button><button data-outreach="book">企业账号台账</button><button data-outreach="topics">页面与选题</button>
+        <button data-outreach="channels">渠道与进度</button><button data-outreach="value">外链价值评估</button><button data-outreach="registration">注册与验证</button><button data-outreach="accounts">平台账号</button><button data-outreach="company">企业资料库</button><button data-outreach="book">企业账号台账</button><button data-outreach="topics">页面与选题</button>
       </div>
     </section>
     <section id="regPanel" class="panel" hidden>
@@ -558,6 +582,26 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
         <div id="corpMatches"></div>
         <p class="hint">申请人身份、联系方式、附件和条款由本人处理。建议模板未核实平台实时表单。</p>
       </div>
+    </section>
+
+    <section class="panel" id="valuePanel" hidden>
+      <div class="panel-head"><h2>外链价值评估</h2><button id="valueReset">重置筛选</button></div>
+      <p id="valueIntro" class="hint"></p>
+      <details id="valueHelp"><summary>分数和分组怎么用</summary>
+        <p>按行业匹配 30 分、链接证据 30 分、费用 15 分、收录条件 15 分、审核与操作难度 10 分计算。只反映当前跟进顺序，不能据此推断域名权重、收录概率或流量。</p>
+        <p>优先核对要求总分至少 60、行业匹配至少 20、有免费途径、账号要求或进度已知，且没有待解决的限制或身份验证。默认先按分组、再按分数排列。付费、地区、身份或发布条件需单独核实。已有任务、已核验或暂缓的渠道不参与打分。</p>
+        <p>链接证据只看近 30 天入口检查和最近一轮研究中 90 天内的有效同行样本。待检查、过期或带有禁止索引提示的来源不加分。入口检查通过加 6 分，核实一家同行加 10 分，多家加 14 分。已知属性按较保守的一项计分，未见受限标记加 10 分，nofollow 加 5 分，sponsored 或 ugc 加 2 分。同行链接和目录标注不能证明本站会获得相同链接。</p>
+      </details>
+      <div class="valueFilters">
+        <input id="valueQuery" type="search" placeholder="搜索平台或域名" aria-label="搜索评估平台">
+        <select id="valueGroup" aria-label="按跟进分组筛选"></select>
+        <select id="valueSort" aria-label="评估排序"></select>
+        <select id="valueCost" aria-label="按费用筛选"></select>
+        <select id="valueEffort" aria-label="按审核难度筛选"></select>
+        <select id="valueProof" aria-label="按链接证据筛选"></select>
+      </div>
+      <div class="row"><strong id="valueCount" aria-live="polite"></strong><span class="spacer"></span><button id="valuePrev">上一页</button><button id="valueNext">下一页</button></div>
+      <div id="valueRows"></div>
     </section>
 
     <div id="indChannels">
@@ -3553,9 +3597,113 @@ function corpGuideButton(g,project){
   return line;
 }
 
+// Research priorities never enqueue work. Leave other channel views in their original order.
+const valueGroups={first:'优先核对',check:'待补证据',restricted:'先核对限制',track:'已有记录待复核',live:'已有目标页直链',hold:'已暂缓'};
+const valueDifficulty={low:'较低',medium:'中等',high:'较高',unknown:'难度待核'};
+const valueParts=['行业匹配','链接证据','费用','收录条件','审核与操作'];
+const valueRel=rels=>rels.map(v=>v==='follow'?'未见受限标记':v==='unknown'?'属性未知':v).join('、');
+let valuePage=0;
+opt('valueGroup',{all:'全部分组',candidates:'仅候选平台',...valueGroups,prior:'已有记录或暂缓'});
+opt('valueCost',fees,'全部费用');
+opt('valueEffort',valueDifficulty,'全部难度');
+opt('valueSort',{priority:'跟进顺序',score:'总分从高到低',fit:'行业匹配优先',proof:'链接证据优先',easy:'较易处理优先'});
+opt('valueProof',{peer:'有近期同行链接',marked:'同行有限制标记',plain:'同行无受限标记',pending:'有待核验来源',live:'本站已核验直链',none:'无近期同行样本'},'全部证据');
+const valueIn=(a,g)=>g==='all'||(g==='prior'?a.score===null:g==='candidates'?a.score!==null:a.group===g);
+function valueReset(){
+  valuePage=0;
+  $('valueQuery').value='';
+  for(const id of ['valueGroup','valueCost','valueEffort','valueProof'])$(id).value='all';
+  $('valueSort').value='priority';$('valueHelp').open=false;
+  for(const id of ['valueIntro','valueCount','valueRows'])$(id).replaceChildren();
+}
+function valueMetric(k,rows){
+  const b=el('button',undefined,'regMetric');
+  b.dataset.valueGroup=k;
+  b.append(el('strong',String(rows.filter(r=>valueIn(r.assessment,k)).length)),el('span',(valueGroups[k]||'已有记录或暂缓')+' ›'));
+  b.onclick=()=>{valueReset();$('valueGroup').value=k;valueDraw();$('valuePanel').scrollIntoView({block:'start'})};
+  return b;
+}
+function valueEvidence(row){
+  const a=row.assessment,box=el('details');
+  box.append(el('summary',a.score===null?'查看进度和链接依据':'查看评分明细和来源'));
+  const parts=el('div',undefined,'valueParts');
+  a.parts.forEach(([pts,max,reason],i)=>{
+    const part=el('div'),bar=el('progress');
+    bar.max=max;bar.value=pts;bar.setAttribute('aria-label',valueParts[i]);
+    part.append(el('strong',valueParts[i]+' '+pts+' / '+max),bar,el('small',reason));parts.append(part);
+  });
+  if(a.parts.length)box.append(parts);
+  else box.append(el('p',row.why+' · '+indStages[row.stage]));
+  function line(label,href,detail){
+    const x=el('div',undefined,'valueEvidence');
+    x.append(el('strong',label),el('span',detail));
+    if(href)x.append(link(href,'查看来源 ↗'));
+    box.append(x);
+  }
+  if(a.rels.length)line('近期属性',null,valueRel(a.rels)+' · 按已知属性中较保守的一项计分');
+  line('渠道说明',row.proof||row.entry,row.requirement.origin+' · '+indNeeds[row.requirement.kind]+(row.requirement.date?' · '+row.requirement.date:''));
+  if(row.quality?.checked)line('入口检查',null,(a.checked?'近期通过':row.quality.paused?'暂停':'需复查')+' · '+exTime(row.quality.checked));
+  if(a.hint!=='unknown')line('目录标注',null,valueRel([a.hint])+' · 未实测');
+  for(const s of row.research?.sources||[])line('同行样本',s.url,s.peers.join('、')+' · '+valueRel(s.attrs)+' · '+exTime(s.checked)+(s.noindex?' · 限制索引':'')+(s.myLink?' · 也提及本站':''));
+  if(row.research?.pending)line('待核验',null,row.research.pending+' 个来源页');
+  if(a.tasks.length)line('发布任务',null,a.tasks.map(status).join('、'));
+  for(const x of [...row.links,...a.otherLinks]){
+    const verified=x.state==='live'&&x.status==='live';
+    line(verified?'本站已核验':'历史记录待核',x.live_url,x.target_url+' · '+valueRel([x.attr||'unknown'])+' · '+(x.checked?exTime(x.checked):'时间待核'));
+  }
+  return box;
+}
+function valueDraw(){
+  if(indMode!=='value'||indPlan?.project_id!==pid)return;
+  const group=$('valueGroup').value,fee=$('valueCost').value,effort=$('valueEffort').value,proof=$('valueProof').value;
+  const query=$('valueQuery').value.trim().toLowerCase(),sort=$('valueSort').value;
+  for(const b of $('indStats').querySelectorAll('[data-value-group]'))b.setAttribute('aria-pressed',String(group===b.dataset.valueGroup));
+  $('valueIntro').textContent=exHost(indPlan.target)+' · 按当前记录评估跟进优先级，满分 100。'+(state.project.research_only?'仅研究，不发起申请。':'评分不会触发提交。');
+  const rows=indPlan.rows.filter(r=>{
+    const a=r.assessment;
+    if(!valueIn(a,group)||fee!=='all'&&fee!==r.fee||effort!=='all'&&effort!==a.difficulty||
+      !(r.name+' '+r.host).toLowerCase().includes(query))return false;
+    return proof==='all'||(proof==='peer'?a.eligible>0:proof==='plain'?a.rels.includes('follow'):
+      proof==='marked'?a.rels.some(v=>/nofollow|ugc|sponsored/.test(v)):proof==='pending'?r.research?.pending:
+      proof==='live'?r.live:!a.eligible);
+  });
+  const order=Object.keys(valueGroups),part={fit:0,proof:1,easy:4}[sort];
+  rows.sort((x,y)=>{
+    const a=x.assessment,b=y.assessment;
+    const rank=order.indexOf(a.group)-order.indexOf(b.group);
+    if(sort==='priority'||a.score===null||b.score===null){if(rank)return rank}
+    if(part!==undefined&&a.score!==null&&b.score!==null&&a.parts[part][0]!==b.parts[part][0])return b.parts[part][0]-a.parts[part][0];
+    return (b.score??-1)-(a.score??-1)||rank||x.host.localeCompare(y.host);
+  });
+  const pages=Math.max(1,Math.ceil(rows.length/indSize));
+  valuePage=Math.min(pages-1,Math.max(0,valuePage));
+  $('valueCount').textContent=rows.length+' 个平台 · 第 '+(valuePage+1)+' / '+pages+' 页';
+  $('valuePrev').hidden=$('valueNext').hidden=pages===1;
+  $('valuePrev').disabled=!valuePage;$('valueNext').disabled=valuePage===pages-1;
+  const box=$('valueRows');box.replaceChildren();
+  if(!rows.length)box.append(empty('search','没有符合条件的平台','可重置筛选或查看其他分组。'));
+  for(const r of rows.slice(valuePage*indSize,(valuePage+1)*indSize)){
+    const a=r.assessment,card=el('article',undefined,'valueCard'),head=el('div',undefined,'valueTitle');
+    card.dataset.valueHost=r.host;card.dataset.group=a.group;
+    const score=el('div',undefined,'valueScore'),name=el('div'),note=el('div'),open=el('button','查看详情');
+    score.append(el('strong',a.score===null?'—':String(a.score)),el('small',a.score===null?'不参与排名':'跟进分'));
+    name.append(pill(valueGroups[a.group],a.group==='first'||a.group==='live'?'good':'pending'),el('h3',r.name),el('small',r.host));
+    const evidence=r.live?'本站直链 · '+valueRel(a.own):a.eligible?'同行样本 '+a.eligible+' 页 · '+valueRel(a.rels):'暂无近期同行样本';
+    note.append(el('small',(r.fee==='unknown'?'费用待核':fees[r.fee])+' · '+(a.difficulty==='unknown'?'难度待核':'难度'+valueDifficulty[a.difficulty])),
+      el('p',a.next),el('small',evidence));
+    open.onclick=()=>indOpen(r);
+    head.append(score,name,note,open);card.append(head,valueEvidence(r));box.append(card);
+  }
+}
+for(const k of ['valueGroup','valueCost','valueEffort','valueProof','valueSort','valueQuery'])
+  $(k).addEventListener(k==='valueQuery'?'input':'change',()=>{valuePage=0;valueDraw()});
+$('valueReset').onclick=()=>{valueReset();valueDraw()};
+$('valuePrev').onclick=()=>{valuePage--;valueDraw()};
+$('valueNext').onclick=()=>{valuePage++;valueDraw()};
+
 function indArgs(){return {project_id:pid,target:state.project.url}}
 function indReset(){
-  corpReset();regClear();bookReset();
+  valueReset();corpReset();regClear();bookReset();
   indGeneration++;indPlan=indCurrent=null;
   if($('indEdit').open)$('indEdit').close();
   $('indWorkspace').hidden=true;
@@ -3623,13 +3771,16 @@ function indDraw(){
     ['费用待核',rows.filter(r=>r.fee==='unknown').length],['有同行引用的平台',rows.filter(r=>r.research?.sources.length).length]
   ]:[['候选平台',rows.length],['待注册或验证',rows.filter(r=>['register','verify','expired'].includes(r.account)&&r.stage!=='skip').length],
     ['已提交待核实',rows.filter(r=>r.stage==='sent'&&!r.live).length],['有直链的平台',rows.filter(r=>r.live).length]];
-  $('indStats').replaceChildren(...metrics.map(([title,n,group])=>group?regMetric(title,n,group):stack(el('strong',String(n)),el('span',title))));
+  const value=indMode==='value';$('valuePanel').hidden=!value;
+  if(value)$('indStats').replaceChildren(...['first','check','restricted','prior'].map(k=>valueMetric(k,rows)));
+  else $('indStats').replaceChildren(...metrics.map(([title,n,group])=>group?regMetric(title,n,group):stack(el('strong',String(n)),el('span',title))));
   for(const b of $('indTabs').children)b.setAttribute('aria-pressed',String(b.dataset.outreach===indMode));
   const topics=indMode==='topics',account=indMode==='accounts';
   const book=indMode==='book';$('indBook').hidden=!book;
   const registration=indMode==='registration';$('regPanel').hidden=!registration;
   const company=indMode==='company';$('corpPanel').hidden=!company;
-  $('indTopics').hidden=!topics;$('indChannels').hidden=topics||book||registration||company;
+  $('indTopics').hidden=!topics;$('indChannels').hidden=topics||book||registration||company||value;
+  if(value){valueDraw();return}
   if(company){corpDraw();return}
   if(registration){regDraw();return}
   if(book){drawBook();return}
