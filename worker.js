@@ -2881,6 +2881,206 @@ async function followPendingListing(db,pr,job){
   return (await verifyNhs(db,task,cfg)).state;
 }
 
+// A standing grant covers only the explicitly reviewed API destinations and
+// exact public fields. Catalog discoveries never expand it. LaunchSignal has
+// a separate two-step preflight and remains on the one-shot flow.
+const promotionSites=[
+  {key:'nothumansearch',name:'Not Human Search',entry:NHS_ORIGIN+'/',attr:'unknown'},
+  ...listingSites.filter(s=>s.key!=='launchsignal')
+];
+const noPromotion=e=>/no such table: (?:main\.)?promotion_(plans|log)/i.test(String(e));
+function promotionItem(pr,item){
+  const site=promotionSites.find(s=>s.entry===item?.entry);
+  if(!site)throw Error('只能选择已接入且支持查重的免费接口');
+  if(site.key==='neuronfeed'&&!neuronEligible(pr)||site.key==='seventhfeed'&&!seventhEligible(pr))
+    throw Error(site.name+' 的行业要求与当前项目不符');
+  const cfg=listingConfig(site,pr.url);
+  const draft=site.key==='nothumansearch'?{website:pr.url}:listingDraft(cfg,item);
+  const allowed=['entry',...Object.keys(draft).filter(k=>k!=='website')];
+  if(Object.keys(item).some(k=>!allowed.includes(k)))throw Error('存在未经核对的投递字段');
+  return {site,cfg,draft};
+}
+async function promotionStatus(db,pr){
+  try{
+    const plan=await db.prepare('SELECT entries,daily,created,target,revision FROM promotion_plans WHERE project_id=?').bind(pr.id).first();
+    const logs=(await db.prepare(`SELECT l.entry,l.kind,l.detail,l.created,t.state,t.detail task_detail,l.day,
+      l.day=date('now','+8 hours') today,l.revision=? current_plan
+      FROM promotion_log l LEFT JOIN tasks t ON t.id=l.task_id
+      WHERE l.project_id=? AND (l.revision=? OR l.day>=date('now','+8 hours','-6 days'))
+      ORDER BY l.created DESC,l.rowid DESC`).bind(plan?.revision||'',pr.id,plan?.revision||'').all()).results;
+    const days=new Map();
+    for(const r of logs){
+      if(!days.has(r.day))days.set(r.day,{day:r.day,used:0,existing:0,blocked:0,verified:0,pending:0,attention:0});
+      const day=days.get(r.day);
+      day[r.kind==='attempt'?'used':r.kind]++;
+      if(r.state==='verified')day.verified++;
+      if(r.state==='pending')day.pending++;
+      if(['needs_human','failed','skipped'].includes(r.state))day.attention++;
+    }
+    const done=new Set(logs.filter(r=>r.current_plan).map(r=>r.entry));
+    const entries=plan?JSON.parse(plan.entries):[];
+    const today=days.get(logs.find(r=>r.today)?.day)||{used:0,existing:0,blocked:0,verified:0,pending:0,attention:0};
+    const recent=logs.slice(0,12).map(r=>({entry:r.entry,kind:r.kind,state:r.state,detail:r.task_detail||r.detail,at:r.created}));
+    return {enabled:!!plan,entries,daily:plan?.daily,created:plan?.created,remaining:entries.filter(e=>!done.has(e)).length,
+      todo:entries.filter(e=>!done.has(e)),today,days:[...days.values()].slice(0,7),recent};
+  }catch(e){if(noPromotion(e))return null;throw e}
+}
+async function promotionAction(env,op,p){
+  const db=env.DB,pid=id(p.project_id);
+  const pr=await db.prepare('SELECT * FROM projects WHERE id=?').bind(pid).first();
+  if(!pr||pr.url!==p.target||p.confirm!==true)throw Error('请重新核对当前项目和授权');
+  if(op==='stop'){
+    await db.prepare('DELETE FROM promotion_plans WHERE project_id=? AND target=?').bind(pid,pr.url).run();
+    return {enabled:false};
+  }
+  if(op!=='start'||p.permission!==true||!Number.isInteger(p.daily)||p.daily<1||p.daily>5||
+    !Array.isArray(p.items)||!p.items.length||p.items.length>promotionSites.length||
+    Object.keys(p).some(k=>!['target','project_id','confirm','permission','daily','items'].includes(k)))
+    throw Error('请选定平台、每日限额并确认长期授权');
+  const seen=new Set(),items=[];
+  for(const item of p.items){
+    const {site,cfg,draft}=promotionItem(pr,item);
+    if(seen.has(site.entry))throw Error('请移除重复平台');
+    seen.add(site.entry);
+    await guardChannel(db,site.entry,pid);
+    const prior=await db.prepare(`SELECT 1 WHERE EXISTS(SELECT 1 FROM platform_attempts WHERE host=? AND platform=?)
+      OR EXISTS(SELECT 1 FROM resources r LEFT JOIN tasks t ON t.resource_id=r.id WHERE r.project_id=? AND r.url=?
+        AND (t.id IS NOT NULL OR r.category!='directory' OR r.fee!='free'))
+      OR EXISTS(SELECT 1 FROM assets WHERE project_id=? AND state='live' AND
+        lower(replace(replace(replace(live_url,'https://',''),'http://',''),'www.','')) LIKE ?)`)
+      .bind(cfg.host,site.key,pid,site.entry,pid,domain(site.entry)+'/%').first();
+    if(prior)throw Error(site.name+' 已有申请、任务、外链或费用限制，请从计划中移除');
+    const {website,...fields}=draft;
+    items.push({entry:site.entry,...fields});
+  }
+  const revision=crypto.randomUUID(),entries=JSON.stringify([...seen]);
+  const cipher=await receiptCipher(env.ADMIN_TOKEN,pid,revision,pr.url,'promotion');
+  const payload=JSON.stringify(await cipher.seal(p.daily,JSON.stringify(items)));
+  const result=await db.batch([
+    db.prepare(`INSERT OR IGNORE INTO promotion_plans(project_id,revision,target,daily,entries,payload)
+      SELECT id,?,url,?,?,? FROM projects WHERE id=? AND url=?`).bind(revision,p.daily,entries,payload,pid,pr.url),
+    db.prepare(`INSERT INTO project_automation(project_id,enabled)
+      SELECT project_id,1 FROM promotion_plans WHERE project_id=? AND revision=?
+      ON CONFLICT(project_id) DO UPDATE SET enabled=1,next_run=MIN(next_run,CURRENT_TIMESTAMP)`).bind(pid,revision)
+  ]);
+  if(!result[0].meta.changes)throw Error('已有推广计划，请先停止原计划再重新授权');
+  return {enabled:true,count:items.length};
+}
+
+async function reservePromotion(db,job,pr,plan,site,kind,draft){
+  const nonce=crypto.randomUUID(),pid=pr.id;
+  // Every write is conditional on this batch's unique reservation. No
+  // pre-existing task may be taken over, including revoked one-shot tasks.
+  const insert=db.prepare(`INSERT OR IGNORE INTO promotion_log(reservation,project_id,revision,entry,kind)
+    SELECT ?,a.project_id,a.revision,?,? FROM promotion_plans a JOIN projects p ON a.project_id=p.id
+    JOIN project_automation j ON j.project_id=p.id WHERE p.id=? AND p.url=a.target AND a.target=?
+    AND p.title IS ? AND p.description IS ? AND p.topics IS ?
+    AND a.revision=? AND a.daily=? AND a.payload=? AND j.enabled=1 AND j.claim=? AND j.lease>CURRENT_TIMESTAMP
+    AND (?!='attempt' OR (SELECT count(*) FROM promotion_log WHERE project_id=p.id AND day=date('now','+8 hours') AND kind='attempt')<a.daily)
+    AND NOT EXISTS(SELECT 1 FROM platform_attempts WHERE platform=? AND host=?)
+    AND NOT EXISTS(SELECT 1 FROM resources r LEFT JOIN tasks t ON t.resource_id=r.id WHERE r.project_id=p.id AND r.url=?
+      AND (t.id IS NOT NULL OR r.category!='directory' OR r.fee!='free'))
+    AND NOT EXISTS(SELECT 1 FROM channel_checks WHERE url=? AND (paused=1 OR state IN ('blocked','unavailable')))
+    AND NOT EXISTS(SELECT 1 FROM channel_leads WHERE project_id=p.id AND url=? AND dismissed=1)
+    AND NOT EXISTS(SELECT 1 FROM assets WHERE project_id=p.id AND state='live' AND
+      lower(replace(replace(replace(live_url,'https://',''),'http://',''),'www.','')) LIKE ?)`)
+    .bind(nonce,site.entry,kind,pid,pr.url,pr.title,pr.description,pr.topics,plan.revision,plan.daily,plan.payload,job.claim,
+      kind,site.key,domain(pr.url),site.entry,site.entry,site.entry,domain(site.entry)+'/%');
+  const jobRow=' FROM promotion_log l JOIN resources r ON r.project_id=l.project_id AND r.url=l.entry ';
+  const result=await db.batch([
+    insert,
+    db.prepare(`INSERT INTO resources(project_id,name,url,category,fee,attr,reason,entry_verified,checked)
+      SELECT project_id,?,entry,'directory','free',?,'全自动推广 · 已授权的免费接口',1,CURRENT_TIMESTAMP
+      FROM promotion_log WHERE reservation=? ON CONFLICT(project_id,url) DO UPDATE SET entry_verified=1`)
+      .bind(site.name,site.attr,nonce),
+    db.prepare("INSERT INTO tasks(resource_id,state,detail) SELECT r.id,'scheduled','全自动推广执行中，禁止重复提交'"+jobRow+
+      'WHERE l.reservation=?').bind(nonce),
+    db.prepare('UPDATE promotion_log SET task_id=(SELECT t.id FROM tasks t JOIN resources r ON t.resource_id=r.id WHERE r.project_id=? AND r.url=?) WHERE reservation=?')
+      .bind(pid,site.entry,nonce),
+    db.prepare("INSERT INTO execution_plans(task_id,recipe_json,preview_json,attempt_at) SELECT task_id,?,?,CURRENT_TIMESTAMP FROM promotion_log WHERE reservation=?")
+      .bind(JSON.stringify({adapter:site.key+'-free'}),JSON.stringify({profile:draft.profile,mode:'promotion'}),nonce),
+    db.prepare("INSERT INTO platform_attempts(platform,host,task_id,state) SELECT ?,?,task_id,'attempting' FROM promotion_log WHERE reservation=?")
+      .bind(site.key,domain(pr.url),nonce)
+  ]);
+  if(!result[0].meta.changes)return null;
+  return (await db.prepare('SELECT task_id FROM promotion_log WHERE reservation=?').bind(nonce).first()).task_id;
+}
+async function runPromotion(env,job,pr,slots){
+  const db=env.DB,pid=pr.id;
+  let plan;
+  try{plan=await db.prepare('SELECT * FROM promotion_plans WHERE project_id=?').bind(pid).first()}
+  catch(e){if(noPromotion(e))return [];throw e}
+  if(!plan||!plan.payload||plan.target!==pr.url||!slots)return [];
+  const status=await promotionStatus(db,pr);
+  if(!status.remaining||status.today.used>=plan.daily)return [];
+  const cipher=await receiptCipher(env.ADMIN_TOKEN,pid,plan.revision,pr.url,'promotion');
+  const sealed=await cipher.open(JSON.parse(plan.payload)),items=JSON.parse(sealed.token);
+  if(sealed.id!==plan.daily||JSON.stringify(items.map(i=>i.entry))!==plan.entries)throw Error('授权已变化');
+  const results=[];
+  let left=plan.daily-status.today.used;
+  for(const item of items){
+    if(!left||results.length>=Math.min(2,slots))break;
+    if(!status.todo.includes(item.entry))continue;
+    let tid=null,reason='当前项目不符合平台要求，请核对用途和公开资料。';
+    try{
+      const {site,cfg,draft}=promotionItem(pr,item);
+      const active=await db.prepare('SELECT 1 FROM promotion_plans WHERE project_id=? AND revision=?').bind(pid,plan.revision).first();
+      if(!active)break;
+      reason='渠道已暂停、不可用或已忽略，请查看资源检查。';
+      await guardChannel(db,site.entry,pid);
+      reason='无法确认平台是否已有同名或同域记录，请人工查重。';
+      const nhs=site.key==='nothumansearch';
+      let existing;
+      if(nhs){
+        const preview=await nhsApi(nhsTarget(pr.url),false);
+        if(!['existing','previewed'].includes(preview.state))throw Error('查重未完成');
+        existing=preview.state==='existing';
+      }else existing=await listingLookup(cfg,draft.profile);
+      const kind=existing?'existing':'attempt';
+      reason='授权范围、渠道或任务状态改变，请核对已有申请。';
+      tid=await reservePromotion(db,job,pr,plan,site,kind,draft);
+      if(!tid)throw Error('任务、上限或渠道状态变化');
+      const task={id:tid,project_id:pid,claim:job.claim};
+      let result;
+      if(nhs){
+        if(existing){
+          const c=nhsTarget(pr.url);
+          result=await verifyNhs(db,task,c);
+          if(result.state!=='verified'){
+            await db.batch([db.prepare("UPDATE tasks SET state='pending',detail='已有记录，等待核验' WHERE id=?").bind(tid),
+              db.prepare("UPDATE platform_attempts SET state='pending' WHERE task_id=?").bind(tid)]);
+            result={state:'pending'};
+          }
+        }else result=await finishNhs(env,task,nhsTarget(pr.url),{mode:'official_api'});
+      }else{
+        const key=site.key==='listicle'&&!existing?await receiptCipher(env.ADMIN_TOKEN,pid,tid,cfg.host):null;
+        result=await finishListing(db,task,cfg,draft,existing,key);
+      }
+      if(!existing)left--;
+      results.push({task_id:tid,state:result.state,...(nhs?{}:{directory:result.source})});
+    }catch{
+      if(tid){
+        left--;
+        await db.prepare("UPDATE tasks SET state='needs_human',detail='结果不明，请核对平台。不会重发。' WHERE id=? AND state='scheduled'").bind(tid).run();
+        results.push({task_id:tid,state:'needs_human'});
+      }else{
+        await db.prepare(`INSERT OR IGNORE INTO promotion_log(reservation,project_id,revision,entry,kind,detail)
+          SELECT ?,project_id,revision,?,'blocked',?
+          FROM promotion_plans WHERE project_id=? AND revision=?`).bind(crypto.randomUUID(),item.entry,reason,pid,plan.revision).run();
+        results.push({state:'skipped',entry:item.entry});
+      }
+    }
+  }
+  await db.prepare(`UPDATE promotion_plans SET payload='' WHERE project_id=? AND revision=?
+    AND json_array_length(entries)=(SELECT COUNT(*) FROM promotion_log WHERE project_id=? AND revision=?)`)
+    .bind(pid,plan.revision,pid,plan.revision).run();
+  return results;
+}
+
+// Serve several due projects at a tick without starving the second site.
+async function runDue(env){
+  for(let n=0;n<3;n++)if(!await runAutomation(env))break;
+}
 async function runAutomation(env,pid=null){
   const db=env.DB;
   const manual=pid!==null,claim=crypto.randomUUID();
@@ -2927,6 +3127,13 @@ async function runAutomation(env,pid=null){
         if(sent.length)summary.submissions=sent;
       }catch{summary.errors.push('请在发布任务中核对定时提交结果')}
     }
+    if(!manual){
+      try{
+        const sent=summary.submissions||[];
+        const promoted=await runPromotion(env,job,pr,Math.max(0,3-sent.length));
+        if(promoted.length)summary.submissions=[...sent,...promoted];
+      }catch{summary.errors.push('全自动推广未完成，请检查授权或先停止再配置。')}
+    }
     try{
       const ignlab=await followIgnlab(db,pr);
       if(ignlab)summary.ignlab=ignlab;
@@ -2942,7 +3149,7 @@ async function runAutomation(env,pid=null){
   }finally{
     await db.prepare("UPDATE project_automation SET last_run=CURRENT_TIMESTAMP,last_trigger=?,summary=?,claim=NULL,lease=NULL,"+
       "audit_queue=CASE WHEN audit_queue=? THEN NULL ELSE audit_queue END,"+
-      "next_run=CASE WHEN ? AND enabled=1 AND EXISTS(SELECT 1 FROM tasks t JOIN resources r ON r.id=t.resource_id WHERE r.project_id=project_automation.project_id AND t.state='scheduled') THEN next_run WHEN ? THEN datetime('now','+1 hour') ELSE ? END WHERE project_id=? AND claim=?")
+      "next_run=CASE WHEN ? AND enabled=1 THEN next_run WHEN ? THEN datetime('now','+1 hour') ELSE ? END WHERE project_id=? AND claim=?")
       .bind(manual?'manual':'scheduled',JSON.stringify({...summary,history:recentRuns(job).slice(0,11)}),job.audit_queue,+manual,+!!summary.errors.length,job.next_due,job.project_id,claim).run();
   }
   return summary;
@@ -2993,7 +3200,7 @@ const researchReads=new Set([
   'exchanges/check','exchanges/save','assets/audit','verify','monitor/run','monitor/asset',
   'github/list','github/save','github/sync','quality/list','quality/check','quality/collect',
   'quality/prospects','quality/save-prospects','quality/dismiss','quality/approve','quality/add','quality/pause',
-  'automation/cancel','submissions/cancel','draft','draft/save','recipe/suggest'
+  'automation/cancel','promotion/stop','submissions/cancel','draft','draft/save','recipe/suggest'
 ]);
 function permittedResearch(op,p){
   if(op==='automation/settings'||op==='quality/daily')return p.enabled===false;
@@ -3012,7 +3219,7 @@ async function enforceResearch(env,path,p){
 }
 
 export default {async scheduled(event,env,ctx){
-  ctx.waitUntil(runAutomation(env).catch(e=>{if(!missingAutomation(e))throw e}));
+  ctx.waitUntil(runDue(env).catch(e=>{if(!missingAutomation(e))throw e}));
   ctx.waitUntil(qualityCron(env));
   ctx.waitUntil(refreshGithub(env.DB).catch(e=>{
     if(!/no such table: github_sync/i.test(String(e)))console.error('GitHub sync unavailable');
@@ -3021,7 +3228,7 @@ export default {async scheduled(event,env,ctx){
   ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
 if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.35',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.37',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -3083,7 +3290,8 @@ if(m){
   }
   const assets=await all('SELECT a.*,c.status check_status,c.last_attempt,c.next_check,c.detail check_detail FROM assets a LEFT JOIN asset_checks c ON c.asset_id=a.id WHERE a.project_id=? ORDER BY a.id DESC',pid);
   const report=await readReport(db,project,resources,assets);
-  return json({project,resources,assets,report,exchanges:await exchangeInfo(db,project,report),
+  const promotion=project&&!project.research_only?await promotionStatus(db,project):null;
+  return json({project,resources,assets,report,promotion,exchanges:await exchangeInfo(db,project,report),
     automation:project?await automationStatus(db,pid):null});
 }
 return json({error:'Not found'},404)}
@@ -3091,6 +3299,7 @@ if(req.method!=='POST')return json({error:'Method not allowed'},405);
 if(req.headers.get('Origin')&&req.headers.get('Origin')!==new URL(req.url).origin)return json({error:'Invalid origin'},403);
 const body=await req.text();if(body.length>(path==='/api/competitors/start'?320000:50000))throw Error('请求过大');const p=JSON.parse(body);
 await enforceResearch(env,path,p);
+if(path.startsWith('/api/promotion/'))return json(await promotionAction(env,path.slice('/api/promotion/'.length),p));
 if(path.startsWith('/api/industry/')){
   try{return json(await industryAction(db,path.slice('/api/industry/'.length),p,{id,businessProfile,sourcePage,scan,auditExisting,qualityMap,hold,officialGuides,prospects,reviews,containsTopic,readBook,changeBook,listingSites,helperRule}))}
   catch(e){if(/no such table: (?:main\.)?company_profiles/.test(e.message))throw Error('请先安装 0020 企业资料表');if(/no such table: (?:main\.)?outreach_account/.test(e.message))throw Error('请先安装 0019 账号台账数据表');if(/no such table: (?:main\.)?outreach_/.test(e.message))throw Error('请先安装 0018 行业推广数据表');throw e}

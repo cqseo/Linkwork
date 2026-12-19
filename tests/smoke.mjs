@@ -103,6 +103,7 @@ await import('./competitors.mjs');
 await import('./quality.mjs');
 await import('./channel-review.mjs');
 await import('./automation.mjs');
+await import('./promotion.mjs');
 await import('./submissions.mjs');
 await import('./curlship.mjs');
 await import('./listings.mjs');

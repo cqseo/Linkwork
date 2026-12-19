@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 
 const dir=mkdtempSync(join(tmpdir(),'linkwork-upgrade-'));
 let instance;
+let promotionPosts=0;
 let scheduledPosts=0,curlPosts=0,indiePosts=0;
 const editorial=[];
 let sitePosts=0;
@@ -140,6 +141,14 @@ const outboundService=async req=>{
   }
   if(req.url==='https://curlship.com/l/45'){
     return new Response('<a href="https://job.example.net/?ref=curlship" rel="nofollow">Job</a>',{headers:{'content-type':'text/html'}});
+  }
+  if(req.url==='https://nothumansearch.ai/site/plan.example.net'){
+    if(promotionPosts)return mockHtml('<a href="https://plan.example.net/">Company</a>');
+    return new Response('',{status:404});
+  }
+  if(req.url==='https://nothumansearch.ai/api/v1/submit'&&(await req.clone().json()).url==='https://plan.example.net/'){
+    promotionPosts++;
+    return new Response('',{status:201});
   }
   if(req.url==='https://nothumansearch.ai/api/v1/submit'){
     assert.equal(req.method,'POST');
@@ -394,6 +403,20 @@ try{
   await instance.close();instance=await start(options);
   const receipt=await api('listicle/receipt',{...scope,task_id:pair.tasks.find(x=>x.entry===listOrigin+'submit').task_id});
   assert.equal(receipt.token,'local-receipt-only');
+  const promo=await api('projects',{url:'https://plan.example.net/'});
+  const grant37={project_id:promo.id,target:promo.url,confirm:true};
+  await api('promotion/start',{...grant37,daily:1,permission:true,items:[{entry:'https://nothumansearch.ai/'}]});
+  await api('automation/run',grant37);
+  assert.equal(promotionPosts,0);
+  await instance.close();instance=await start(options);
+  await instance.tick();await instance.tick();
+  assert.equal(promotionPosts,1);
+  const summary37=(await api('projects/'+promo.id)).promotion;
+  assert.equal(summary37.remaining,0);
+  assert.equal(summary37.today.verified,1);
+  await api('automation/settings',{...grant37,enabled:false});
+  assert.equal((await api('projects/'+promo.id)).promotion.enabled,false);
+  console.log('workerd + D1: promotion survived restart, manual check preserved first run, verified once, revoked with timer');
   console.log('workerd + D1: real HTML parser, directory grants and encrypted receipt recovery across restart');
   console.log('workerd + D1: DevElif HTML search and evidence verified across restart');
   console.log('workerd + D1: three reviewed products, two pending receipts, one verified Listed Startups link passed');
