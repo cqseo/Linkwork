@@ -34,6 +34,11 @@ async function walkthrough(){
   await until(()=>!ui('app').hidden&&!ui('login').disabled,'login');
   await search('supplier.example.org');
   expect(all('.recEntry').length===9,'manufacturer results');
+  expect(ui('deliveryPlan')?.textContent.includes('尚未创建发布任务')&&!ui('planReview'),'explain manual-only plan');
+  ui('planAccounts').click();
+  await until(()=>!ui('regPanel').hidden&&ui('regRows').children.length&&!ui('indWorkspace').hidden,'registration handoff');
+  expect(ui('regScope').value==='pending','registration starts with current tasks');
+  all('[data-tab=overview]')[0].click();
   for(const width of [1440,390,320]){
     frame.width=String(width);await delay(120);
     const root=frame.contentDocument.documentElement;
@@ -45,6 +50,9 @@ async function walkthrough(){
   await until(()=>!ui('refine').disabled&&all('.recEntry').length===9,'manual refinement');
   await search('app.example.org');
   expect(all('.recChoose input').length===2,'available routes');
+  ui('planReview').click();
+  await until(()=>ui('publishReview').open&&ui('reviewList').children.length===2,'batch plan review');
+  ui('dismissReview').click();await delay(30);
   const oldConfirm=frame.contentWindow.confirm;
   frame.contentWindow.confirm=()=>true;
   all('.editForm')[0].click();
@@ -64,6 +72,7 @@ async function walkthrough(){
   await until(()=>ui('publishReview').open,'open review');
   ui('dismissReview').click();await delay(50);
   for(const box of all('.recChoose input'))box.click();
+  expect(ui('planReview').textContent.includes('已选 2'),'plan honors explicit selections');
   ui('reviewSelection').click();
   await until(()=>ui('publishReview').open,'batch review');
   ui('reviewNext').click();
@@ -82,6 +91,11 @@ async function walkthrough(){
   expect(!all('.recChoose').length,'no resubmission');
   await search('store.example.org');
   expect(all('.recActions button.primary').length===1,'structured homepage');
+  expect(ui('planReview').textContent.includes('Not Human Search'),'show the only API');
+  ui('planReview').click();
+  await until(()=>ui('publishReview').open&&ui('reviewLater').hidden,'direct review without timer');
+  ui('dismissReview').click();await delay(30);
+  expect(ui('deliveryPlan').textContent.includes('尚未创建发布任务'),'cancel preview has no side effects');
   const savedConfirm=frame.contentWindow.confirm;
   frame.contentWindow.confirm=()=>true;
   ui('autoToggle').click();
@@ -97,6 +111,7 @@ async function walkthrough(){
   expect(ui('reviewList').textContent.includes('已排队'),'scheduled once');
   ui('reviewNext').click();
   await until(()=>ui('autoPanel').textContent.includes('取消定时提交'),'cancel available');
+  expect(!ui('planReview')&&ui('deliveryPlan').textContent.includes('已排队 1'),'queued channel cannot be sent twice');
   all('#autoPanel button').find(b=>b.textContent==='取消定时提交').click();
   await until(()=>!ui('projects').disabled&&!ui('autoPanel').textContent.includes('取消定时提交')&&all('.recActions button.primary').length===1,'revoked permission');
   ui('autoToggle').click();
@@ -109,6 +124,7 @@ async function walkthrough(){
   await until(()=>!ui('reviewNext').disabled&&ui('reviewNext').textContent==='完成','API submit');
   ui('reviewNext').click();
   expect(ui('recFilters').textContent.includes('已有外链 1'),'verified direct API asset');
+  expect(!ui('planReview')&&ui('deliveryPlan').textContent.includes('有效外链 1'),'verified state');
   await search('supplier.example.org');
   ui('exQuick').click();
   await until(()=>!ui('view-exchanges').hidden&&all('.exAdd').length===1,'exchange discovery');
@@ -418,6 +434,7 @@ async function walkthrough(){
   ui('autoRun').click();
   await until(()=>ui('autoResult')?.textContent.includes('核验上线 0')&&!ui('projects').disabled,'one read-only pass');
   expect(ui('autoToggle').textContent==='开启定时运行','manual pass does not opt in');
+  expect(ui('autoRun').textContent==='仅检查一次'&&ui('deliveryPlan').textContent.includes('本轮未对外提交'),'manual outcome is explicit');
   ui('autoToggle').click();
   await until(()=>ui('autoPanel').textContent.includes('下次到期')&&!ui('projects').disabled,'automatic runs enabled');
   await widthCheck('project automation');
@@ -613,6 +630,13 @@ async function walkthrough(){
   ui('ghVerifiedEmail').click();
   await until(()=>!ui('projects').disabled&&!ui('ghVerifiedEmail')&&ui('taskList').textContent.includes('本人已确认完成邮箱验证'),'manual email confirmation');
   expect(!ui('assetList').textContent.includes('DealMyApp'),'confirmation is not a verified link');
+  await search('factory.example.org');
+  await widthCheck('packaging execution plan');
+  expect(ui('planReview').textContent.includes('Not Human Search')&&ui('deliveryPlan').textContent.includes('人工办理 12'),'packaging split');
+  ui('planSuppliers').click();
+  await until(()=>!ui('indWorkspace').hidden&&ui('indFilter').value==='suppliers'&&ui('indRows').textContent.includes('Factodex'),'supplier shortcut');
+  expect(!ui('indRows').textContent.includes('Packaging of the World'),'exclude press from suppliers');
+  all('[data-tab=overview]')[0].click();
   await search('mewepackaging.com');
   all('[data-tab=industry]')[0].click();
   await until(()=>!ui('indWorkspace').hidden&&ui('indRows').textContent.includes('Daily Coffee News'),'industry plan');
@@ -639,6 +663,7 @@ async function walkthrough(){
   expect(all('.valueCard').length===1&&ui('valueRows').textContent.includes('nofollow'),'publication condition shown');
   all('.valueTitle button')[0].click();expect(ui('indEdit').open,'open details from assessment');ui('indClose').click();
   all('[data-outreach=channels]')[0].click();
+  expect(!ui('planReview')&&!ui('planAccounts')&&ui('deliveryPlan').textContent.includes('仅研究'),'no publishing from research plan');
   expect(!ui('researchNotice').hidden&&!ui('autoToggle')&&!ui('autoRun'),'research policy shown');
   selectFilter('indFee','free');
   expect(ui('indRows').textContent.includes('Roast Magazine')&&!ui('indRows').textContent.includes('Daily Coffee News'),'free routes only');

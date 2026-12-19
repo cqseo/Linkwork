@@ -22,6 +22,12 @@ assert(!(await call('list',second)).pages[0].draft);
 assert.equal(plan.rows.length,new Set(plan.rows.map(x=>x.host)).size);
 assert(plan.rows.length>=25&&plan.peers.length===3);
 assert(plan.rows.every(r=>!r.live&&!r.revision));
+const suppliers=plan.rows.filter(r=>r.supplier);
+for(const name of ['ensun','Factodex','Industorya','OpenFirmList','Packaging Strategies','Europages','Thomasnet'])
+  assert(suppliers.some(r=>r.name===name),name);
+assert(!suppliers.some(r=>r.name==='Packaging of the World'));
+assert.equal(suppliers.find(r=>r.name==='Thomasnet').region,'north-america');
+assert.equal(suppliers.find(r=>r.name==='Thomasnet').setup.kind,'conditions');
 assert.equal((await call('list',second)).pages.length,1);
 await call('list',{target:other},400);
 assert.equal((await app.fetch(new Request('https://linkwork.test/api/industry/list',{method:'POST',body:'{}'}),env)).status,401);

@@ -3040,6 +3040,21 @@ if(path==='/api/usage'){
 if(path==='/api/monitor/settings')return json({enabled:Boolean((await one('SELECT enabled FROM monitor_settings WHERE id=1'))?.enabled)});
 if(path==='/api/capabilities')return json({search:Boolean(env.BRAVE_SEARCH_API_KEY)||typeof env.AI?.websearch==='function',catalog:true,monitor:true,search_provider:env.BRAVE_SEARCH_API_KEY?'brave':typeof env.AI?.websearch==='function'?'cloudflare':'none',ai:Boolean(env.AI),browser:Boolean(env.BROWSER?.quickAction),browser_scripts:typeof env.BROWSER?.script==='function',recommendations:true,nhs_api:true,curlship_free_api:true,free_directories:listingSites.map(s=>s.key),automatic_submission:false,approved_scheduled_submission:true,controlled_directory_submission:true});
 if(path==='/api/projects')return json(await all('SELECT * FROM projects ORDER BY id DESC'));
+// Only aggregate state for the visible project. Never fetch draft text,
+// private receipts or platform data to refresh the progress indicator.
+const activity=path.match(/^\/api\/projects\/(\d+)\/activity$/);
+if(activity){
+  const pid=id(activity[1]);
+  const row=await one(`SELECT a.enabled,a.last_run,a.lease>CURRENT_TIMESTAMP running,
+    (SELECT COUNT(*) FROM assets WHERE project_id=p.id AND state='live') live,
+    COUNT(CASE WHEN t.state='scheduled' THEN 1 END) queued,
+    COUNT(CASE WHEN t.state='pending' THEN 1 END) pending,
+    COUNT(CASE WHEN t.state IN ('failed','needs_human','skipped') THEN 1 END) attention
+    FROM projects p LEFT JOIN project_automation a ON a.project_id=p.id
+    LEFT JOIN resources r ON r.project_id=p.id LEFT JOIN tasks t ON t.resource_id=r.id
+    WHERE p.id=? GROUP BY p.id`,pid);
+  return row?json({...row,enabled:!!row.enabled,running:!!row.running}):json({error:'项目不存在'},404);
+}
 const m=path.match(/^\/api\/projects\/(\d+)$/);
 if(m){
   const pid=id(m[1]);

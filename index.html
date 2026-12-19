@@ -41,6 +41,14 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 @media(max-height:460px){#directoryReview{padding:12px;max-height:96dvh}#directoryReview p{margin:3px 0}#directoryReview h2{font-size:16px}}
 @media(max-width:390px){#directoryReview{padding:14px}#directoryReview .row button{padding-inline:8px}}
 @media(max-width:600px){.runMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}#directoryReview .row button{flex:1 1 auto}}
+#deliveryPlan{margin-top:16px;padding:16px 18px;border:1px solid #c9ded2;border-left:4px solid var(--green);border-radius:10px;background:#fbfdfb;overflow-wrap:anywhere}
+#deliveryPlan h3{margin:0;font-size:17px;line-height:1.5}
+#deliveryPlan p{color:#496157;margin:6px 0 13px;font-size:14px;line-height:1.65}
+#deliveryPlan button{height:auto;white-space:normal;max-width:100%}
+.planIssue{border-radius:7px;background:#fff4e7;color:#843b15;padding:9px 12px;margin-bottom:12px;font-size:13px}
+.planActivity:empty{display:none}
+.planActivity:not(:empty){margin-top:12px;font-size:13px;color:var(--green)}
+@media(max-width:600px){#deliveryPlan{padding:13px}#deliveryPlan .row button{flex:1 1 125px;min-width:0}#deliveryPlan .primary{flex-basis:100%}}
 #autoPanel{margin:16px 0;padding:15px 16px;border-radius:10px;background:#f1f7f3;border:1px solid #d5e8dc;overflow-wrap:anywhere}
 #autoPanel .hint,#autoPanel small{color:#51665e}
 #autoPanel>h3{border-top:1px solid #d5e8dc;margin:16px 0 4px;padding-top:14px}
@@ -471,10 +479,10 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1>进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
 <div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="industry"><svg><use href="#i-globe"/></svg>行业推广</button><button data-tab="competitors"><svg><use href="#i-search"/></svg>竞品外链</button><button data-tab="exchanges"><svg><use href="#i-logo"/></svg>友链交换<span class="spacer"></span><small id="navExchanges" style="color:inherit"></small></button><button data-tab="quality"><svg><use href="#i-check"/></svg>资源检查</button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
-<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.35 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.36 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
 <div id="researchNotice" hidden><strong>仅研究</strong>可筛选渠道、整理草稿和核验公开页面。已停用发布、试填、定时运行和付费扩展。</div>
 <div id="view-overview"><div class="page-intro"><div><div class="eyebrow">Overview</div><h1 style="margin-top:5px">外链工作台</h1><p>发现适合你的网站的推广机会，管理每一条发布成果。</p></div><button id="refresh" class="secondary">刷新数据</button></div>
-<section class="panel welcome" id="addPanel"><div><div class="eyebrow">01 / Website analysis</div><h2>输入网址，找到值得申请的外链</h2><p>自动识别业务和潜在受众，按相关性排列渠道，列出费用和发布要求。</p><div class="urlbar"><input id="website" placeholder="https://your-website.com" aria-label="网站网址" inputmode="url"><button id="addProject" class="primary">查找外链 <svg><use href="#i-arrow"/></svg></button></div><div class="discoveryOptions">
+<section class="panel welcome" id="addPanel"><div><div class="eyebrow">01 / Website analysis</div><h2>输入网址，生成外链计划</h2><p>分析网站并匹配渠道。选定平台、核对资料并授权后才会对外提交。</p><div class="urlbar"><input id="website" placeholder="https://your-website.com" aria-label="网站网址" inputmode="url"><button id="addProject" class="primary">查找外链 <svg><use href="#i-arrow"/></svg></button></div><div class="discoveryOptions">
 <label title="使用 Workers AI 分析网页内容"><input id="optAI" type="checkbox" disabled> AI 分析</label>
 <label title="最多 4 次搜索，检查相关网站与公开引用页面"><input id="optOnline" type="checkbox" disabled> 联网扩展与同行分析</label>
 <small>可选服务可能收费，默认仅匹配资源库</small></div></div><div class="art" aria-hidden="true"><svg viewBox="0 0 160 140"><rect x="37" y="27" width="87" height="86" rx="12" fill="#f5faf5"/><circle cx="80" cy="70" r="24"/><path d="M56 70h48M80 46c15 14 15 34 0 48m0-48c-15 14-15 34 0 48M25 40h12m87 56h13M80 15v12m0 86v12"/><circle cx="22" cy="40" r="8" fill="#d3e8d5"/><circle cx="138" cy="96" r="8" fill="#d3e8d5"/><circle cx="80" cy="15" r="7" fill="#e1eddf"/><circle cx="80" cy="125" r="7" fill="#e1eddf"/></svg></div></section>
@@ -489,6 +497,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
     <button id="exQuick" data-go="exchanges">友链交换</button>
     <button id="rematch">重新匹配</button>
   </div>
+  <section id="deliveryPlan" aria-label="外链执行计划" hidden></section>
   <div id="autoPanel" hidden></div>
   <div id="recProfile"></div>
   <div id="recNotes" role="status" aria-live="polite"></div>
@@ -1557,6 +1566,8 @@ function canPrepare(r){
     (r.route==='api'||(r.route==='form'&&capabilities?.browser_scripts));
 }
 function syncPick(){
+  const next=$('planReview');
+  if(next)next.textContent=picked.size?'预览已选 '+picked.size+' 个渠道':next.dataset.defaultLabel;
   $('reviewSelection').hidden=!picked.size;
   $('reviewSelection').textContent='预览所选 · '+picked.size;
 }
@@ -1912,6 +1923,7 @@ function directoryChecks(top,available){
 function directoryChoices(top,box,rows,remaining,target,due,availability){
   function describe(){
     const n=rows.filter(row=>!row.listed).length;
+    if(!state.automation.enabled){availability.textContent='已接入 '+freeDirectories.length+' 家。定时投递未开启，可先查收录。开启定时运行后还需选择目录并单独授权。';return}
     availability.textContent='已接入 '+freeDirectories.length+' 家，当前可选 '+n+' 家。本轮还可排队 '+Math.max(0,remaining)+' 项。仅执行已授权的申请，结果不明不重发。';
   }
   describe();
@@ -1940,13 +1952,143 @@ function directoryChoices(top,box,rows,remaining,target,due,availability){
   top.append(el('p','批量授权 · 勾选后填写资料，下方预览确认。本轮还可选 '+Math.min(rows.length,remaining)+' 家。','hint'),options);
   box.append(review);sync();
 }
+// Derive the next step from saved tasks, not from the number of matches.
+// Opening a plan never creates a task or contacts a directory.
+let activityTimer;
+function deliveryCounts(){
+  const count=(...states)=>state.resources.filter(r=>states.includes(r.task_state)).length;
+  return {queued:count('scheduled'),pending:count('pending'),attention:count('failed','needs_human','skipped'),
+    live:state.assets.filter(a=>a.state==='live').length};
+}
+function showChannelGroup(mode){
+  filterMode=mode;
+  drawRecommendations();
+  $('recBar').scrollIntoView({block:'center'});
+}
+function openIndustryStep(mode){
+  if(mode==='registration')regClear();
+  if(mode==='value')valueReset();
+  if(mode==='suppliers'){
+    $('indQuery').value='';
+    for(const k of ['indGate','indRoute','indFee','indSignal','indNeed','indPriority'])$(k).value='all';
+    $('indFilter').value='suppliers';
+    mode='channels';
+  }
+  indMode=mode;indOffset=0;
+  tab('industry');
+}
+function watchActivity(line,initial){
+  const project=pid,snapshot=state;
+  const current=()=>project===pid&&snapshot===state&&line.isConnected;
+  let previous=initial;
+  const changed=info=>Object.keys(initial).some(k=>info[k]!==previous[k]);
+  const refresh=btn('刷新任务',async()=>{if(current())await load()});
+  const poll=async()=>{
+    if(!current())return;
+    if(!document.hidden&&activeTab==='overview'&&!busy&&!reviewBusy){
+      try{
+        const info=await api('projects/'+project+'/activity');
+        if(!current())return;
+        if(changed(info)){
+          previous=info;
+          const update='已排队 '+info.queued+' · 待核验 '+info.pending+' · 需处理 '+info.attention+' · 有效外链 '+info.live;
+          line.replaceChildren(el('strong',(info.running?'正在运行':'进度已更新')+' · '+update),refresh);
+          // Keep typed directory fields intact. A completed run must be read
+          // before offering another batch based on the previous snapshot.
+          if($('planReview'))$('planReview').disabled=true;
+          if(!info.running&&!info.queued&&!info.pending)return;
+        }
+      }catch{
+        if(current())line.replaceChildren(el('span','进度更新失败，请刷新任务核对结果。'),refresh);
+        return;
+      }
+    }
+    if(current())activityTimer=setTimeout(poll,previous.running?15000:60000);
+  };
+  activityTimer=setTimeout(poll,initial.running?15000:60000);
+}
+function drawDeliveryPlan(){
+  clearTimeout(activityTimer);
+  const box=$('deliveryPlan');
+  box.replaceChildren();box.hidden=!state;
+  if(!state)return;
+  const aut=state.automation;
+  const heading=el('h3'),help=el('p'),actions=el('div',undefined,'row');
+  const add=(label,fn,id,primary=false)=>{
+    const b=btn(label,fn);
+    if(id)b.id=id;
+    if(primary)b.className='primary';
+    actions.append(b);
+  };
+  box.append(heading,help,actions);
+  if(state.project.research_only){
+    heading.textContent='仅研究 · 已停用投递';
+    help.textContent='可以查看渠道要求和整理资料。此网站不能创建发布任务或开启定时投递。';
+    add('查看行业渠道',()=>openIndustryStep('channels'));
+    return;
+  }
+  const rows=allRecommendations();
+  const available=rows.filter(canPrepare);
+  const manual=rows.filter(r=>!r.live&&!directoryFor(r)&&r.route==='manual');
+  const tasks=state.resources.filter(r=>r.task_id);
+  const problems=tasks.filter(r=>['failed','needs_human','skipped'].includes(r.task_state));
+  const counts=deliveryCounts();
+  const {queued,pending,attention,live}=counts;
+  const ready=tasks.filter(r=>r.task_state==='ready').length;
+  const summary=[];
+  if(queued)summary.push('已排队 '+queued);
+  if(pending)summary.push('待核验 '+pending);
+  if(attention)summary.push('需处理 '+attention);
+  if(ready)summary.push('待执行 '+ready);
+  if(live)summary.push('有效外链 '+live);
+  heading.textContent=summary.join(' · ')||(tasks.length?'发布任务 '+tasks.length:
+    state.report?'尚未创建发布任务':'先匹配渠道，再选择平台');
+  const instructions=[];
+  if(aut?.last_run&&aut.trigger==='manual'&&aut.summary?.checked!=null)
+    instructions.push('上次手动检查了 '+aut.summary.checked+' 个入口，新增 '+aut.summary.added+' 个机会，本轮未对外提交。');
+  if(queued)instructions.push('已授权的申请等定时任务执行，手动检查不会提前发送。');
+  if(pending)instructions.push('等待核验公开链接，请勿重复申请。');
+  if(!tasks.length&&state.report)instructions.push('匹配到 '+rows.length+' 个渠道。查找和检查都不会发外链。');
+  if(available.length)instructions.push('可预览 '+available.length+' 个渠道，核对资料并授权后才会提交。');
+  else if(!queued&&!pending&&!live&&state.report)instructions.push('当前没有可直接预览的渠道，先核对行业平台的账号和准入要求。');
+  if(aut)instructions.push(aut.enabled?'定时检查已开启，仅执行单独授权的投递。':
+    available.length?'定时检查未开启，仍可单次提交。':'定时检查未开启。');
+  help.textContent=instructions.join(' ');
+  if(problems.length||aut?.summary?.errors?.length){
+    const issue=el('div',undefined,'planIssue');
+    for(const error of aut?.summary?.errors||[])issue.append(el('div','上轮检查 · '+error));
+    for(const r of problems.slice(0,3)){
+      issue.append(el('div',r.name+' · '+status(r.task_state)+' · '+(r.task_detail||'请打开发布任务核对平台回执。')));
+    }
+    box.insertBefore(issue,actions);
+  }
+  if(available.length){
+    const batch=available.slice(0,3);
+    const label=batch.length===1?'预览 '+batch[0].name:'批量预览前 '+batch.length+' 个渠道';
+    add(label,()=>review(picked.size?available.filter(r=>picked.has(r.id)):batch),'planReview',true);
+    $('planReview').dataset.defaultLabel=label;
+    if(available.length>1)add('自选渠道',()=>showChannelGroup('auto'));
+  }
+  if(tasks.length)add('查看发布任务',()=>tab('tasks'),'planTasks',!available.length);
+  if(manual.length)add('人工办理 '+manual.length,()=>showChannelGroup('manual'));
+  add('账号与验证待办',()=>openIndustryStep('registration'),'planAccounts',!available.length&&!tasks.length);
+  if(/包装与印刷|制造与供应/.test(state.report?.profile?.industry||''))
+    add('采购与供应商目录',()=>openIndustryStep('suppliers'),'planSuppliers');
+  add('评估渠道价值',()=>openIndustryStep('value'));
+  if(aut){
+    const line=el('div',undefined,'row planActivity');line.setAttribute('role','status');box.append(line);
+    if(aut.running)line.textContent='后台运行中，正在跟踪进度…';
+    if(aut.running||queued||pending)watchActivity(line,{...counts,running:aut.running,enabled:aut.enabled,last_run:aut.last_run});
+  }
+}
+
 function runBoard(box,aut,pending){
   const grid=el('div',undefined,'runMetrics');
-  const count=(...states)=>state.resources.filter(r=>states.includes(r.task_state)).length;
+  const counts=deliveryCounts();
   for(const [label,n,view] of [
-    ['已排队',pending.length,'tasks'],['待核验',count('pending'),'tasks'],
-    ['有效外链',state.assets.filter(a=>a.state==='live').length,'assets'],
-    ['需处理',count('failed','needs_human'),'tasks']]){
+    ['已排队',pending.length,'tasks'],['待核验',counts.pending,'tasks'],
+    ['有效外链',counts.live,'assets'],
+    ['需处理',counts.attention,'tasks']]){
     const tile=btn('',async()=>tab(view));
     tile.append(el('small',label),el('strong',String(n)));
     if(label==='需处理'&&n)tile.className='attention';
@@ -2091,10 +2233,13 @@ function drawAutomation(){
   const row=el('div',undefined,'row'),target=state.project.url;
   row.append(el('h3','运行看板'),pill(aut.running?'运行中':aut.enabled?'已开启':'未开启',aut.enabled?'good':''),
     el('span',undefined,'spacer'));
-  const run=btn(aut.running?'刷新进度':'立即跑一轮',async()=>{
+  const run=btn(aut.running?'刷新进度':'仅检查一次',async()=>{
     if(aut.running){await load();return}
     if(!confirm('为 '+domainLabel(target)+' 检查最多 3 个公开入口，复查最多 2 条到期外链，处理待核验来源和待审核目录。不会对外提交。'))return;
-    await api('automation/run',{project_id:pid,target,confirm:true});
+    const progress=el('p','正在检查渠道和已有外链，本次不对外提交。','hint');
+    progress.setAttribute('role','status');$('deliveryPlan').append(progress);
+    try{await api('automation/run',{project_id:pid,target,confirm:true})}
+    catch(e){progress.textContent='未能确认本轮结果，请刷新运行记录。';throw e}
     clearCatalog();await load();
   });
   run.id='autoRun';run.className='primary';
@@ -2106,7 +2251,7 @@ function drawAutomation(){
   });
   toggle.id='autoToggle';row.append(toggle,run);
   box.append(row);
-  box.append(el('p','每轮检查最多 3 个入口、复查 2 条到期外链并回访待核验的申请。立即跑一轮只做检查。','hint'));
+  box.append(el('p','每轮检查最多 3 个入口、复查 2 条到期外链并回访待核验的申请。手动检查不会发送申请。','hint'));
   if(aut.enabled)box.append(el('p','每 6 小时运行 · 下次到期 '+exTime(aut.next_run)+'（本地时间）· 到期后由定时器执行。','hint'));
   runBoard(box,aut,pending);
   if(pending.length){
@@ -2146,20 +2291,11 @@ function drawAutomation(){
     directoryChecks(options,available);
     directoryChoices(options,box,available.filter(row=>row.send),3-pending.length,target,aut.next_run,availability);
   }
-  const next=el('div',undefined,'row');
-  const eligible=allRecommendations().filter(canPrepare);
-  if(eligible.length){
-    next.append(el('small','另有 '+eligible.length+' 个推荐渠道可预览'));
-    const preview=btn('查看可预览渠道',async()=>{
-      filterMode='auto';drawRecommendations();$('recBar').scrollIntoView({block:'center'});
-    });
-    next.append(preview);
-  }
-  if(aut.last_run)next.append(btn('查看外链机会',async()=>tab('opportunities')));
-  if(next.childElementCount)box.append(next);
+  if(aut.last_run)box.append(btn('查看外链机会',()=>tab('opportunities')));
 }
 
 function drawRecommendations(){
+  drawDeliveryPlan();
   drawAutomation();
   const panel=$('recommend'),report=state?.report;
   panel.hidden=!state;
@@ -2245,6 +2381,7 @@ async function recommendForCurrent(fresh=false){
     if(fresh){$('recTags').value='';$('recMarket').value='global'}
     $('recCustomize').open=false;
     await load();
+    if(activeTab!=='overview')tab('overview');
     panel.scrollIntoView({block:'start'});
   }catch(e){
     $('recNotes').replaceChildren(el('p','匹配未完成，已保留项目和原有记录。','notice error'));throw e;
@@ -3114,7 +3251,7 @@ const indStages={review:'核对规则',prepare:'准备资料',sent:'已提交待
 const indRoutes={us:'美国',eu:'欧洲',fi:'芬兰',jp:'日本','north-america':'北美'};
 let indPlan=null,indMode='channels',indOffset=0,indGeneration=0,indCurrent=null;
 const indSize=8;
-opt('indFilter',{...indStages,live:'已验证直链',saved:'已记录',priority:'优先了解'},'全部进度');
+opt('indFilter',{...indStages,suppliers:'采购与供应商目录',live:'已验证直链',saved:'已记录',priority:'优先了解'},'全部进度');
 opt('indFee',{free:'有免费途径',paid:'收费',unknown:'费用待核'},'全部费用');
 opt('indSignal',{peers:'有同行引用',pending:'同行来源待核',checked:'入口有申请提示',region:'核对地区资格',hold:'暂停或受限'},'全部渠道证据');
 $('indClear').onclick=()=>indSwitch(indMode);
@@ -3808,7 +3945,7 @@ function indDraw(){
   const need=$('indNeed').value,priority=$('indPriority').value;
   const shown=rows.filter(r=>matchSignal(r)&&(fee==='all'||fee===r.fee)&&(gate==='all'||gate===r.account)&&
     (need==='all'||(need==='mismatch'?r.disagreement:r.requirement.kind===need))&&(priority==='all'||priority===r.priority)&&
-    (dest==='all'||r.landing===dest)&&(f==='all'||(f==='live'?r.live:f==='priority'?['peer','entry','guide'].includes(r.priority):f==='saved'?r.revision>0:r.stage===f&&!r.live))&&
+    (dest==='all'||r.landing===dest)&&(f==='all'||(f==='suppliers'?r.supplier:f==='live'?r.live:f==='priority'?['peer','entry','guide'].includes(r.priority):f==='saved'?r.revision>0:r.stage===f&&!r.live))&&
     [r.name,r.host,r.kind,r.note,r.idea,r.next,r.why,indNeeds[r.requirement.kind],...(r.research?.peers||[]),indPageInfo(r.landing)?.title].join(' ').toLowerCase().includes(query));
   const weight=r=>account?(r.disagreement||r.requirement.kind==='conflict'?-1:
     ['verify','expired','register','ready','unknown','blocked','none'].indexOf(r.account)):
@@ -3816,7 +3953,7 @@ function indDraw(){
   const gateOrder=r=>account?['claim','login','email','none','unknown','conflict'].indexOf(r.requirement.kind):0;
   shown.sort((a,b)=>Number(a.review==='hold')-Number(b.review==='hold')||weight(a)-weight(b)||gateOrder(a)-gateOrder(b)||
     (b.research?.peers.length||0)-(a.research?.peers.length||0));
-  $('indHint').textContent=account?'平台要求和个人进度分开记录。先核对分歧、待验证和需要重新登录的记录。系统不会自动注册。':
+  $('indHint').textContent=f==='suppliers'?'先查重和认领已有企业档案，再核对注册地、收费和官网链接条件。目录候选需要人工办理。':account?'平台要求和个人进度分开记录。先核对分歧、待验证和需要重新登录的记录。系统不会自动注册。':
     '同行引用只代表对方曾链接同行。入口检查分仅反映页面信号，网站权重和流量未知。';
   const total=Math.max(1,Math.ceil(shown.length/indSize));
   indOffset=Math.max(0,Math.min(total-1,indOffset));

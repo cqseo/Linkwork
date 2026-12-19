@@ -46,6 +46,11 @@ const guides=[
   ['FOOD ENGINEERING','https://www.foodengineeringmag.com/ext/resources/files/Documents/Contributed-Byline-Article-Guidelines_DT_SR.pdf','frozen','规则待核','unknown','阅读署名文章指南，先核实当期征稿安排，按编辑要求准备技术材料。'],
   ['Europages','https://help.europages.com/en/supplier/faqs','home','地区待核','unknown','先查重并确认公司注册地是否符合供应商资格，免费建档不保证通过审核。','https://help.europages.com/en/supplier/faqs']
 ];
+// Keep editorial, portfolio and generic software listings out of the
+// supplier view. Hosts refer to existing guides and tagged catalog records.
+const supplierHosts=new Set(['ensun.io','europages.com','factodex.com','industorya.com','openfirmlist.com',
+  'packagingstrategies.com','help.thomasnet.com','us.kompass.com','localsuppliers.eu','unitemfg.com',
+  'prosource.org','roastmagazine.com']);
 const design=/pentawards|dieline|premedia/i;
 // Planning only. Match the project's own phrases, not the suggestions generated
 // from another vertical. No new domains are fetched or added to the catalog here.
@@ -559,6 +564,7 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
       "AND state IN ('good','review') AND json_valid(facts) AND url IN (SELECT value FROM json_each(?))",JSON.stringify(rows.map(r=>r.entry)));
     const hints=new Map(latest.filter(r=>Object.values(notices).includes(r.hint)).map(r=>[r.url,r.hint]));
     for(const row of rows){
+      row.supplier=factory&&supplierHosts.has(row.host)&&['guide','catalog'].includes(row.origin);
       row.observed=hints.get(row.entry)||null;
       row.checkable=row.origin==='catalog'&&!officialGuides.get(row.host)?.noCheck&&!!sourcePage(row.entry);
       row.quality=checks.get(row.entry)||null;
