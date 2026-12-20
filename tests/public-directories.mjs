@@ -79,6 +79,23 @@ async function setup(title='AI-powered generator for design teams'){
   await tick();assert.equal(posts().length,0);
 }
 {
+  // The public catalog grew beyond 1,000 entries. Match late items and
+  // continue failing closed when we cannot prove that pagination ended.
+  const {api,urls,posts}=await setup();
+  const full=offset=>tools(Array.from({length:100},(_,i)=>{
+    const slug='item-'+(offset+i);
+    return {...example,slug,page:base+'tools/'+slug};
+  }),offset);
+  for(let offset=0;offset<1400;offset+=100)urls.set(list+offset,full(offset));
+  urls.set(list+1400,tools([match],1400));
+  assert.equal((await api('listicle/check',pr)).public_url,match.page);
+  urls.set(list+1400,tools([example],1400));
+  assert.equal((await api('listicle/check',pr)).state,'absent');
+  for(let offset=1400;offset<2000;offset+=100)urls.set(list+offset,full(offset));
+  await api('listicle/check',pr,400);
+  assert.equal(posts().length,0);
+}
+{
   const {api,urls,tick,queue,posts,data}=await setup();
   for(const bad of [tools([]),tools([example],1),tools([example,example]),tools([{...match,page:privateData.url}]),
     json({tools:[example],limit:100,offset:0,total:90}),()=>new Response('',{status:302,headers:{Location:target}})])

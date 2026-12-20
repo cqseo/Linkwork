@@ -2008,7 +2008,7 @@ function catalogProfile(cfg,p){
 async function listicleLookup(cfg,profile){
   const seen=new Set();
   let result=null;
-  for(let offset=0;offset<1000;offset+=100){
+  for(let offset=0;offset<2000;offset+=100){
     const {status,data}=await listingJson(cfg,'tools?limit=100&offset='+offset);
     if(status!==200||data?.error||data?.limit!==100||data.offset!==offset||!Array.isArray(data.tools)||
        data.tools.length>100||(!offset&&!data.tools.length))break;
@@ -3267,7 +3267,7 @@ export default {async scheduled(event,env,ctx){
   ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
 if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.38.1',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.38.2',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
