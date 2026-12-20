@@ -2941,14 +2941,37 @@ function cancelDelivery(db,pid,tid=null,grant=null,detail='已取消定时提交
     (tid===null?'':' AND task_id=?')+(grant===null?'':' AND outcome_json=?')+")")
     .bind(detail,pid,...(tid===null?[]:[tid]),...(grant===null?[]:[grant]));
 }
-async function dispatchApproved(env,job){
+// Only accelerate a single outstanding RSSAmp grant. No changes to the
+// recurring schedule, promotion plan, or any other platform's queue.
+async function runQueuedRss(env,p){
+  const db=env.DB,pid=id(p.project_id),tid=id(p.task_id),claim=crypto.randomUUID();
+  if(p.confirm!==true||p.permission!==true||typeof p.preview_id!=='string'||!p.preview_id||
+     Object.keys(p).some(k=>!['project_id','target','task_id','preview_id','confirm','permission'].includes(k)))
+    throw Error('请核对本次 RSSAmp 授权');
+  const job=await db.prepare(`UPDATE project_automation SET claim=?,lease=datetime('now','+5 minutes')
+    WHERE project_id=? AND enabled=1 AND (lease IS NULL OR lease<=CURRENT_TIMESTAMP)
+    AND EXISTS (SELECT 1 FROM projects p JOIN resources r ON r.project_id=p.id JOIN tasks t ON r.id=t.resource_id
+      JOIN execution_plans e ON e.task_id=t.id WHERE p.id=? AND p.url=? AND t.id=? AND r.url=?
+      AND t.state='scheduled' AND e.attempt_at IS NULL AND json_extract(e.preview_json,'$.preview_id')=?)
+    RETURNING project_id,claim`).bind(claim,pid,pid,p.target,tid,rssEntry,p.preview_id).first();
+  if(!job)throw Error('该任务已变化、正在执行或已取消，请刷新');
+  try{
+    const [result]=await dispatchApproved(env,job,{tid,preview:p.preview_id,target:p.target});
+    if(!result)throw Error('授权已变化，请刷新');
+    return result;
+  }finally{
+    await db.prepare('UPDATE project_automation SET claim=NULL,lease=NULL WHERE project_id=? AND claim=?').bind(pid,claim).run();
+  }
+}
+async function dispatchApproved(env,job,rss=null){
   const db=env.DB,pid=job.project_id,results=[];
   // A process may have exited after reserving an attempt. Never replay it.
-  await db.prepare("UPDATE tasks SET state='needs_human',detail='上次执行中断，请核对平台结果，未自动重试',updated=CURRENT_TIMESTAMP "+
+  if(!rss)await db.prepare("UPDATE tasks SET state='needs_human',detail='上次执行中断，请核对平台结果，未自动重试',updated=CURRENT_TIMESTAMP "+
     "WHERE state='scheduled' AND resource_id IN (SELECT id FROM resources WHERE project_id=?) "+
     "AND id IN (SELECT task_id FROM execution_plans WHERE attempt_at<=datetime('now','-10 minutes'))").bind(pid).run();
-  const rows=(await db.prepare(deliveryQuery+"AND t.state='scheduled' AND e.attempt_at IS NULL ORDER BY t.updated,t.id LIMIT 3")
-    .bind(pid).all()).results;
+  const scope=rss?" AND t.id=? AND r.url=? AND p.url=? AND json_extract(e.preview_json,'$.preview_id')=?":"";
+  const rows=(await db.prepare(deliveryQuery+"AND t.state='scheduled' AND e.attempt_at IS NULL"+scope+" ORDER BY t.updated,t.id LIMIT 3")
+    .bind(pid,...(rss?[rss.tid,rssEntry,rss.target,rss.preview]:[])).all()).results;
   for(const row of rows){
     const tid=row.id;
     let reserved=false;
@@ -3556,7 +3579,7 @@ if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.40.1',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.40.2',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -3629,6 +3652,7 @@ if(req.method!=='POST')return json({error:'Method not allowed'},405);
 if(req.headers.get('Origin')&&req.headers.get('Origin')!==new URL(req.url).origin)return json({error:'Invalid origin'},403);
 const body=await req.text();if(body.length>(path==='/api/competitors/start'?320000:50000))throw Error('请求过大');const p=JSON.parse(body);
 await enforceResearch(env,path,p);
+if(path==='/api/rssamp/run')return json(await runQueuedRss(env,p));
 if(path==='/api/rssamp/preview')return json(await rssPreview(db,p));
 if(path==='/api/rssamp/withdraw'){
   if(p.confirm!==true)throw Error('请确认停止公开订阅源');

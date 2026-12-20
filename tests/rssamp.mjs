@@ -71,3 +71,18 @@ async function setup(){
   await queue();await tick();assert.equal(posts().length,0);assert.equal((await read()).assets.length,1);
 }
 console.log('RSSAmp: preview, approved feed, redaction, duplicate, rich proof, revocation and no replay passed');
+
+{
+  const {api,queue,posts,read,db,tick}=await setup();
+  const {task_id}=await queue();
+  await api('builtindie/queue',{...grant,entry:'https://built.indie.pit.world/'});
+  const preview_id=JSON.parse((await read()).resources.find(r=>r.task_id===task_id).preview_json).preview_id;
+  const run=(extra={},status=200)=>api('rssamp/run',{...grant,task_id,preview_id,...extra},status);
+  await run({preview_id:'stale'},400);await run({permission:false},400);await run({target:'https://example.org/'},400);
+  assert.equal(posts().length,0);
+  const before=db.prepare('SELECT next_run FROM project_automation').get();
+  assert.equal((await run()).state,'verified');
+  assert.deepEqual(db.prepare('SELECT next_run FROM project_automation').get(),before);
+  assert.equal(db.prepare("SELECT count(*) n FROM tasks WHERE state='scheduled'").get().n,1);
+  await run({},400);await tick();assert.equal(posts().length,1);
+}
