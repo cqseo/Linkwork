@@ -2292,9 +2292,14 @@ async function readArticle(cfg,link){
     .transform(r).arrayBuffer();
   if(/\b(noindex|nofollow|none|nosnippet|noimageindex)\b/i.test(directives))throw Error('该页面限制索引或摘要展示');
   const image=rssPath(cfg,new URL(cover||og||'/',link).href);
-  const parts=[...new Set([rssText(lead||desc),rssText(text)].filter(Boolean))];
-  const raw=parts.length===2&&parts[1].startsWith(parts[0])?parts[1]:parts.join(' ');
-  const summary=raw.length>700?raw.slice(0,695).replace(/\s+\S*$/,'')+'…':raw;
+  const intro=rssText(lead||desc),body=rssText(text);
+  // Prefer the original paragraphs over repeating a teaser. Keep whole sentences.
+  const raw=body.length>=250||body.startsWith(intro)?body:[intro,body].filter(Boolean).join(' ');
+  let summary=raw;
+  if(raw.length>700){
+    const last=[...raw.slice(0,700).matchAll(/[.!?](?=\s)|[。！？]/gu)].pop();
+    summary=last&&last.index>=119?raw.slice(0,last.index+1):raw.slice(0,695).replace(/\s+\S*$/,'')+'…';
+  }
   title=rssText(title);
   if(summary.length<120||title.length<8||/[<>@\x00-\x1f]/.test(summary+title))throw Error('原文摘要不足或含联系方式，请换一篇文章');
   const res=await fetch(image,{redirect:'manual',signal:AbortSignal.timeout(10000)});
@@ -3551,7 +3556,7 @@ if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.40.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.40.1',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);

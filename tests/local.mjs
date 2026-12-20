@@ -20,6 +20,8 @@ let home='',roboPosts=0,statusChecks=0,roboState='pending_review';
 const articleText='A detailed comparison of pouch sizes, closures and filling options to consider when choosing flexible packaging for freshly roasted beans. Ask for a test sample before production.';
 let rssPayload;
 const outboundService=async req=>{
+  if(req.url==='https://rss-demo.org/long/')return mockHtml('<div class="mw-article-intro"><h1>Printed pouches</h1><p>Short teaser.</p></div>'+
+    '<img class="mw-article-cover" src="/cover.webp"><div class="entry-content"><p>'+articleText.repeat(5).replaceAll('production.A','production. A')+'</p></div>');
   if(req.url==='https://rss-demo.org/guide/')return mockHtml('<div class="mw-article-intro"><h1>Coffee beans &amp; valves</h1><p>'+articleText+
     '</p></div><img class="mw-article-cover" src="/cover.webp"><div class="entry-content"><p>Test the seal before filling.</p></div>');
   if(req.url==='https://rss-demo.org/cover.webp')return new Response('photo',{headers:{'content-type':'image/webp'}});
@@ -430,6 +432,9 @@ try{
   const rssProject=await api('projects',{url:'https://rss-demo.org/'});
   const scope40={project_id:rssProject.id,target:rssProject.url,confirm:true,permission:true};
   const {articles}=await api('rssamp/preview',{...scope40,links:[rssProject.url+'guide/']});
+  const long40=await api('rssamp/preview',{...scope40,links:[rssProject.url+'long/']});
+  const excerpt40=long40.articles[0].summary;
+  assert(excerpt40.startsWith('A detailed')&&excerpt40.endsWith('.')&&excerpt40.length<=700&&excerpt40.length>500);
   assert.equal(articles[0].summary,articleText+' Test the seal before filling.');
   assert.equal(articles[0].title,'Coffee beans & valves');
   await api('promotion/start',{...scope40,daily:1,items:[{entry:'https://rssamp.com/submit',email:'editor@rss-demo.org',
