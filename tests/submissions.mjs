@@ -139,3 +139,28 @@ assert.equal((await read()).assets.length,1);
 assert.equal(requests.filter(x=>x.u.startsWith(ign)&&x.method!=='GET').length,0);
 assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
 console.log('Ignlab receipt: pending, cooldown, wrong path, proof, deduplication and zero public writes passed');
+
+const launch='https://launchfree.io/',publicPage=launch+'listings/example-factory.html';
+const packet={project_id,target,name:'Example Factory',confirm:true};
+const note=(p,code)=>api('submissions/launchfree-receipt',p,code);
+for(const bad of [{confirm:false},{target:'https://wrong.example.org/'},{name:'private?key=1'},{email:'private@example.org'}]){
+  await note({...packet,...bad},400);
+}
+assert.equal((await note(packet)).state,'pending');
+await note(packet,400);
+const item=(await read()).resources.find(r=>r.url===launch+'submit.html');
+assert.equal(item.submission_route,'manual');
+const reset=()=>db.prepare("UPDATE execution_plans SET updated=datetime('now','-6 hours') WHERE task_id=?").run(item.task_id);
+assert.equal((await run()).launchfree,undefined);
+urls.set(publicPage,()=>page('Different company','','<a href="'+target+'?id=23">Visit</a>'));
+reset();assert.equal((await run()).launchfree,'pending');
+assert.equal((await read()).assets.length,1);
+urls.set(publicPage,()=>page('Example Factory','','<a href="'+target+'?utm_source=launchfree&amp;utm_campaign=co" rel="noopener">Home</a>'));
+reset();due();await tick();
+const latest=await read();
+assert.equal(latest.automation.summary.launchfree,'verified');
+assert.equal(latest.assets.find(x=>x.live_url===publicPage).attr,'follow');
+assert.equal(status(item.task_id),'verified');
+assert.ok(requests.filter(x=>x.u.startsWith(launch)).every(x=>x.method==='GET'));
+await note(packet,400);
+console.log('LaunchFree receipt isolation, expiry gate, duplicate prevention and tracked direct link passed');

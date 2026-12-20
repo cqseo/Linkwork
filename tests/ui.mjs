@@ -525,6 +525,9 @@ async function walkthrough(){
     !all('.directoryOptions input:checked').length&&!revoke().length,'partial lookup failure never selects or sends');
   expect(!ui('azn8Pick')&&!ui('techPick')&&ui('azn8Panel').textContent.includes('不适用制造商官网'),'no AZN8 submission before binding');
   expect(!ui('promoteEmail')&&!ui('techEmail')&&ui('promote-logo'),'picture directories exclude shared email');
+  const runway=ui('launchFreePanel');
+  expect(runway.querySelector('a[href="https://launchfree.io/submit.html"]')&&!runway.querySelector('img')&&
+    !runway.textContent.includes('Mewepak'),'LaunchFree panel isolates the manufacturing project');
   const assisted=ui('assistedDirectories');
   expect(['LinkCentre','Viesearch','TuringLinks','Vellum','PromoteIndex'].every(name=>assisted.querySelector('input[aria-label="'+name+' 公开详情页"]'))&&
     !assisted.querySelector('input[type=checkbox]')&&assisted.querySelector('a[href="https://www.linkcentre.com/industry-manufacturing/packaging/"]'),'assisted sources stay separate from automatic submissions');

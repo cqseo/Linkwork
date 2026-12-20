@@ -564,7 +564,7 @@ function publicCandidate(value){
   }catch{return null}
 }
 const linkSeller=/buy backlinks?|sell backlinks?|link farm|guest post packages|backlink packages|cheap backlinks?|link building services|dofollow (backlinks?|directory list)|[0-9]{2,}\+? (free )?(directory submission|guest posting) sites|购买外链|批量外链/i;
-const manualHosts=['viesearch.com','linkcentre.com','sitesontop.com','safelinku.top','turinglinks.com','rssamp.com','techtools.cz','azn8.com','promoteindex.com','listicle.fulinlabs.com','neuronfeed.com','hypestar.org','develif.com','seventhfeed.com','listedstartups.com','postlaunchkit.com','launchsignal.ai','curlship.com','built.indie.pit.world','makeroo.app','launch.ignlab.net','saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
+const manualHosts=['launchfree.io','viesearch.com','linkcentre.com','sitesontop.com','safelinku.top','turinglinks.com','rssamp.com','techtools.cz','azn8.com','promoteindex.com','listicle.fulinlabs.com','neuronfeed.com','hypestar.org','develif.com','seventhfeed.com','listedstartups.com','postlaunchkit.com','launchsignal.ai','curlship.com','built.indie.pit.world','makeroo.app','launch.ignlab.net','saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
 function submitRoute(r,target){
   const host=domain(r.url);
   if(r.category!=='directory'||r.fee!=='free'||!r.url.startsWith('https:'))return 'manual';
@@ -2909,6 +2909,10 @@ async function followListing(db,pr,site){
 // Each scheduled send is a separate, revocable grant for one reviewed payload.
 // A project check, catalog approval or task on its own is never a grant.
 const IGN_ORIGIN='https://launch.ignlab.net';
+const assistedSites={
+  ignlab:{entry:IGN_ORIGIN+'/',label:'Ignlab',page:slug=>IGN_ORIGIN+'/t/'+slug},
+  launchfree:{entry:'https://launchfree.io/submit.html',label:'LaunchFree',page:slug=>'https://launchfree.io/listings/'+slug+'.html'}
+};
 const deliveryQuery="SELECT t.id,t.state,t.updated>=datetime('now','-24 hours') AS fresh,r.project_id,r.url entry,r.entry_verified,r.fee,r.category,r.notes,"+
   "p.url target,p.title,p.description,p.topics,e.draft_json,e.recipe_json,e.preview_json,e.preview_at,e.attempt_at,e.outcome_json "+
   "FROM tasks t JOIN resources r ON r.id=t.resource_id JOIN projects p ON p.id=r.project_id "+
@@ -3062,30 +3066,39 @@ async function dispatchApproved(env,job,single=null){
 }
 
 // Record only the name shown publicly. Do not request a receipt URL or edit key.
-async function trackIgnlab(db,p){
-  const pid=id(p.project_id),rid=id(p.id),name=clip(p.name,160);
+async function trackReceipt(db,p,key){
+  const pid=id(p.project_id),name=clip(p.name,160);
   if(p.confirm!==true||!name||/https?:|[/?#=&]|[a-f0-9]{32}/i.test(name))throw Error('请确认已提交，只填写公开产品名称');
-  const entry=IGN_ORIGIN+'/';
-  const detail='已人工提交，等候 Ignlab 公开直链。回访不会重发。';
+  const {entry,label}=assistedSites[key];
+  const lf=key==='launchfree';
+  if(lf&&(!/^[a-z0-9][a-z0-9 -]{0,89}$/i.test(name)||p.name!==name||
+      Object.keys(p).some(k=>!['project_id','target','name','confirm'].includes(k))))
+    throw Error('只需填写回执上的英文项目名称');
+  const rid=lf?null:id(p.id);
+  const detail='已人工提交，等候 '+label+' 公开直链。回访不会重发。';
   const results=await db.batch([
+    ...(lf?[db.prepare("INSERT OR IGNORE INTO resources(project_id,name,url,category,fee,reason,notes) "+
+      "SELECT id,?,?,'directory','free','产品图文目录','仅人工。已提交，仅回访公开详情页。' FROM projects WHERE id=? AND url=?")
+      .bind(label,entry,pid,p.target)]:[]),
     db.prepare("INSERT OR IGNORE INTO tasks(resource_id,state,detail) SELECT r.id,'pending',? FROM resources r "+
-      "JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND r.id=? AND r.url=? AND p.url=?")
-      .bind(detail,pid,rid,entry,p.target),
+      "JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND (? IS NULL OR r.id=?) AND r.url=? AND p.url=?")
+      .bind(detail,pid,rid,rid,entry,p.target),
     db.prepare("INSERT OR IGNORE INTO execution_plans(task_id,draft_json,recipe_json,attempt_at,outcome_json) "+
       "SELECT t.id,?,?,CURRENT_TIMESTAMP,? FROM tasks t JOIN resources r ON r.id=t.resource_id JOIN projects p ON p.id=r.project_id "+
-      "WHERE r.id=? AND r.project_id=? AND r.url=? AND p.url=? AND t.state='pending' AND t.detail=?")
-      .bind(JSON.stringify({name,website:p.target}),JSON.stringify({adapter:'ignlab-manual'}),
-        JSON.stringify({state:'pending',mode:'manual',reason:detail}),rid,pid,entry,p.target,detail)
+      "WHERE (? IS NULL OR r.id=?) AND r.project_id=? AND r.url=? AND p.url=? AND t.state='pending' AND t.detail=?")
+      .bind(JSON.stringify({name,website:p.target}),JSON.stringify({adapter:key+'-manual'}),
+        JSON.stringify({state:'pending',mode:'manual',reason:detail}),rid,rid,pid,entry,p.target,detail)
   ]);
-  if(!results[1].meta.changes)throw Error('已有任务或项目信息变化，请刷新核对');
+  if(!results.at(-1).meta.changes)throw Error('已有任务或项目信息变化，请刷新核对');
   return {state:'pending'};
 }
 
-// Ignlab accepts manual submissions. Read a public listing only, never an edit link.
-async function followIgnlab(db,pr){
+// Only GET the expected public URL. Never send submission data or follow a private receipt link.
+async function followReceipt(db,pr,key){
+  const {entry,label,page:publicPage}=assistedSites[key];
   const task=await db.prepare(deliveryQuery+"AND r.url=? AND t.state='pending' AND e.attempt_at IS NOT NULL "+
-    "AND e.updated<=datetime('now','-1 hour') LIMIT 1").bind(pr.id,IGN_ORIGIN+'/').first();
-  if(!task||JSON.parse(task.recipe_json).adapter!=='ignlab-manual')return;
+    "AND e.updated<=datetime('now','-1 hour') LIMIT 1").bind(pr.id,entry).first();
+  if(!task||JSON.parse(task.recipe_json).adapter!==key+'-manual')return;
   const draft=JSON.parse(task.draft_json);
   if(draft.website!==pr.url)return;
   const slug=String(draft.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -3094,11 +3107,11 @@ async function followIgnlab(db,pr){
   if(!claim)return;
   let state='pending',reason='还未找到公开直链，稍后回访';
   if(!slug||slug.length>120||claim.expired){
-    state='needs_human';reason='请核对 Ignlab 实际展示页，未重复提交';
+    state='needs_human';reason='请核对 '+label+' 实际展示页，未重复提交';
   }else{
-    const listing=IGN_ORIGIN+'/t/'+slug;
+    const listing=publicPage(slug);
     try{
-      const page=await scan(listing);
+      const page=await scan(listing,false,false);
       const link=page.u===listing&&page.links.find(a=>backlinkTarget(a,page,pr.url));
       if(link){
         await db.batch([
@@ -3109,12 +3122,12 @@ async function followIgnlab(db,pr){
           db.prepare("INSERT OR IGNORE INTO asset_checks(asset_id,status,last_attempt,next_check,detail) "+
             "SELECT id,'live',CURRENT_TIMESTAMP,datetime('now','+7 days'),'已确认公开直链' FROM assets WHERE project_id=? AND live_url=? AND target_url=?")
             .bind(pr.id,listing,pr.url),
-          db.prepare("UPDATE tasks SET state='verified',detail='Ignlab 公开页面已核验',updated=CURRENT_TIMESTAMP WHERE id=? AND state='pending'").bind(task.id),
+          db.prepare("UPDATE tasks SET state='verified',detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state='pending'").bind(label+' 公开页面已核验',task.id),
           db.prepare("UPDATE execution_plans SET outcome_json=? WHERE task_id=?").bind(JSON.stringify({state:'verified',public_url:listing}),task.id)
         ]);
         return 'verified';
       }
-    }catch(e){if(!/HTTP 404/.test(e.message))reason='暂时无法核验 Ignlab 展示页，未重发'}
+    }catch(e){if(!/HTTP 404/.test(e.message))reason='暂时无法核验 '+label+' 展示页，未重发'}
   }
   await db.prepare("UPDATE tasks SET state=?,detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state='pending'").bind(state,reason,task.id).run();
   return state;
@@ -3150,7 +3163,7 @@ const missingAutomation=e=>/no such table: (?:main\.)?project_automation/i.test(
 function runPoint(at,trigger,s){
   const sent=s.submissions||[];
   const hasReceipts=sent.some(t=>t.directory);
-  const statuses=[s.followup,s.ignlab,...listingSites.map(site=>s[site.key]),...sent.map(t=>t.state)];
+  const statuses=[s.followup,s.ignlab,s.launchfree,...listingSites.map(site=>s[site.key]),...sent.map(t=>t.state)];
   return {at,trigger,checked:s.checked||0,added:s.added||0,rechecked:s.rechecked||0,processed:sent.length,
     skipped:sent.filter(t=>t.state==='skipped').length,
     ...(hasReceipts?{accepted:sent.filter(t=>t.directory==='created').length,
@@ -3516,10 +3529,12 @@ async function runAutomation(env,pid=null){
         if(promoted.length)summary.submissions=[...sent,...promoted];
       }catch{summary.errors.push('全自动推广未完成，请检查授权或先停止再配置。')}
     }
-    try{
-      const ignlab=await followIgnlab(db,pr);
-      if(ignlab)summary.ignlab=ignlab;
-    }catch{summary.errors.push('Ignlab 回访未完成')}
+    for(const [key,site] of Object.entries(assistedSites)){
+      try{
+        const state=await followReceipt(db,pr,key);
+        if(state)summary[key]=state;
+      }catch{summary.errors.push(site.label+' 回访未完成')}
+    }
     for(const site of listingSites){
       try{
         const result=await followListing(db,pr,site);
@@ -3612,7 +3627,7 @@ if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.41.3',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.42.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -3709,7 +3724,8 @@ if(listingRoute){
 const receiptSite=listingSites.find(s=>hasKeyReceipt(s.key)&&path==='/api/'+s.key+'/receipt');
 if(receiptSite)return json(await directoryReceipt(env,p,receiptSite));
 if(path==='/api/submissions/directories')return json(await queueListings(env,p));
-if(path==='/api/submissions/ignlab-receipt')return json(await trackIgnlab(db,p));
+if(path==='/api/submissions/ignlab-receipt')return json(await trackReceipt(db,p,'ignlab'));
+if(path==='/api/submissions/launchfree-receipt')return json(await trackReceipt(db,p,'launchfree'));
 if(path==='/api/submissions/queue')return json(await scheduleSubmission(db,p));
 if(path==='/api/submissions/cancel'){
   if(p.confirm!==true)throw Error('请确认取消授权');

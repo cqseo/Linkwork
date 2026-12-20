@@ -1,6 +1,12 @@
-# Linkwork v0.41.3 · 自用外链工作台
+# Linkwork v0.42.0 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
+
+## v0.42 制造业产品图文
+
+[GitHub 目录记录](https://github.com/alexdolbun/um-atl-launch-tracker/blob/main/data/directories.csv) 提供 LaunchFree 入口。[官网表单](https://launchfree.io/submit.html) 接受三张图片和最多 1,200 字符的产品介绍。先在平台查重，核对展示授权和资料，按页面要求完成验证。仅正式站 mewepak.com 预置咖啡袋、吸嘴袋、包装卷膜设计示例。其他项目不加载这些图片和资料。
+
+收到平台回执后，在工作台 LaunchFree 面板登记英文项目名称。已开启自动检查的项目会回访预期的公开详情页，核对官网目标、路径和链接属性。待审核不算有效外链，无法读取时不会重投。七天后转人工核对。实际网址与名称推导的路径不同时，可通过「已发布外链」核验公开页。没有自动提交接口，不在工作台保存邮箱或私人回执。
 
 ## v0.41 企业网站投稿
 
