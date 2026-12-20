@@ -392,6 +392,9 @@ async function updateProfile(db,pr,p){
 // A preview rule never authorizes a channel or changes a submission payload.
 // Ranges below describe the existing Linkwork connectors, not a live form scan.
 const connectorCopy={
+  azn8:[{brand:[2,80],tagline:[10,160],description:[80,4000]},'绑定验证账号后选择分类，仅限软件、工具与初创项目。','plain'],
+  promoteindex:[{brand:[2,60],tagline:[10,120],description:[80,2000]},'选择分类及建站工具，可附官网品牌图。','plain'],
+  techtools:[{brand:[2,100],tagline:[10,150],description:[80,2000]},'核对工具或创业项目资格，可附正方形品牌图。','plain'],
   listicle:[{brand:[2,60],tagline:[10,120],description:[80,1500]},'选择工具分类。','plain'],
   neuronfeed:[{brand:[2,100],tagline:[5,160],description:[50,2000]},'仅限符合条件的 AI 项目，需管理邮箱。','english'],
   develif:[{brand:[2,100],description:[20,500]},'选择分类并确认管理邮箱。','latin'],
@@ -436,7 +439,7 @@ export function formLibrary(officialGuides,listingSites,helperRule){
     if(!spec)continue;
     const [limits,manual,format]=spec,fields=['website',...Object.keys(limits)];
     forms.push({name:site.name,entry:site.entry,fields,required:fields,limits,format:format||'home',source:'工作台接口',
-      account:'当前接口不填写登录凭据',review:'收录以平台回执和公开页核验为准。',manual});
+      account:site.key==='azn8'?'验证邮箱后绑定 API 密钥':'当前接口不填写登录凭据',review:'收录以平台回执和公开页核验为准。',manual});
   }
   return forms;
 }

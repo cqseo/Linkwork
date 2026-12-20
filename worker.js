@@ -557,7 +557,7 @@ function publicCandidate(value){
   }catch{return null}
 }
 const linkSeller=/buy backlinks?|sell backlinks?|link farm|guest post packages|backlink packages|cheap backlinks?|link building services|dofollow (backlinks?|directory list)|[0-9]{2,}\+? (free )?(directory submission|guest posting) sites|购买外链|批量外链/i;
-const manualHosts=['listicle.fulinlabs.com','neuronfeed.com','hypestar.org','develif.com','seventhfeed.com','listedstartups.com','postlaunchkit.com','launchsignal.ai','curlship.com','built.indie.pit.world','makeroo.app','launch.ignlab.net','saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
+const manualHosts=['techtools.cz','azn8.com','promoteindex.com','listicle.fulinlabs.com','neuronfeed.com','hypestar.org','develif.com','seventhfeed.com','listedstartups.com','postlaunchkit.com','launchsignal.ai','curlship.com','built.indie.pit.world','makeroo.app','launch.ignlab.net','saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
 function submitRoute(r,target){
   const host=domain(r.url);
   if(r.category!=='directory'||r.fee!=='free'||!r.url.startsWith('https:'))return 'manual';
@@ -2051,18 +2051,18 @@ async function receiptCipher(admin,project,task,host,platform='listicle'){
     }
   };
 }
-async function listicleReceipt(env,p){
+async function directoryReceipt(env,p,site){
   if(p.confirm!==true)throw Error('请确认下载本项目的管理凭证');
   const pid=id(p.project_id),tid=id(p.task_id),host=domain(url(p.target));
   const row=await env.DB.prepare("SELECT a.outcome_json FROM platform_attempts a JOIN tasks t ON t.id=a.task_id "+
     "JOIN resources r ON r.id=t.resource_id JOIN projects j ON j.id=r.project_id "+
-    "WHERE a.platform='listicle' AND a.host=? AND t.id=? AND r.url=? AND j.id=? AND j.url=?")
-    .bind(host,tid,listicleEntry,pid,p.target).first();
+    "WHERE a.platform=? AND a.host=? AND t.id=? AND r.url=? AND j.id=? AND j.url=?")
+    .bind(site.key,host,tid,site.entry,pid,p.target).first();
   const sealed=row&&JSON.parse(row.outcome_json).sealed;
   if(!sealed)throw Error('当前任务没有可下载的管理凭证');
   try{
-    const cipher=await receiptCipher(env.ADMIN_TOKEN,pid,tid,host);
-    return {platform:'Listicle',target:p.target,...await cipher.open(sealed)};
+    const cipher=await receiptCipher(env.ADMIN_TOKEN,pid,tid,host,site.key);
+    return {platform:site.name,target:p.target,...await cipher.open(sealed)};
   }catch{throw Error('无法读取管理凭证，请检查工作台密钥是否已更换')}
 }
 async function finishListicle(db,row,cfg,draft,cipher){
@@ -2133,7 +2133,120 @@ async function neuronLookup(cfg,profile){
   return result;
 }
 
+// Official directory integrations. No keys or arbitrary fetch destinations in
+// submitted profiles. AZN8 credentials exist only in scoped Worker bindings.
+const pictureSites=['azn8','promoteindex','techtools'];
+const toolDirectories=['azn8','techtools'];
+function manufacturingSite(pr){
+  const text=[pr?.title,pr?.description].join(' ');
+  return /\b(?:manufacturer|manufactures|factory|custom (?:printed |flexible )?packaging)\b|生产厂家|包装厂/i.test(text)&&
+    !/\b(?:saas|software|startup|web app|online tool)\b|在线工具|软件/i.test(text);
+}
+const hasKeyReceipt=key=>['listicle','promoteindex','techtools'].includes(key);
+function aznReady(env,target){
+  return !!env.AZN8_API_KEY&&env.AZN8_TARGET===target&&siteKey(target)===domain(target);
+}
+function bindListing(cfg,env){
+  if(cfg.key==='azn8'){
+    if(!aznReady(env,cfg.target))throw Error('请先绑定 AZN8 账号和对应的项目首页');
+    cfg.auth=env.AZN8_API_KEY;
+  }
+}
+function pictureProfile(cfg,p){
+  const az=cfg.key==='azn8',pi=cfg.key==='promoteindex';
+  const options=az?'saas developer-tools productivity marketing ai domains marketplace analytics design sales customer-support finance education security no-code other':
+    pi?'business ecommerce saas dev-tool mobile-app open-source content design community nonprofit other':
+    'productivity developer creative business communication ai utilities games other';
+  const valid=(s,min,max)=>typeof s==='string'&&s===s.trim()&&s.length>=min&&s.length<=max&&!/[<>@\p{C}]/u.test(s);
+  if(!valid(p?.name,2,az?80:pi?60:100)||!valid(p.tagline,10,az?160:pi?120:150)||
+     !valid(p.description,80,az?4000:2000)||!options.split(' ').includes(p.category)||
+     Object.keys(p).some(k=>!['name','tagline','description','category'].includes(k)&&!(pi&&k==='builder'))||
+     pi&&!['codex','chatgpt','claude','claude-code','cursor','gemini','human','other'].includes(p.builder))
+    throw Error('请核对产品名、分类、介绍和制作方式，公开资料请勿包含邮箱');
+  const {name,tagline,description,category}=p;
+  return {name,tagline,description,category,...(pi?{builder:p.builder}:{})};
+}
+// A returned listing must have a canonical HTTPS detail path on the directory
+// itself. Never visit a returned share URL, edit link or external redirect.
+function pictureId(cfg,obj){
+  const tech=cfg.key==='techtools',az=cfg.key==='azn8';
+  const target=az?obj?.website_url:obj?.url;
+  if(typeof target!=='string'||!/^https?:\/\//i.test(target)||domain(url(target))!==cfg.host||
+     new URL(target).pathname!=='/')throw Error('收录地址与项目首页不匹配');
+  const prefix=listingUrl(cfg,'');
+  const key=tech?obj.listing_url?.slice(prefix.length):obj.slug;
+  if(!validListing(cfg,key)||tech&&(obj.listing_url!==prefix+key||!makerId(obj.id)||!key.startsWith(obj.id+'-'))||
+    az&&obj.url&&obj.url!==prefix+key)throw Error('无法核实公开详情页');
+  return key;
+}
+async function pictureLookup(cfg){
+  const tech=cfg.key==='techtools',az=cfg.key==='azn8';
+  let found=null;
+  // AZN8 can update a listing on POST. Check *all* owner's listings,
+  // including non-public ones, before allowing a create. Never edit one.
+  const queries=tech?Array.from(new Set([cfg.target,cfg.target.replace('https:','http:')])).map(v=>'tools?url='+encodeURIComponent(v)):
+    az?[...(cfg.auth?['v1/listings?mine=1&limit=20&page=1']:[]),'v1/listings?q='+encodeURIComponent(cfg.host)+'&limit=20']:
+    ['v1/projects?q='+encodeURIComponent(cfg.host)+'&limit=20'];
+  for(const query of queries){
+    const mine=query.startsWith('v1/listings?mine=');
+    const {status,data}=await listingJson(cfg,query);
+    const rows=tech?data?.data:az?data?.listings:data?.items;
+    if(status!==200||!Array.isArray(rows)||data.error||rows.length>20||
+      (tech?data.success!==true||data.meta?.total!==rows.length||rows.length>1:
+      az?data.page!==1||data.total!==rows.length:
+      data.ok!==true||data.offset!==0||data.total!==rows.length||data.count!==rows.length||data.next))
+      throw Error('查重结果不完整');
+    for(const entry of rows){
+      const address=az?entry?.website_url:entry?.url;
+      if(typeof address!=='string'||!/^https?:\/\//i.test(address))throw Error('缺少公开网址');
+      if(!relatedHost(domain(url(address)),cfg.host)){
+        if(tech)throw Error('返回了其他域名');
+        continue;
+      }
+      if(az&&entry.status!=='live')throw Error('该域名已有未公开记录');
+      const key=pictureId(cfg,entry);
+      if(found&&found!==key)throw Error('存在多条记录');
+      found=key;
+    }
+    if(mine&&found)return found;
+  }
+  return found;
+}
+async function finishPicture(db,row,cfg,draft,cipher){
+  const receipt={source:'uncertain'};
+  try{
+    const {status,data}=await listingJson(cfg,cfg.endpoint,listingPayload(cfg,draft));
+    const az=cfg.key==='azn8',tech=cfg.key==='techtools';
+    if((status===201||az&&status===200)&&data&&!data.error&&!data.checkout_url){
+      if(az){
+        const record=data.listing||data;
+        const slug=record.slug||data.url?.slice(listingUrl(cfg,'').length);
+        if(validListing(cfg,slug)&&data.url===listingUrl(cfg,slug)&&['live','pending'].includes(data.status||record.status)&&
+          (!record.website_url||domain(url(record.website_url))===cfg.host)){
+          receipt.listing=slug;
+          receipt.source=status===201?'created':'existing';
+        }
+      }else if(tech?data.success===true:data.ok===true){
+        const token=tech?data.manage_key:data.editKey;
+        const obj=tech?data.data:data.project;
+        const key=pictureId(cfg,obj);
+        if(typeof token==='string'&&/^[!-~]{1,2048}$/.test(token))
+          receipt.sealed=await cipher.seal(tech?obj.id:key,token);
+        receipt.listing=key;
+        receipt.source='created';
+      }
+    }else if([400,401,403,422,429].includes(status)){
+      receipt.source='rejected';
+      receipt.message=status===429?'平台要求等候或限流，尚未确认收录':status===401?'平台认证失败':'平台未接受图文申请';
+    }
+  }catch{}
+  return listingResult(db,row,cfg,receipt);
+}
+
 const listingSites=[
+  {key:'azn8',name:'AZN8',entry:'https://azn8.com/submit',path:'listing/',endpoint:'v1/listings',attr:'unknown'},
+  {key:'promoteindex',name:'PromoteIndex',entry:'https://promoteindex.com/agents',path:'p/',endpoint:'v1/projects',attr:'unknown'},
+  {key:'techtools',name:'TechTools Launchpad',entry:'https://techtools.cz/tools/launchpad/',path:'launchpad-api/listing/',endpoint:'tools',attr:'unknown'},
   {key:'listicle',name:'Listicle',entry:listicleEntry,path:'tools/',endpoint:'submissions',attr:'unknown'},
   {key:'neuronfeed',name:'NeuronFeed',entry:neuronEntry,path:'startups/',endpoint:'submit',attr:'unknown'},
   {key:'develif',name:'DevElif',entry:'https://develif.com/',path:'s/',endpoint:'submit',attr:'unknown'},
@@ -2255,14 +2368,14 @@ async function finishSignal(db,row,cfg,draft){
 }
 function listingDraft(cfg,p){
   const draft={website:cfg.target};
-  if(!['builtindie','listedstartups','seventhfeed','listicle'].includes(cfg.key))draft.email=managementEmail(p.email);
+  if(![...pictureSites,'builtindie','listedstartups','seventhfeed','listicle'].includes(cfg.key))draft.email=managementEmail(p.email);
   if(['listicle','neuronfeed'].includes(cfg.key))draft.profile=catalogProfile(cfg,p.profile);
   if(cfg.key==='develif')draft.profile=elifProfile(p.profile);
-  if(['listedstartups','makeroo','postlaunchkit'].includes(cfg.key)){
+  if([...pictureSites,'listedstartups','makeroo','postlaunchkit'].includes(cfg.key)){
     const {logo,...profile}=p.profile||{};
-    draft.profile=cfg.key==='listedstartups'?listedProfile(profile):cfg.key==='makeroo'?makerProfile(profile):productProfile(cfg,profile);
+    draft.profile=pictureSites.includes(cfg.key)?pictureProfile(cfg,profile):cfg.key==='listedstartups'?listedProfile(profile):cfg.key==='makeroo'?makerProfile(profile):productProfile(cfg,profile);
     if(logo!==undefined){
-      if(typeof logo!=='string'||logo.length>512||!logo.startsWith(cfg.target)||
+      if(cfg.key==='azn8'||typeof logo!=='string'||logo.length>512||!logo.startsWith(cfg.target)||
         !/^[a-zA-Z0-9_./-]+\.(png|jpe?g|webp|gif)$/i.test(logo.slice(cfg.target.length))||
         new URL(logo).href!==logo)throw Error('品牌图必须为项目官网下的公开图片，不含参数');
       draft.profile.logo=logo;
@@ -2276,6 +2389,10 @@ function listingPayload(cfg,draft){
   if(['builtindie','seventhfeed'].includes(cfg.key))return {url};
   if(cfg.key==='curlship')return {url,email:draft.email};
   const {name,tagline,description,category,pricing,platform,logo}=draft.profile;
+  if(cfg.key==='azn8')return {website_url:url,name,tagline,description,categories:[category]};
+  if(cfg.key==='techtools')return {url,name,tagline,description,category,submitted_by:'Linkwork',...(logo?{logo_url:logo}:{})};
+  if(cfg.key==='promoteindex')return {url,name,tagline,description,category,heardAbout:{source:'website'},
+    builtWith:[draft.profile.builder],...(logo?{logoUrl:logo}:{})};
   if(cfg.key==='listicle')return {url,name,tagline,description,categories:[category]};
   if(cfg.key==='neuronfeed')return {website:url,name,tagline,description,contactEmail:draft.email};
   if(cfg.key==='develif')return {url,email:draft.email,name,description,category,locale:'en'};
@@ -2288,6 +2405,7 @@ function listingPayload(cfg,draft){
   return {url,name,tagline,description,category,pricing,...(platform==='web'?{platforms:['web']}:{}),makerEmail:draft.email,...(logo?{logoUrl:logo}:{})};
 }
 function validListing(cfg,value){
+  if(cfg.key==='techtools')return typeof value==='string'&&/^[1-9][0-9]{0,12}-[a-z0-9][a-z0-9-]{0,149}$/.test(value);
   if(cfg.key==='seventhfeed')return value===cfg.host;
   if(cfg.key==='develif')return typeof value==='string'&&value.length<=160&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
   if(cfg.key==='listedstartups')return listedSlug(value);
@@ -2303,9 +2421,15 @@ function listingId(item,cfg){
 }
 const listingUrl=(cfg,id)=>new URL(cfg.entry).origin+'/'+cfg.path+id+(cfg.suffix||'');
 async function listingJson(cfg,path,fields){
-  const response=await fetch(new URL(cfg.entry).origin+'/api/'+path,{
+  const extra={};
+  if(cfg.key==='azn8'&&(fields||path.startsWith('v1/listings?mine='))){
+    if(!cfg.auth)throw Error('AZN8 未绑定');
+    extra.Authorization='Bearer '+cfg.auth;
+  }
+  if(cfg.key==='promoteindex'&&fields)extra['X-Agent-Name']='Linkwork';
+  const response=await fetch(new URL(cfg.entry).origin+(cfg.key==='techtools'?'/launchpad-api/':'/api/')+path,{
     redirect:'manual',signal:AbortSignal.timeout(12000),
-    headers:{Accept:'application/json',...(fields?{'Content-Type':'application/json'}:{})},
+    headers:{...extra,Accept:'application/json',...(fields?{'Content-Type':'application/json'}:{})},
     ...(fields?{method:'POST',body:JSON.stringify(fields)}:{})
   });
   const status=response.status;
@@ -2354,6 +2478,7 @@ async function makerLookup(cfg,profile){
 }
 async function listingLookup(cfg,profile){
   try{
+    if(pictureSites.includes(cfg.key))return await pictureLookup(cfg);
     if(cfg.key==='listicle')return await listicleLookup(cfg,profile);
     if(cfg.key==='neuronfeed')return await neuronLookup(cfg,profile);
     if(cfg.key==='develif')return await elifLookup(cfg);
@@ -2379,7 +2504,8 @@ async function listingLookup(cfg,profile){
   }catch{}
   throw Error(cfg.name+' 查重未完成或有重名记录，未提交');
 }
-async function listingAction(db,site,action,p){
+async function listingAction(env,site,action,p){
+  const db=env.DB;
   const pid=id(p.project_id),cfg=listingConfig(site,p.target);
   const project=await db.prepare('SELECT url FROM projects WHERE id=?').bind(pid).first();
   if(project?.url!==cfg.target)throw Error('项目已变化');
@@ -2394,13 +2520,14 @@ async function listingAction(db,site,action,p){
   }
   if(action!=='queue'||p.entry!==site.entry)throw Error('请核对平台入口');
   const {project_id,target,confirm,permission,...item}=p;
-  const result=await queueListings(db,{project_id,target,confirm,permission,items:[item]});
+  const result=await queueListings(env,{project_id,target,confirm,permission,items:[item]});
   return {state:result.state,task_id:result.tasks[0].task_id};
 }
 
 // Single and batch approvals share the same allowlist and the same one-use
 // grants. The DB transaction checks the entire selection before each write.
-async function queueListings(db,p){
+async function queueListings(env,p){
+  const db=env.DB;
   const pid=id(p.project_id),target=p.target;
   if(p.confirm!==true||p.permission!==true||!Array.isArray(p.items)||!p.items.length||p.items.length>3||
      Object.keys(p).some(k=>!['project_id','target','confirm','permission','items'].includes(k)))
@@ -2411,14 +2538,17 @@ async function queueListings(db,p){
     if(!site||seen.has(site.entry))throw Error('请移除重复或不支持的目录');
     seen.add(site.entry);
     const keys=['entry'];
-    if(!['builtindie','listedstartups','seventhfeed','listicle'].includes(site.key))keys.push('email');
-    if(['makeroo','postlaunchkit','launchsignal','listedstartups','develif','listicle','neuronfeed'].includes(site.key))keys.push('profile');
+    if(![...pictureSites,'builtindie','listedstartups','seventhfeed','listicle'].includes(site.key))keys.push('email');
+    if([...pictureSites,'makeroo','postlaunchkit','launchsignal','listedstartups','develif','listicle','neuronfeed'].includes(site.key))keys.push('profile');
     if(Object.keys(item).some(k=>!keys.includes(k)))throw Error(site.name+' 含有未授权字段');
     const cfg=listingConfig(site,target),draft=listingDraft(cfg,item);
+    bindListing(cfg,env);
     return {entry:site.entry,name:site.name,attr:site.attr,route:site.key,host:cfg.host,listingHost:domain(site.entry),
       draft:JSON.stringify(draft),recipe:JSON.stringify({adapter:site.key+'-free'}),
       preview:JSON.stringify({mode:site.key+'_free',target,state:'previewed',preview_id:crypto.randomUUID(),profile:draft.profile})};
   });
+  if(plans.some(r=>toolDirectories.includes(r.route))&&manufacturingSite(await db.prepare('SELECT title,description FROM projects WHERE id=?').bind(pid).first()))
+    throw Error('工具及初创项目目录不适用于制造商官网');
   if(seen.has(neuronEntry)&&!neuronEligible(await db.prepare('SELECT title,description,topics FROM projects WHERE id=?').bind(pid).first()))
     throw Error('NeuronFeed 只收录 AI 创业产品，未排队');
   if(seen.has(seventhEntry)&&!seventhEligible(await db.prepare('SELECT title,description,topics FROM projects WHERE id=?').bind(pid).first()))
@@ -2495,7 +2625,7 @@ async function listingResult(db,row,cfg,receipt){
   const reason=source==='rejected'?(receipt.message||'平台未接受申请')+'，请人工检查。不会重发':
     label+(link?'，已确认公开直链':receipt.expired?'，7 天内未核实，请人工检查':'，等待公开直链。只回访，不重发');
   const evidence={state,source,listing,public_url,reason,...(receipt.review?{review:true}:{})};
-  if(cfg.key==='listicle'&&receipt.sealed)evidence.has_receipt=true;
+  if(hasKeyReceipt(cfg.key)&&receipt.sealed)evidence.has_receipt=true;
   const outcome=JSON.stringify(evidence);
   const internal=receipt.sealed?JSON.stringify({...evidence,sealed:receipt.sealed}):
     state==='pending'&&makerId(receipt.submission)?JSON.stringify({...evidence,submission:receipt.submission}):outcome;
@@ -2524,6 +2654,7 @@ async function listingResult(db,row,cfg,receipt){
 const makerId=id=>Number.isSafeInteger(id)&&id>0||typeof id==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(id);
 async function finishListing(db,row,cfg,draft,existing,cipher){
   if(existing)return listingResult(db,row,cfg,{listing:existing,source:'existing'});
+  if(pictureSites.includes(cfg.key))return finishPicture(db,row,cfg,draft,cipher);
   if(cfg.key==='listicle')return finishListicle(db,row,cfg,draft,cipher);
   if(cfg.key==='develif')return finishElif(db,row,cfg,draft);
   if(cfg.key==='launchsignal')return finishSignal(db,row,cfg,draft);
@@ -2610,6 +2741,7 @@ function reviewedDelivery(row){
   const site=listingSite(row.entry);
   if(site&&row.category==='directory'&&row.fee==='free'&&preview.mode===site.key+'_free'&&
     preview.target===row.target&&JSON.parse(row.recipe_json).adapter===site.key+'-free'){
+    if(toolDirectories.includes(site.key)&&manufacturingSite(row))throw Error('当前项目属于制造商官网，未提交');
     if(site.key==='neuronfeed'&&!neuronEligible(row))throw Error('项目已不符合 AI 创业产品范围，未提交');
     if(site.key==='seventhfeed'&&!seventhEligible(row))throw Error('项目用途已变更，未提交');
     const cfg=listingConfig(site,row.target),approved=listingDraft(cfg,draft);
@@ -2683,8 +2815,9 @@ async function dispatchApproved(env,job){
         .bind(pid,domain(row.entry)+'/%').first();
       if(existing)throw Error('该站已有有效外链');
       if(d.route==='form'&&!env.BROWSER?.script)throw Error('云浏览器不可用');
+      if(d.approved)bindListing(d.cfg,env);
       const listed=d.approved&&d.route!=='launchsignal'?await listingLookup(d.cfg,d.approved.profile):null;
-      const cipher=d.route==='listicle'&&!listed?await receiptCipher(env.ADMIN_TOKEN,pid,tid,d.cfg.host):null;
+      const cipher=hasKeyReceipt(d.route)&&!listed?await receiptCipher(env.ADMIN_TOKEN,pid,tid,d.cfg.host,d.route):null;
       // Revoke, pause and preview changes win up to the atomic reservation.
       const redact=d.approved?"draft_json='{}',outcome_json='{}',":"";
       const lock=await db.prepare("UPDATE execution_plans SET "+redact+"attempt_at=CURRENT_TIMESTAMP,updated=CURRENT_TIMESTAMP "+
@@ -2697,7 +2830,7 @@ async function dispatchApproved(env,job){
         "AND NOT EXISTS (SELECT 1 FROM channel_checks WHERE url=? AND (paused=1 OR state IN ('blocked','unavailable'))) "+
         "AND NOT EXISTS (SELECT 1 FROM channel_leads WHERE project_id=? AND url=? AND dismissed=1)")
         .bind(tid,row.outcome_json,row.recipe_json,row.draft_json,row.preview_json,tid,pid,row.target,row.entry,row.notes,
-          ['neuronfeed','seventhfeed'].includes(d.route)?1:0,row.title,row.description,row.topics,
+          [...toolDirectories,'neuronfeed','seventhfeed'].includes(d.route)?1:0,row.title,row.description,row.topics,
           job.claim,row.entry,pid,row.entry).run();
       if(!lock.meta.changes)throw Error('授权已撤销或检查状态变化');
       reserved=true;
@@ -2900,7 +3033,7 @@ const noPromotion=e=>/no such table: (?:main\.)?promotion_(plans|log)/i.test(Str
 function promotionItem(pr,item){
   const site=promotionSites.find(s=>s.entry===item?.entry);
   if(!site)throw Error('只能选择已接入且支持查重的免费接口');
-  if(site.key==='neuronfeed'&&!neuronEligible(pr)||site.key==='seventhfeed'&&!seventhEligible(pr))
+  if(toolDirectories.includes(site.key)&&manufacturingSite(pr)||site.key==='neuronfeed'&&!neuronEligible(pr)||site.key==='seventhfeed'&&!seventhEligible(pr))
     throw Error(site.name+' 的行业要求与当前项目不符');
   const cfg=listingConfig(site,pr.url);
   const draft=site.key==='nothumansearch'?{website:pr.url}:listingDraft(cfg,item);
@@ -2974,6 +3107,7 @@ async function promotionAction(env,op,p){
   const seen=new Set(),items=[];
   for(const item of p.items){
     const {site,cfg,draft}=promotionItem(pr,item);
+    bindListing(cfg,env);
     if(seen.has(site.entry))throw Error('请移除重复平台');
     seen.add(site.entry);
     await guardChannel(db,site.entry,pid);
@@ -3063,6 +3197,7 @@ async function runPromotion(env,job,pr,slots,revision=null){
     let tid=null,reason='当前项目不符合平台要求，请核对用途和公开资料。';
     try{
       const {site,cfg,draft}=promotionItem(pr,item);
+      bindListing(cfg,env);
       const active=await db.prepare('SELECT 1 FROM promotion_plans WHERE project_id=? AND revision=?').bind(pid,plan.revision).first();
       if(!active)break;
       reason='渠道已暂停、不可用或已忽略，请查看资源检查。';
@@ -3092,7 +3227,7 @@ async function runPromotion(env,job,pr,slots,revision=null){
           }
         }else result=await finishNhs(env,task,nhsTarget(pr.url),{mode:'official_api'});
       }else{
-        const key=site.key==='listicle'&&!existing?await receiptCipher(env.ADMIN_TOKEN,pid,tid,cfg.host):null;
+        const key=hasKeyReceipt(site.key)&&!existing?await receiptCipher(env.ADMIN_TOKEN,pid,tid,cfg.host,site.key):null;
         result=await finishListing(db,task,cfg,draft,existing,key);
       }
       if(!existing)left--;
@@ -3267,7 +3402,7 @@ export default {async scheduled(event,env,ctx){
   ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
 if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.38.2',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.39.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -3311,6 +3446,8 @@ if(m){
     project.research_only=researchOnly(env,project.url);
     project.seventh_eligible=seventhEligible(project);
     project.neuron_eligible=neuronEligible(project);
+    project.manufacturer=manufacturingSite(project);
+    project.azn_ready=aznReady(env,project.url);
     project.held_directories=listingSites.map(s=>s.entry).filter(entry=>hold(checks.get(entry))||checks.get(entry)?.dismissed);
     for(const r of resources){
       refreshListedGuide(r);
@@ -3343,13 +3480,14 @@ if(path.startsWith('/api/industry/')){
   try{return json(await industryAction(db,path.slice('/api/industry/'.length),p,{id,businessProfile,sourcePage,scan,auditExisting,qualityMap,hold,officialGuides,prospects,reviews,containsTopic,readBook,changeBook,listingSites,helperRule}))}
   catch(e){if(/no such table: (?:main\.)?company_profiles/.test(e.message))throw Error('请先安装 0020 企业资料表');if(/no such table: (?:main\.)?outreach_account/.test(e.message))throw Error('请先安装 0019 账号台账数据表');if(/no such table: (?:main\.)?outreach_/.test(e.message))throw Error('请先安装 0018 行业推广数据表');throw e}
 }
-const listingRoute=path.match(/^\/api\/([a-z]+)\/(check|queue)$/);
+const listingRoute=path.match(/^\/api\/([a-z0-9]+)\/(check|queue)$/);
 if(listingRoute){
   const site=listingSites.find(s=>s.key===listingRoute[1]);
-  if(site)return json(await listingAction(db,site,listingRoute[2],p));
+  if(site)return json(await listingAction(env,site,listingRoute[2],p));
 }
-if(path==='/api/listicle/receipt')return json(await listicleReceipt(env,p));
-if(path==='/api/submissions/directories')return json(await queueListings(db,p));
+const receiptSite=listingSites.find(s=>hasKeyReceipt(s.key)&&path==='/api/'+s.key+'/receipt');
+if(receiptSite)return json(await directoryReceipt(env,p,receiptSite));
+if(path==='/api/submissions/directories')return json(await queueListings(env,p));
 if(path==='/api/submissions/ignlab-receipt')return json(await trackIgnlab(db,p));
 if(path==='/api/submissions/queue')return json(await scheduleSubmission(db,p));
 if(path==='/api/submissions/cancel'){

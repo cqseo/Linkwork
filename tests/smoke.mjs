@@ -115,4 +115,5 @@ await import('./github-guides.mjs');
 await import('./listed-startups.mjs');
 await import('./eligibility.mjs');
 await import('./public-directories.mjs');
+await import('./picture-directories.mjs');
 if(process.env.GITHUB_ACTIONS==='true'||process.env.RUN_UI==='1')await import('./ui.mjs');

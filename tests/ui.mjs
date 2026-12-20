@@ -516,13 +516,31 @@ async function walkthrough(){
     revoke()[0].click();
     await until(()=>!ui('projects').disabled&&revoke().length===n,'revoke grouped grants independently');
   }
-  expect(all('.directoryOptions input').length===8&&!ui('signalCheck'),'eight general choices and no pre-approval dry run');
+  expect(all('.directoryOptions input').length===9&&!ui('signalCheck'),'nine general choices and no pre-approval dry run');
   expect(!ui('seventhPick')&&!ui('seventhSend')&&ui('seventhPanel').textContent.includes('限营销工具'),'scope disclosure');
   expect(!ui('neuronPick')&&!ui('neuronSend')&&ui('neuronPanel').textContent.includes('限 AI 创业产品'),'AI scope disclosure');
   ui('directoryCheckAll').click();
   await until(()=>!ui('projects').disabled&&ui('directoryChecks').textContent.includes('Listicle · 暂未查到'),'quick directory checks');
   expect(ui('directoryChecks').textContent.includes('DevElif · 未能确认')&&ui('directoryChecks').textContent.includes('CurlShip · 暂未查到')&&
     !all('.directoryOptions input:checked').length&&!revoke().length,'partial lookup failure never selects or sends');
+  expect(!ui('azn8Pick')&&!ui('techPick')&&ui('azn8Panel').textContent.includes('不适用制造商官网'),'no AZN8 submission before binding');
+  expect(!ui('promoteEmail')&&!ui('techEmail')&&ui('promote-logo'),'picture directories never collect email');
+  ui('promotePick').click();
+  ui('promote-name').value='Supplier Studio';
+  ui('promote-tagline').value='A studio for sourcing teams';
+  ui('promote-description').value='Prepare packaging layouts with product information and compare shapes before ordering a sample.';
+  ui('promote-category').value='business';
+  ui('promote-logo').value='https://supplier.example.org/brand.png';
+  ui('directoryPreview').click();
+  await until(()=>!ui('projects').disabled,'wait for builder validation');
+  expect(!ui('directoryReview'),'require actual builder');
+  ui('promote-builder').value='codex';
+  ui('directoryPreview').click();
+  await until(()=>ui('directoryReview')?.open&&!ui('projects').disabled,'new picture review');
+  const review=ui('directoryReview').textContent;
+  expect(review.includes('Codex')&&review.includes('brand.png')&&review.includes('5 位')&&!review.includes('@'),'public graphic preview');
+  ui('directoryBack').click();await until(()=>!ui('directoryReview'),'no submit on return');
+  ui('promotePick').click();ui('promotePanel').open=false;
   ui('listiclePick').click();ui('listicleReuse').click();
   expect(!ui('listicleEmail')&&!ui('listicle-category').value&&ui('listicle-name').value==='Supplier Studio'&&
     ui('listicle-tagline').value==='Simple design tools','Listicle public profile only');
@@ -742,7 +760,7 @@ async function walkthrough(){
   regTask().querySelector('[data-corp-preview]').click();
   expect(!ui('corpPanel').hidden&&ui('corpTarget').value==='ensun.io'&&ui('corpSummary').textContent.includes('企业认领'),'template from registration queue');
   expect(!ui('corp-company').value&&!ui('corp-brand').value&&!ui('corpPanel').querySelector('a'),'research keeps data internal');
-  expect(ui('formTotal').textContent.includes('32 套')&&ui('formRule').textContent.includes('同一邮箱'),'ensun claim policy');
+  expect(ui('formTotal').textContent.includes('35 套')&&ui('formRule').textContent.includes('同一邮箱'),'ensun claim policy');
   ui('formLibrary').open=true;
   selectFilter('formFilter','local');
   expect(all('#formResults button').length===5,'five local helper templates');
@@ -876,7 +894,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),90000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, ten directories with eligibility and quick checks, GitHub sync and selection, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, industry plans, channel scoring, registration queue, form templates and constraints, shared account linking and unlinking, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, thirteen directories with eligibility and quick checks, GitHub sync and selection, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, industry plans, channel scoring, registration queue, form templates and constraints, shared account linking and unlinking, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){

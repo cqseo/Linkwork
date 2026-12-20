@@ -495,7 +495,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1>进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
 <div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="industry"><svg><use href="#i-globe"/></svg>行业推广</button><button data-tab="competitors"><svg><use href="#i-search"/></svg>竞品外链</button><button data-tab="exchanges"><svg><use href="#i-logo"/></svg>友链交换<span class="spacer"></span><small id="navExchanges" style="color:inherit"></small></button><button data-tab="quality"><svg><use href="#i-check"/></svg>资源检查</button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
-<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.38.2 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.39.0 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
 <div id="researchNotice" hidden><strong>仅研究</strong>可筛选渠道、整理草稿和核验公开页面。已停用发布、试填、定时运行和付费扩展。</div>
 <div id="view-overview"><div class="page-intro"><div><div class="eyebrow">Overview</div><h1 style="margin-top:5px">外链工作台</h1><p>发现适合你的网站的推广机会，管理每一条发布成果。</p></div><button id="refresh" class="secondary">刷新数据</button></div>
 <section class="panel welcome" id="addPanel"><div><div class="eyebrow">01 / Website analysis</div><h2>输入网址，生成外链计划</h2><p>分析网站并匹配渠道。选定平台、核对资料并授权后才会对外提交。</p><div class="urlbar"><input id="website" placeholder="https://your-website.com" aria-label="网站网址" inputmode="url"><button id="addProject" class="primary">查找外链 <svg><use href="#i-arrow"/></svg></button></div><div class="discoveryOptions">
@@ -1727,7 +1727,19 @@ function cancelSubmitButton(r){
     await load();message('已取消，未发送。');
   });
 }
+const pictureIDs=['azn8','promote','tech'];
+const builderOptions={codex:'Codex',chatgpt:'ChatGPT',claude:'Claude','claude-code':'Claude Code',cursor:'Cursor',gemini:'Gemini',human:'纯人工制作',other:'其他 AI'};
+const githubCampaign='https://github.com/fazegrimmy/toppsarena-backlinks';
 const freeDirectories=[
+  {key:'azn8',id:'azn8',name:'AZN8',entry:'https://azn8.com/submit',docs:'/docs/agents',
+    github:'https://github.com/theshubh77/awesome-saas-directories',quality:'Dofollow · 自动截图 · 4,000 字符',
+    note:'仅限真实软件、工具和初创项目。平台公开产品资料，自动提取图标，截图功能开启时异步生成预览。仅用已绑定账号，已有记录或无法查重时停止。'},
+  {key:'promoteindex',id:'promote',name:'PromoteIndex',entry:'https://promoteindex.com/agents',docs:'/agents',
+    github:githubCampaign,quality:'有条件 Dofollow · 品牌图 · 2,000 字符',
+    note:'适合商业或电商项目。不发送邮箱，需 5 位不同用户投票后才可能获得 Dofollow。公开制作方式和 Linkwork 署名，来源填网站。不代投票。平台要求排队时停止，避免重发。'},
+  {key:'techtools',id:'tech',name:'TechTools Launchpad',entry:'https://techtools.cz/tools/launchpad/',docs:'/launchpad-api/docs',
+    github:githubCampaign,quality:'样例 Nofollow / UGC · 品牌图 · 2,000 字符',
+    note:'限工具、应用和创业项目。提交产品介绍、分类和 Linkwork 署名，可附正方形 Logo。不发送邮箱，未附图时平台读取网站图标。'},
   {key:'builtindie',id:'indie',name:'built.indie',entry:'https://built.indie.pit.world/',docs:'help',
     note:'仅发送首页网址。平台读取公开资料、生成截图，可能立即展示。'},
   {key:'makeroo',id:'maker',name:'Makeroo',entry:'https://makeroo.app/',docs:'llms.txt',
@@ -1741,15 +1753,18 @@ const freeDirectories=[
   {key:'listedstartups',id:'listed',name:'Listed Startups',entry:'https://listedstartups.com/docs/agents',docs:'/docs/agents',
     note:'仅限真实产品。按域名、名称和公开路径查重。提交成功后立即公开资料及 Linkwork 署名，保留公开修改记录。不发送邮箱。'},
   {key:'listicle',id:'listicle',name:'Listicle',entry:'https://listicle.fulinlabs.com/submit',docs:'/agents',
-    note:'比对公开目录。成功后立即公开首页、名称、一句话介绍、产品介绍和分类。平台可能读取首页图标与预览图。不发邮箱，不加徽章。管理凭证加密保存在工作台，改密前请下载。'},
+    quality:'Dofollow · 自动预览图 · 1,500 字符',note:'比对公开目录。成功后立即公开首页、名称、一句话介绍、产品介绍和分类。平台可能读取首页图标与预览图。不发邮箱，不加徽章。管理凭证加密保存在工作台，改密前请下载。'},
   {key:'neuronfeed',id:'neuron',name:'NeuronFeed',entry:'https://neuronfeed.com/agents/submit',docs:'/agents/submit',
     note:'仅限 AI 创业产品。按名称查重。提交首页、名称、一句话介绍、产品介绍和联系邮箱，由编辑人工审核。请提供客观描述。'},
   {key:'develif',id:'elif',name:'DevElif',entry:'https://develif.com/',docs:'docs',
-    note:'请使用英文名称和简介。按域名查重。提交成功即公开网址、名称、简介和分类，平台可读取首页信息。联系邮箱不展示。不购买广告。'},
+    quality:'Dofollow · 简介 500 字符',note:'请使用英文名称和简介。按域名查重。提交成功即公开网址、名称、简介和分类，平台可读取首页信息。联系邮箱不展示。不购买广告。'},
   {key:'seventhfeed',id:'seventh',name:'Seventh Feed',entry:'https://seventhfeed.com/submit',docs:'/submit',
     note:'仅适用于营销工具。只发送首页网址，平台会读取公开页面并审核，可能使用跳转链接。'}
 ];
 const profileFields={
+  azn8:{categories:{saas:'SaaS','developer-tools':'开发工具',productivity:'效率',marketing:'营销',ai:'人工智能',domains:'域名',marketplace:'交易平台',analytics:'分析',design:'设计',sales:'销售','customer-support':'客服',finance:'金融',education:'教育',security:'安全','no-code':'无代码',other:'其他'},name:80,tagline:160,description:4000,minTagline:10,minDescription:80},
+  promote:{categories:{business:'商业',ecommerce:'电子商务',saas:'SaaS','dev-tool':'开发工具','mobile-app':'移动应用','open-source':'开源',content:'内容',design:'设计',community:'社区',nonprofit:'非营利',other:'其他'},name:60,tagline:120,description:2000,minTagline:10,minDescription:80},
+  tech:{categories:{business:'商业与金融',productivity:'效率',developer:'开发',creative:'创意设计',communication:'通信',ai:'人工智能',utilities:'实用工具',games:'游戏',other:'其他'},name:100,tagline:150,description:2000,minTagline:10,minDescription:80},
   listicle:{
     categories:{'social-media':'社交媒体','content-creation':'内容创作','photo-video':'图片和视频',design:'设计',productivity:'效率',ai:'人工智能',
       'ai-agents':'智能体',analytics:'分析',automation:'自动化','browser-extensions':'浏览器扩展',crypto:'加密货币','customer-support':'客服',
@@ -1815,7 +1830,14 @@ function directoryFields(card,site,saved,prefix=''){
     }
   }
   const logo=el('input'),kind=el('select');
-  const canLogo=['maker','kit','listed'].includes(id);
+  const canLogo=['maker','kit','listed','promote','tech'].includes(id);
+  if(id==='promote'){
+    const label=el('label','建站方式 · 公开展示');
+    kind.id=prefix+id+'-builder';kind.required=true;
+    kind.add(new Option('请选择实际使用的工具',''));
+    for(const [value,title] of Object.entries(builderOptions))kind.add(new Option(title,value));
+    kind.value=saved?.builder||'';label.append(kind);group.append(label);
+  }
   if(id==='maker'){
     const label=el('label','产品类型与定价');
     kind.id=prefix+id+'-kind';kind.required=true;
@@ -1840,10 +1862,20 @@ function directoryFields(card,site,saved,prefix=''){
   }
   if(id!=='maker'){
     const maker=state.resources.find(x=>x.url==='https://makeroo.app/');
-    const source=parseRecord(maker?.preview_json).profile||{};
+    const source={...(parseRecord(maker?.preview_json).profile||{})};
+    if(pictureIDs.includes(id)){
+      const verified=state.resources.filter(r=>r.task_state==='verified'&&freeDirectories.some(d=>d.entry===r.url))
+        .map(r=>parseRecord(r.preview_json).profile).filter(Boolean);
+      for(const key of ['name','description','tagline']){
+        const candidate=verified.map(r=>r[key]).filter(t=>typeof t==='string'&&t.length<=spec[key]&&!/[<>@]/.test(t))
+          .sort((a,b)=>b.length-a.length)[0];
+        if(candidate)source[key]=candidate;
+      }
+      source.logo=verified.map(r=>r.logo).find(t=>typeof t==='string'&&t.startsWith(state.project.url));
+    }
     const reuse=el('button','填入本项目公开资料');
     reuse.type='button';reuse.id=prefix+id+'Reuse';
-    const tip=el('small',spec.slug?'根据名称建议公开路径，请核对并选择分类。':'只填空白文字。邮箱及分类不会自动填写。');
+    const tip=el('small',pictureIDs.includes(id)&&canLogo?'可复用本站已核验的文案和品牌图，仅填空白项。':spec.slug?'根据名称建议公开路径，请核对并选择分类。':'只填空白文字。邮箱及分类不会自动填写。');
     reuse.onclick=()=>{
       let count=0;
       for(const [key,text] of Object.entries({name:source.name||state.project.title,tagline:source.tagline,
@@ -1852,6 +1884,9 @@ function directoryFields(card,site,saved,prefix=''){
         if(!field||field.value.trim()||!text||text.length>spec[key]||id==='elif'&&/\p{L}/u.test(text.replace(/\p{Script=Latin}/gu,'')))continue;
         field.value=text;field.dispatchEvent(new Event('input',{bubbles:true}));count++;
       }
+      if(pictureIDs.includes(id)&&canLogo&&source.logo&&!logo.value.trim()){
+        logo.value=source.logo;logo.dispatchEvent(new Event('input',{bubbles:true}));count++;
+      }
       if(spec.slug)fields.name.dispatchEvent(new Event('change'));
       tip.textContent=count?'已填 '+count+' 项，请核对公开资料和必填项。':'没有可复用的空白字段，请手动填写。';
     };
@@ -1859,7 +1894,7 @@ function directoryFields(card,site,saved,prefix=''){
   }
   card.append(group);
   return (lookup=false)=>{
-    if(lookup&&['elif','listicle'].includes(id))return {};
+    if(lookup&&[...pictureIDs,'elif','listicle'].includes(id))return {};
     const profile={};
     for(const [key,field] of Object.entries(fields)){
       if(lookup&&key!=='name'&&key!=='slug'&&!(id==='maker'&&key==='category'))continue;
@@ -1868,12 +1903,16 @@ function directoryFields(card,site,saved,prefix=''){
         field.setCustomValidity(value.length<field.minLength||value.length>field.maxLength?
           '请填写 '+field.minLength+'–'+field.maxLength+' 个字符。':
           id==='elif'&&(!/[a-z]/i.test(value)||/@|\p{L}/u.test(value.replace(/\p{Script=Latin}/gu,'')))?'请填写英文，不要在公开资料中放入邮箱。':
-          ['neuron','listicle'].includes(id)&&value.includes('@')?'不要在公开资料中填写邮箱。':
+          [...pictureIDs,'neuron','listicle'].includes(id)&&value.includes('@')?'不要在公开资料中填写邮箱。':
           id==='neuron'&&!/[a-z]/i.test(value)?'请使用英文填写。':
           id!=='maker'&&/[\x00-\x1f\x7f<>]/.test(value)?'请填写单段纯文本。':'');
       }
       if(!field.reportValidity())return;
       profile[key]=value;
+    }
+    if(!lookup&&id==='promote'){
+      if(!kind.reportValidity())return;
+      profile.builder=kind.value;
     }
     if(!lookup&&id==='maker'){
       if(!kind.reportValidity())return;
@@ -1892,7 +1931,7 @@ function profileLines(site,data){
   if(!data)return [];
   return [data.name+(data.category?' · '+data.category:'')+(site.id==='maker'?(data.platform==='physical'?' · 付费实体产品':' · 免费网页工具'):''),
     site.id==='listed'?'公开路径　https://listedstartups.com/products/'+data.slug:'',
-    data.tagline,site.id==='kit'?'推荐理由　'+data.description:data.description,data.logo?'公开品牌图　'+data.logo:''].filter(Boolean);
+    data.builder?'建站方式　'+builderOptions[data.builder]:'',data.tagline,site.id==='kit'?'推荐理由　'+data.description:data.description,data.logo?'公开品牌图　'+data.logo:''].filter(Boolean);
 }
 function directoryInfo(site,item){
   const lines=[site.note,...profileLines(site,item.profile)];
@@ -2162,8 +2201,13 @@ function drawListing(box,aut,target,site){
   const {entry,key,name,id,note}=site,project_id=pid;
   const r=state.resources.find(x=>x.url===entry);
   const asset=state.assets.find(x=>x.state==='live'&&domainLabel(x.live_url).replace(/^www\./,'')===domainLabel(entry));
-  const card=el('details',undefined,'listingPanel'),summary=el('summary',name+' · 免费目录收录');
+  const card=el('details',undefined,'listingPanel'),summary=el('summary',name+' · 免费目录收录'+(site.quality?' · '+site.quality:''));
   card.id=id+'Panel';card.append(summary);box.append(card);
+  if(site.github){
+    const info=el('p',site.quality+'　','hint');
+    info.append(link(site.github,'GitHub 出处 ↗'));
+    card.append(info);
+  }
   if(state.promotion?.todo.includes(entry)){card.append(el('p','已加入全自动推广，不重复排队。'));return}
   const saved=parseRecord(r?.preview_json).profile;
   if(asset||r?.attempt_at||r?.task_state==='scheduled'){
@@ -2173,18 +2217,29 @@ function drawListing(box,aut,target,site){
     card.append(el('p',r?.task_detail||'已核验该目录中的公开链接。','hint'));
     for(const line of profileLines(site,saved))card.append(el('p',line,'hint'));
     if(listing)card.append(link(listing,'查看公开详情页 ↗'));
-    if(key==='listicle'&&r?.attempt_at&&parseRecord(r.outcome_json).has_receipt){
+    if(asset?.attr)card.append(el('p','实测链接属性 · '+(asset.attr==='follow'?'Dofollow':asset.attr),'hint'));
+    if(['listicle','techtools','promoteindex'].includes(key)&&r?.attempt_at&&parseRecord(r.outcome_json).has_receipt){
       const download=btn('下载管理凭证',async()=>{
-        if(!confirm('下载 '+target+' 的 Listicle 管理凭证？文件可用于修改或删除该条目，请妥善保管，不要公开。'))return;
-        const record=await api('listicle/receipt',{project_id,target,task_id:r.task_id,confirm:true});
+        if(!confirm('下载 '+target+' 的 '+name+' 管理凭证？文件可用于修改或删除该条目，请妥善保管，不要公开。'))return;
+        const record=await api(key+'/receipt',{project_id,target,task_id:r.task_id,confirm:true});
         const href=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}));
-        const a=el('a');a.href=href;a.download='listicle-'+domainLabel(target)+'.json';a.click();
+        const a=el('a');a.href=href;a.download=key+'-'+domainLabel(target)+'.json';a.click();
         setTimeout(()=>URL.revokeObjectURL(href),30000);
       });
       card.append(el('p','请在更换工作台密钥前下载管理凭证。改密后将无法解密旧凭证。','hint'),download);
-    }else if(key==='listicle'&&r?.attempt_at&&parseRecord(r.outcome_json).source!=='existing'){
+    }else if(['listicle','techtools','promoteindex'].includes(key)&&r?.attempt_at&&parseRecord(r.outcome_json).source!=='existing'){
       card.append(el('p','没有可用的管理凭证，请核对平台记录。','hint'));
     }
+    return;
+  }
+  if(['azn8','tech'].includes(id)&&state.project.manufacturer){
+    summary.textContent+=' · 不适用制造商官网';
+    card.append(el('p','该项目为制造商官网，已排除。'+note,'hint'),link(new URL(site.docs,entry).href,'平台规则 ↗'));
+    return;
+  }
+  if(key==='azn8'&&!state.project.azn_ready){
+    summary.textContent+=' · 未绑定账号';
+    card.append(el('p',note,'hint'),el('p','验证邮箱后，在 Linkwork Worker 中设置密钥 AZN8_API_KEY 和变量 AZN8_TARGET（对应项目的完整 HTTPS 首页）。请勿把密钥填入公开资料。','hint'),link('https://azn8.com/docs/agents','绑定说明 ↗'));
     return;
   }
   if(key==='neuronfeed'&&!state.project.neuron_eligible){
@@ -2207,7 +2262,7 @@ function drawListing(box,aut,target,site){
   const info=el('p',note+' ','hint');
   info.append(link(new URL(site.docs,entry).href,'平台规则 ↗'));
   if(key==='develif')info.append(' · ',link(entry+'terms','提交条款 ↗'));
-  const needsEmail=!['builtindie','listedstartups','seventhfeed','listicle'].includes(key);
+  const needsEmail=!noMail.has(id);
   if(needsEmail){
     if(id!=='kit')info.append(' · ',link(new URL('/privacy',entry).href,'隐私政策 ↗'));
     info.append(' 邮箱由平台保存，不公开展示。');
@@ -2233,7 +2288,7 @@ function drawListing(box,aut,target,site){
     result.replaceChildren();
     const data=profile(true);
     if(needsProfile&&!data)return;
-    const found=await api(key+'/check',{target,project_id,profile:['elif','listicle'].includes(id)?undefined:data});
+    const found=await api(key+'/check',{target,project_id,profile:[...pictureIDs,'elif','listicle'].includes(id)?undefined:data});
     if(found.state==='listed'){
       result.append('已有记录，未提交。',link(found.public_url,'查看详情页 ↗'));
       controller.listed=true;send.hidden=true;
@@ -2270,6 +2325,7 @@ function drawListing(box,aut,target,site){
 
 // Reuse the single-directory validators, with distinct control IDs. The only
 // request that saves consent is the final, explicitly enabled Start button.
+const noMail=new Set([...pictureIDs,'nhs','indie','listed','listicle','seventh']);
 const promoSites=[
   {id:'nhs',key:'nothumansearch',name:'Not Human Search',entry:'https://nothumansearch.ai/',docs:'/',
     note:'只发送首页网址，申请加入面向 AI 的公开搜索索引。'},
@@ -2293,6 +2349,7 @@ function englishCopy(site){
   if(english(description))copy.description=fit(description,spec.description);
   if(spec.slug&&copy.name)copy.slug=copy.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,80).replace(/^-|-$/g,'');
   if(/包装与印刷|制造与供应/.test(state.report?.profile?.industry||'')){
+    if(site.id==='promote')copy.category='business';
     if(site.id==='elif')copy.category='Manufacturing & Industry';
     if(site.id==='listed'&&/flexible packaging/i.test(pr.title))copy.category='Flexible Packaging';
   }
@@ -2321,22 +2378,25 @@ function promoEditor(box){
   editor.addEventListener('input',e=>{if(!review.contains(e.target))sync()});
   const ranked=new Map(allRecommendations().map((r,i)=>[r.url,i]));
   if(/包装与印刷|制造与供应/.test(state.report?.profile?.industry||''))ranked.set('https://develif.com/',-1);
+  ranked.set('https://azn8.com/submit',-4);ranked.set('https://listicle.fulinlabs.com/submit',-3);ranked.set('https://promoteindex.com/agents',-2);
   const list=[...promoSites].sort((a,b)=>(ranked.get(a.entry)??100)-(ranked.get(b.entry)??100));
   const held=[];
   for(const site of list){
     const {id,name,entry,note}=site,pr=state.project;
     const r=state.resources.find(v=>v.url===entry);
-    const reason=pr.held_directories?.includes(entry)||r?.quality?.paused||r?.quality?.dismissed?'入口暂停':
+    const reason=['azn8','tech'].includes(id)&&pr.manufacturer?'不适用制造商官网':id==='azn8'&&!pr.azn_ready?'未绑定账号':pr.held_directories?.includes(entry)||r?.quality?.paused||r?.quality?.dismissed?'入口暂停':
       r?.task_id||r?.already_attempted||state.assets.some(a=>a.state==='live'&&domainLabel(a.live_url)===domainLabel(entry))?'已有任务或记录':
       r&&(r.fee!=='free'||r.category!=='directory')?'费用或类型待核':
       id==='seventh'&&!pr.seventh_eligible?'仅营销工具':id==='neuron'&&!pr.neuron_eligible?'仅 AI 创业产品':'';
     if(reason){held.push(name+' · '+reason);continue}
     const pick=el('input'),card=el('div',undefined,'promoChoice'),label=el('label'),form=el('div');
     pick.type='checkbox';pick.id='promo-'+id;
-    const needsEmail=!['nhs','indie','listed','listicle','seventh'].includes(id);
+    const needsEmail=!noMail.has(id);
     const needsProfile=!!profileFields[id];
     label.append(pick,el('strong',name),el('small',needsProfile?'需公开文案'+(needsEmail?'及邮箱':''):needsEmail?'首页和邮箱':'仅首页'));
-    card.append(label,form);form.hidden=true;
+    card.append(label);
+    if(site.quality)card.append(el('small',site.quality));
+    card.append(form);form.hidden=true;
     form.append(el('p',note,'hint'),link(new URL(site.docs,entry).href,'核对平台规则 ↗'));
     const read=needsProfile?directoryFields(form,site,englishCopy(site),'promo-'):null;
     pick.onchange=()=>{form.hidden=!pick.checked;sync()};
@@ -2501,6 +2561,17 @@ function drawAutomation(){
     const options=el('div',undefined,'directoryOptions');
     const availability=el('small');
     box.append(el('h3','可自动提交的免费目录'),availability,options);
+    const focus=el('div',undefined,'row');
+    focus.append(el('strong','图文与链接属性'));
+    for(const id of ['listicle','azn8','elif','promote','tech']){
+      const site=freeDirectories.find(s=>s.id===id);
+      const jump=el('button',site.name+' · '+site.quality.split(' · ')[0]);
+      jump.type='button';jump.onclick=()=>{
+        const panel=$(id+'Panel');panel.open=true;panel.scrollIntoView({block:'nearest'});
+      };
+      focus.append(jump);
+    }
+    box.append(focus,el('small','优先查看 Dofollow。平台规则或样例仅供筛选，实际属性以收录后的页面为准。'));
     const available=freeDirectories.map(site=>drawListing(box,aut,target,site)).filter(Boolean);
     directoryChecks(options,available);
     directoryChoices(options,box,available.filter(row=>row.send),3-pending.length,target,aut.next_run,availability);
