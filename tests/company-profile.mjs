@@ -20,10 +20,10 @@ await save();
 await save({},400);
 const current=await plan();
 assert.deepEqual(current.profile.fields,fields);
-assert.equal(current.forms.length,36);
+assert.equal(current.forms.length,37);
 assert.equal(new Set(current.forms.map(f=>f.entry)).size,current.forms.length);
 assert.equal(current.forms.filter(f=>f.helper).length,5);
-assert.equal(current.forms.filter(f=>f.source==='工作台接口').length,14);
+assert.equal(current.forms.filter(f=>f.source==='工作台接口').length,15);
 for(const form of current.forms){
   assert(form.fields.length&&form.required.every(k=>form.fields.includes(k)));
   assert(form.fields.every(k=>k==='website'||Object.hasOwn(fields,k)));

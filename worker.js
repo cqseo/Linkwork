@@ -564,7 +564,7 @@ function publicCandidate(value){
   }catch{return null}
 }
 const linkSeller=/buy backlinks?|sell backlinks?|link farm|guest post packages|backlink packages|cheap backlinks?|link building services|dofollow (backlinks?|directory list)|[0-9]{2,}\+? (free )?(directory submission|guest posting) sites|购买外链|批量外链/i;
-const manualHosts=['rssamp.com','techtools.cz','azn8.com','promoteindex.com','listicle.fulinlabs.com','neuronfeed.com','hypestar.org','develif.com','seventhfeed.com','listedstartups.com','postlaunchkit.com','launchsignal.ai','curlship.com','built.indie.pit.world','makeroo.app','launch.ignlab.net','saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
+const manualHosts=['sitesontop.com','safelinku.top','turinglinks.com','rssamp.com','techtools.cz','azn8.com','promoteindex.com','listicle.fulinlabs.com','neuronfeed.com','hypestar.org','develif.com','seventhfeed.com','listedstartups.com','postlaunchkit.com','launchsignal.ai','curlship.com','built.indie.pit.world','makeroo.app','launch.ignlab.net','saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
 function submitRoute(r,target){
   const host=domain(r.url);
   if(r.category!=='directory'||r.fee!=='free'||!r.url.startsWith('https:'))return 'manual';
@@ -2373,7 +2373,18 @@ async function finishRss(db,row,cfg,draft){
   return listingResult(db,row,cfg,receipt);
 }
 
+// Sites on Top only accepts a domain. A generic 404 never authorizes a write.
+function topRecord(cfg,data){
+  return data?.status==='listed'&&data.domain===cfg.host&&data.url===listingUrl(cfg,cfg.host);
+}
+async function topLookup(cfg){
+  const {status,data}=await listingJson(cfg,'v1/sites/'+encodeURIComponent(cfg.host));
+  if(status===404&&data?.error==='not_found'&&data.next==='submit')return null;
+  if(status===200&&topRecord(cfg,data))return cfg.host;
+  throw Error('无法确认 Sites on Top 收录状态');
+}
 const listingSites=[
+  {key:'sitesontop',name:'Sites on Top',entry:'https://sitesontop.com/en/rules/',path:'en/sites/',suffix:'/',endpoint:'v1/submissions',attr:'unknown'},
   {key:'rssamp',name:'RSSAmp',entry:rssEntry,path:'',endpoint:'submit',attr:'unknown'},
   {key:'azn8',name:'AZN8',entry:'https://azn8.com/submit',path:'listing/',endpoint:'v1/listings',attr:'unknown'},
   {key:'promoteindex',name:'PromoteIndex',entry:'https://promoteindex.com/agents',path:'p/',endpoint:'v1/projects',attr:'unknown'},
@@ -2499,7 +2510,7 @@ async function finishSignal(db,row,cfg,draft){
 }
 function listingDraft(cfg,p){
   const draft={website:cfg.target};
-  if(![...pictureSites,'builtindie','listedstartups','seventhfeed','listicle'].includes(cfg.key))draft.email=managementEmail(p.email);
+  if(![...pictureSites,'builtindie','listedstartups','seventhfeed','listicle','sitesontop'].includes(cfg.key))draft.email=managementEmail(p.email);
   if(cfg.key==='rssamp')draft.profile=rssProfile(cfg,p.profile);
   if(['listicle','neuronfeed'].includes(cfg.key))draft.profile=catalogProfile(cfg,p.profile);
   if(cfg.key==='develif')draft.profile=elifProfile(p.profile);
@@ -2518,6 +2529,7 @@ function listingDraft(cfg,p){
 }
 function listingPayload(cfg,draft){
   const url=cfg.target;
+  if(cfg.key==='sitesontop')return {domain:cfg.host};
   if(['builtindie','seventhfeed'].includes(cfg.key))return {url};
   if(cfg.key==='curlship')return {url,email:draft.email};
   const {name,tagline,description,category,pricing,platform,logo}=draft.profile;
@@ -2538,7 +2550,7 @@ function listingPayload(cfg,draft){
 }
 function validListing(cfg,value){
   if(cfg.key==='techtools')return typeof value==='string'&&/^[1-9][0-9]{0,12}-[a-z0-9][a-z0-9-]{0,149}$/.test(value);
-  if(cfg.key==='seventhfeed')return value===cfg.host;
+  if(['seventhfeed','sitesontop'].includes(cfg.key))return value===cfg.host;
   if(cfg.key==='develif')return typeof value==='string'&&value.length<=160&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
   if(cfg.key==='listedstartups')return listedSlug(value);
   return cfg.key==='curlship'?Number.isSafeInteger(value)&&value>0:
@@ -2560,7 +2572,7 @@ async function listingJson(cfg,path,fields){
   }
   if(cfg.key==='promoteindex'&&fields)extra['X-Agent-Name']='Linkwork';
   const response=await fetch(new URL(cfg.entry).origin+(cfg.key==='techtools'?'/launchpad-api/':'/api/')+path,{
-    redirect:'manual',signal:AbortSignal.timeout(12000),
+    redirect:'manual',signal:AbortSignal.timeout(cfg.key==='sitesontop'&&fields?95000:12000),
     headers:{...extra,Accept:'application/json',...(fields?{'Content-Type':'application/json'}:{})},
     ...(fields?{method:'POST',body:JSON.stringify(fields)}:{})
   });
@@ -2610,6 +2622,7 @@ async function makerLookup(cfg,profile){
 }
 async function listingLookup(cfg,profile){
   try{
+    if(cfg.key==='sitesontop')return await topLookup(cfg);
     if(cfg.key==='rssamp')return await rssLookup(cfg);
     if(pictureSites.includes(cfg.key))return await pictureLookup(cfg);
     if(cfg.key==='listicle')return await listicleLookup(cfg,profile);
@@ -2671,7 +2684,7 @@ async function queueListings(env,p){
     if(!site||seen.has(site.entry))throw Error('请移除重复或不支持的目录');
     seen.add(site.entry);
     const keys=['entry'];
-    if(![...pictureSites,'builtindie','listedstartups','seventhfeed','listicle'].includes(site.key))keys.push('email');
+    if(![...pictureSites,'builtindie','listedstartups','seventhfeed','listicle','sitesontop'].includes(site.key))keys.push('email');
     if(['rssamp',...pictureSites,'makeroo','postlaunchkit','launchsignal','listedstartups','develif','listicle','neuronfeed'].includes(site.key))keys.push('profile');
     if(Object.keys(item).some(k=>!keys.includes(k)))throw Error(site.name+' 含有未授权字段');
     const cfg=listingConfig(site,target),draft=listingDraft(cfg,item);
@@ -2808,7 +2821,11 @@ async function finishListing(db,row,cfg,draft,existing,cipher){
   let receipt={source:'uncertain'};
   try{
     const {status,data}=await listingJson(cfg,cfg.endpoint,listingPayload(cfg,draft));
-    if(cfg.key==='neuronfeed'){
+    if(cfg.key==='sitesontop'){
+      if(topRecord(cfg,data)&&(status===201&&data.created===true||status===200&&data.created===false))
+        receipt={listing:cfg.host,source:data.created?'created':'existing'};
+      else if([400,401,403,404,422,429].includes(status))receipt={source:'rejected',message:'平台未接受域名申请（HTTP '+status+'）'};
+    }else if(cfg.key==='neuronfeed'){
       if(status===200&&typeof data?.message==='string'&&/review|received|submitted|thank|queue/i.test(data.message)&&
         !/duplicate|fail|invalid|error|reject|cannot|not accepted|already/i.test(data.message)&&!data.error&&!data.issues&&data.ok!==false)
         receipt={source:'created',review:true};
@@ -2941,37 +2958,37 @@ function cancelDelivery(db,pid,tid=null,grant=null,detail='已取消定时提交
     (tid===null?'':' AND task_id=?')+(grant===null?'':' AND outcome_json=?')+")")
     .bind(detail,pid,...(tid===null?[]:[tid]),...(grant===null?[]:[grant]));
 }
-// Only accelerate a single outstanding RSSAmp grant. No changes to the
+// Only accelerate a single outstanding allowlisted directory grant. No changes to the
 // recurring schedule, promotion plan, or any other platform's queue.
-async function runQueuedRss(env,p){
+async function runQueuedListing(env,p,site){
   const db=env.DB,pid=id(p.project_id),tid=id(p.task_id),claim=crypto.randomUUID();
   if(p.confirm!==true||p.permission!==true||typeof p.preview_id!=='string'||!p.preview_id||
      Object.keys(p).some(k=>!['project_id','target','task_id','preview_id','confirm','permission'].includes(k)))
-    throw Error('请核对本次 RSSAmp 授权');
+    throw Error('请核对本次单站授权');
   const job=await db.prepare(`UPDATE project_automation SET claim=?,lease=datetime('now','+5 minutes')
     WHERE project_id=? AND enabled=1 AND (lease IS NULL OR lease<=CURRENT_TIMESTAMP)
     AND EXISTS (SELECT 1 FROM projects p JOIN resources r ON r.project_id=p.id JOIN tasks t ON r.id=t.resource_id
       JOIN execution_plans e ON e.task_id=t.id WHERE p.id=? AND p.url=? AND t.id=? AND r.url=?
       AND t.state='scheduled' AND e.attempt_at IS NULL AND json_extract(e.preview_json,'$.preview_id')=?)
-    RETURNING project_id,claim`).bind(claim,pid,pid,p.target,tid,rssEntry,p.preview_id).first();
+    RETURNING project_id,claim`).bind(claim,pid,pid,p.target,tid,site.entry,p.preview_id).first();
   if(!job)throw Error('该任务已变化、正在执行或已取消，请刷新');
   try{
-    const [result]=await dispatchApproved(env,job,{tid,preview:p.preview_id,target:p.target});
+    const [result]=await dispatchApproved(env,job,{tid,preview:p.preview_id,target:p.target,entry:site.entry});
     if(!result)throw Error('授权已变化，请刷新');
     return result;
   }finally{
     await db.prepare('UPDATE project_automation SET claim=NULL,lease=NULL WHERE project_id=? AND claim=?').bind(pid,claim).run();
   }
 }
-async function dispatchApproved(env,job,rss=null){
+async function dispatchApproved(env,job,single=null){
   const db=env.DB,pid=job.project_id,results=[];
   // A process may have exited after reserving an attempt. Never replay it.
-  if(!rss)await db.prepare("UPDATE tasks SET state='needs_human',detail='上次执行中断，请核对平台结果，未自动重试',updated=CURRENT_TIMESTAMP "+
+  if(!single)await db.prepare("UPDATE tasks SET state='needs_human',detail='上次执行中断，请核对平台结果，未自动重试',updated=CURRENT_TIMESTAMP "+
     "WHERE state='scheduled' AND resource_id IN (SELECT id FROM resources WHERE project_id=?) "+
     "AND id IN (SELECT task_id FROM execution_plans WHERE attempt_at<=datetime('now','-10 minutes'))").bind(pid).run();
-  const scope=rss?" AND t.id=? AND r.url=? AND p.url=? AND json_extract(e.preview_json,'$.preview_id')=?":"";
+  const scope=single?" AND t.id=? AND r.url=? AND p.url=? AND json_extract(e.preview_json,'$.preview_id')=?":"";
   const rows=(await db.prepare(deliveryQuery+"AND t.state='scheduled' AND e.attempt_at IS NULL"+scope+" ORDER BY t.updated,t.id LIMIT 3")
-    .bind(pid,...(rss?[rss.tid,rssEntry,rss.target,rss.preview]:[])).all()).results;
+    .bind(pid,...(single?[single.tid,single.entry,single.target,single.preview]:[])).all()).results;
   for(const row of rows){
     const tid=row.id;
     let reserved=false;
@@ -3579,7 +3596,7 @@ if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.40.2',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.41.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -3652,7 +3669,8 @@ if(req.method!=='POST')return json({error:'Method not allowed'},405);
 if(req.headers.get('Origin')&&req.headers.get('Origin')!==new URL(req.url).origin)return json({error:'Invalid origin'},403);
 const body=await req.text();if(body.length>(path==='/api/competitors/start'?320000:50000))throw Error('请求过大');const p=JSON.parse(body);
 await enforceResearch(env,path,p);
-if(path==='/api/rssamp/run')return json(await runQueuedRss(env,p));
+const runListing=path.match(/^\/api\/(rssamp|sitesontop|promoteindex)\/run$/);
+if(runListing)return json(await runQueuedListing(env,p,listingSites.find(s=>s.key===runListing[1])));
 if(path==='/api/rssamp/preview')return json(await rssPreview(db,p));
 if(path==='/api/rssamp/withdraw'){
   if(p.confirm!==true)throw Error('请确认停止公开订阅源');

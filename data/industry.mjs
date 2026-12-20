@@ -392,6 +392,7 @@ async function updateProfile(db,pr,p){
 // A preview rule never authorizes a channel or changes a submission payload.
 // Ranges below describe the existing Linkwork connectors, not a live form scan.
 const connectorCopy={
+  sitesontop:[{},'只发送域名，由平台读取简介并分类。'],
   rssamp:[{brand:[3,90],description:[150,1500]},'需另选 1–3 篇官网技术文章，核验封面、摘要并授权公开托管，通知邮箱单独填写。','plain'],
   azn8:[{brand:[2,80],tagline:[10,160],description:[80,4000]},'绑定验证账号后选择分类，仅限软件、工具与初创项目。','plain'],
   promoteindex:[{brand:[2,60],tagline:[10,120],description:[80,2000]},'选择分类及建站工具，可附官网品牌图。','plain'],

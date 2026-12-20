@@ -516,7 +516,7 @@ async function walkthrough(){
     revoke()[0].click();
     await until(()=>!ui('projects').disabled&&revoke().length===n,'revoke grouped grants independently');
   }
-  expect(all('.directoryOptions input').length===10&&!ui('signalCheck'),'ten general choices and no pre-approval dry run');
+  expect(all('.directoryOptions input').length===11&&!ui('signalCheck'),'eleven general choices and no pre-approval dry run');
   expect(!ui('seventhPick')&&!ui('seventhSend')&&ui('seventhPanel').textContent.includes('限营销工具'),'scope disclosure');
   expect(!ui('neuronPick')&&!ui('neuronSend')&&ui('neuronPanel').textContent.includes('限 AI 创业产品'),'AI scope disclosure');
   ui('directoryCheckAll').click();
@@ -774,7 +774,7 @@ async function walkthrough(){
   regTask().querySelector('[data-corp-preview]').click();
   expect(!ui('corpPanel').hidden&&ui('corpTarget').value==='ensun.io'&&ui('corpSummary').textContent.includes('企业认领'),'template from registration queue');
   expect(!ui('corp-company').value&&!ui('corp-brand').value&&!ui('corpPanel').querySelector('a'),'research keeps data internal');
-  expect(ui('formTotal').textContent.includes('36 套')&&ui('formRule').textContent.includes('同一邮箱'),'ensun claim policy');
+  expect(ui('formTotal').textContent.includes('37 套')&&ui('formRule').textContent.includes('同一邮箱'),'ensun claim policy');
   ui('formLibrary').open=true;
   selectFilter('formFilter','local');
   expect(all('#formResults button').length===5,'five local helper templates');
@@ -908,7 +908,7 @@ client.on('exit',code=>fail(Error('Chrome exited with code '+code)));
 const timer=setTimeout(()=>fail(Error('Browser test timed out')),90000);
 try{
   await done;
-  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, fourteen directories with eligibility and quick checks, GitHub sync and selection, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, industry plans, channel scoring, registration queue, form templates and constraints, shared account linking and unlinking, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
+  console.log('Chrome UI passed: 1440/1024/768/390/375/320px project automation, run history, fifteen directories with eligibility and quick checks, GitHub sync and selection, prospect rule filters, separate and batch approvals, filtered channel review, project handoff, industry plans, channel scoring, registration queue, form templates and constraints, shared account linking and unlinking, competitor reports, CSV import, exchanges, drafts, WordPress consent, checks, manual refinement, both publishing routes, project switch');
 }finally{
   clearTimeout(timer);
   if(client.pid&&client.exitCode===null){
