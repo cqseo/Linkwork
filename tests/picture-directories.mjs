@@ -50,12 +50,15 @@ async function setup(){
     await queue([{...approve[0],profile:{...approve[0].profile,...patch}}],400);
   await queue([{...approve[1],email:'private@atlasstudio.org'}],400);
   await queue([{...approve[2],profile:{...approve[2].profile,logo}}],400);
-  const records=await queue([{...approve[0],profile:{...approve[0].profile,pricing:'contact'}},...approve.slice(1)]);assert.equal(posts().length,0);
+  const email='sales@atlasstudio.org';
+  for(const pricing of ['contact','paid','freemium'])await queue([{...approve[0],profile:{...approve[0].profile,pricing}}],400);
+  for(const pricing of ['free','open-source'])await queue([{...approve[0],email,profile:{...approve[0].profile,pricing}}],400);
+  const records=await queue([{...approve[0],email,profile:{...approve[0].profile,pricing:'contact'}},...approve.slice(1)]);assert.equal(posts().length,0);
   await tick();await tick();
   assert.equal(posts().length,3);
   const body=path=>JSON.parse(posts().find(x=>x.u===path).options.body);
   assert.deepEqual(body(pPost),{url:target,name:brand.name,tagline:brand.tagline,description:brand.description,category:'business',
-    heardAbout:{source:'website'},builtWith:['codex'],pricing:'contact',logoUrl:logo});
+    heardAbout:{source:'website'},builtWith:['codex'],pricing:'contact',contactEmail:email,selectiveEmails:false,logoUrl:logo});
   assert.deepEqual(body(tPost),{url:target,...brand,category:'creative',submitted_by:'Linkwork',logo_url:logo});
   assert.deepEqual(body(aPost),{website_url:target,...brand,categories:['design']});
   assert.deepEqual(requests.filter(r=>r.options?.headers?.Authorization).map(r=>r.u),[mine,aPost]);

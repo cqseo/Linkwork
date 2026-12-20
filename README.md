@@ -1,4 +1,4 @@
-# Linkwork v0.41.1 · 自用外链工作台
+# Linkwork v0.41.2 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
 
@@ -25,7 +25,7 @@ Linkwork 为每次有效申请托管一份静态 RSS 2.0 快照。公开地址�
 候选来自 [awesome-saas-directories](https://github.com/theshubh77/awesome-saas-directories) 和 [toppsarena-backlinks](https://github.com/fazegrimmy/toppsarena-backlinks)。2026 年 12 月 20 日重新核对官方文档。三个入口都需要单独选择和授权。工作台要求不少于 80 字符的产品介绍，不发送联系邮箱。工具目录自动跳过识别到的传统制造商官网。
 
 - AZN8 需完成平台邮箱验证。在 Cloudflare 的 Linkwork Worker 设置 Secret `AZN8_API_KEY` 和变量 `AZN8_TARGET`，后者为项目完整 HTTPS 根域首页，含结尾斜线。不要将密钥写进公开文案、仓库或登录字段。仅绑定项目可申请。官方接口可能更新已有条目，所以提交前先核对账号内条目与公开目录，已有或不完整则不新发。账号记录超过 20 条时保守停止。
-- PromoteIndex 需要选择实际建站方式。当前流程不提供邮箱，平台说明有 5 位不同用户投票后才可能给 Dofollow。遇到排队、限流或要求徽章时停止，不自动投票、付费或重复投递。
+- PromoteIndex 需要选择实际建站方式。询价、付费及免费增值项目单独填写私密联系邮箱，不订阅营销邮件，其他定价不传邮箱。平台要求分别有 3 位或 5 位不同用户投赞成票，链接属性以实际页面为准。遇到排队、限流或要求徽章时停止，不自动投票、付费或重复投递。
 - TechTools Launchpad 使用独立详情页核验，已观察到带 nofollow ugc 的链接。PromoteIndex 和 TechTools 都支持同域品牌图。返回的管理凭证加密保存在工作台，仅能在对应项目任务下载。
 
 ## v0.38 全自动推广

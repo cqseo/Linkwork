@@ -524,7 +524,7 @@ async function walkthrough(){
   expect(ui('directoryChecks').textContent.includes('DevElif · 未能确认')&&ui('directoryChecks').textContent.includes('CurlShip · 暂未查到')&&
     !all('.directoryOptions input:checked').length&&!revoke().length,'partial lookup failure never selects or sends');
   expect(!ui('azn8Pick')&&!ui('techPick')&&ui('azn8Panel').textContent.includes('不适用制造商官网'),'no AZN8 submission before binding');
-  expect(!ui('promoteEmail')&&!ui('techEmail')&&ui('promote-logo'),'picture directories never collect email');
+  expect(!ui('promoteEmail')&&!ui('techEmail')&&ui('promote-logo'),'picture directories exclude shared email');
   ui('rssPick').click();
   ui('rss-links').value='https://supplier.example.org/guide/';
   ui('rss-name').value='Coffee guides';
@@ -543,7 +543,12 @@ async function walkthrough(){
   ui('promote-name').value='Supplier Studio';
   ui('promote-tagline').value='A studio for sourcing teams';
   ui('promote-description').value='Prepare packaging layouts with product information and compare shapes before ordering a sample.';
-  ui('promote-category').value='business';ui('promote-price').value='contact';
+  ui('promote-category').value='business';ui('promote-price').value='free';
+  ui('promote-price').dispatchEvent(new Event('change'));
+  expect(ui('promoteContact').disabled,'free listings skip contact');
+  ui('promote-price').value='contact';ui('promote-price').dispatchEvent(new Event('change'));
+  expect(ui('promoteContact').required&&!ui('promoteContact').disabled,'commercial listing requires private contact');
+  ui('promoteContact').value='sales@supplier.example.org';
   ui('promote-logo').value='https://supplier.example.org/brand.png';
   ui('directoryPreview').click();
   await until(()=>!ui('projects').disabled,'wait for builder validation');
@@ -552,7 +557,7 @@ async function walkthrough(){
   ui('directoryPreview').click();
   await until(()=>ui('directoryReview')?.open&&!ui('projects').disabled,'new picture review');
   const review=ui('directoryReview').textContent;
-  expect(review.includes('Codex')&&review.includes('brand.png')&&review.includes('5 位')&&!review.includes('@'),'public graphic preview');
+  expect(review.includes('Codex')&&review.includes('brand.png')&&review.includes('3 位')&&review.includes('sales@supplier.example.org'),'graphic preview and private recipient');
   ui('directoryBack').click();await until(()=>!ui('directoryReview'),'no submit on return');
   ui('promotePick').click();ui('promotePanel').open=false;
   ui('listiclePick').click();ui('listicleReuse').click();

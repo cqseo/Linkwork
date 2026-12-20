@@ -2511,9 +2511,16 @@ async function finishSignal(db,row,cfg,draft){
   }catch{}
   return listingResult(db,row,cfg,receipt);
 }
+function needsListingEmail(key,profile){
+  if(key==='promoteindex')return ['contact','paid','freemium'].includes(profile?.pricing);
+  return ![...pictureSites,'builtindie','listedstartups','seventhfeed','listicle','sitesontop'].includes(key);
+}
 function listingDraft(cfg,p){
   const draft={website:cfg.target};
-  if(![...pictureSites,'builtindie','listedstartups','seventhfeed','listicle','sitesontop'].includes(cfg.key))draft.email=managementEmail(p.email);
+  if(needsListingEmail(cfg.key,p.profile)){
+    draft.email=managementEmail(p.email);
+    if(cfg.key==='promoteindex'&&draft.email.length>200)throw Error('PromoteIndex 私密联系邮箱不能超过 200 个字符');
+  }
   if(cfg.key==='rssamp')draft.profile=rssProfile(cfg,p.profile);
   if(['listicle','neuronfeed'].includes(cfg.key))draft.profile=catalogProfile(cfg,p.profile);
   if(cfg.key==='develif')draft.profile=elifProfile(p.profile);
@@ -2539,7 +2546,8 @@ function listingPayload(cfg,draft){
   if(cfg.key==='azn8')return {website_url:url,name,tagline,description,categories:[category]};
   if(cfg.key==='techtools')return {url,name,tagline,description,category,submitted_by:'Linkwork',...(logo?{logo_url:logo}:{})};
   if(cfg.key==='promoteindex')return {url,name,tagline,description,category,heardAbout:{source:'website'},
-    builtWith:[draft.profile.builder],...(pricing?{pricing}:{}),...(logo?{logoUrl:logo}:{})};
+    builtWith:[draft.profile.builder],...(pricing?{pricing}:{}),
+    ...(draft.email?{contactEmail:draft.email,selectiveEmails:false}:{}),...(logo?{logoUrl:logo}:{})};
   if(cfg.key==='listicle')return {url,name,tagline,description,categories:[category]};
   if(cfg.key==='neuronfeed')return {website:url,name,tagline,description,contactEmail:draft.email};
   if(cfg.key==='develif')return {url,email:draft.email,name,description,category,locale:'en'};
@@ -2692,7 +2700,7 @@ async function queueListings(env,p){
     if(!site||seen.has(site.entry))throw Error('请移除重复或不支持的目录');
     seen.add(site.entry);
     const keys=['entry'];
-    if(![...pictureSites,'builtindie','listedstartups','seventhfeed','listicle','sitesontop'].includes(site.key))keys.push('email');
+    if(needsListingEmail(site.key,item.profile))keys.push('email');
     if(['rssamp',...pictureSites,'makeroo','postlaunchkit','launchsignal','listedstartups','develif','listicle','neuronfeed'].includes(site.key))keys.push('profile');
     if(Object.keys(item).some(k=>!keys.includes(k)))throw Error(site.name+' 含有未授权字段');
     const cfg=listingConfig(site,target),draft=listingDraft(cfg,item);
@@ -3604,7 +3612,7 @@ if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.41.1',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.41.2',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
