@@ -1,4 +1,4 @@
-# Linkwork v0.41.0 · 自用外链工作台
+# Linkwork v0.41.1 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
 

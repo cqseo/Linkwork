@@ -543,7 +543,7 @@ async function walkthrough(){
   ui('promote-name').value='Supplier Studio';
   ui('promote-tagline').value='A studio for sourcing teams';
   ui('promote-description').value='Prepare packaging layouts with product information and compare shapes before ordering a sample.';
-  ui('promote-category').value='business';
+  ui('promote-category').value='business';ui('promote-price').value='contact';
   ui('promote-logo').value='https://supplier.example.org/brand.png';
   ui('directoryPreview').click();
   await until(()=>!ui('projects').disabled,'wait for builder validation');

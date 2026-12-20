@@ -15,7 +15,7 @@ const clip=(v,n=1500)=>String(v??'').trim().slice(0,n);
 function url(v){const s=clip(v,2048); if(!s)throw Error('请输入网址');const u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(u.hostname)||/\.(local|internal|localhost|test|invalid|example|onion)$/i.test(u.hostname))throw Error('只允许公开域名');u.hash='';return u.href}
 const domain=u=>new URL(u).hostname.replace(/^www\./,'').toLowerCase();
 const id=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw Error('无效 ID');return n};
-async function fetchHTML(value,redirects=true){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.35 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();if(!redirects)throw Error('目录查询发生跳转');u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,robots:r.headers.get('X-Robots-Tag'),r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
+async function fetchHTML(value,redirects=true){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(domain(u)==='turinglinks.com'?30000:12000),headers:{'User-Agent':'Linkwork/0.35 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();if(!redirects)throw Error('目录查询发生跳转');u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,robots:r.headers.get('X-Robots-Tag'),r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
 async function scan(value,withInvite=false,redirects=true,rss=null){const {u,r,robots:headerRobots}=await fetchHTML(value,redirects);let title='',description='',lang='',topics='',robots=headerRobots||'',links=[],forms=0;let active=null,base='',invitation='';
   // A public Schema.org context is evidence of machine-readable markup only.
   // Never store script contents or infer platform approval from them.
@@ -2168,11 +2168,12 @@ function pictureProfile(cfg,p){
   const valid=(s,min,max)=>typeof s==='string'&&s===s.trim()&&s.length>=min&&s.length<=max&&!/[<>@\p{C}]/u.test(s);
   if(!valid(p?.name,2,az?80:pi?60:100)||!valid(p.tagline,10,az?160:pi?120:150)||
      !valid(p.description,80,az?4000:2000)||!options.split(' ').includes(p.category)||
-     Object.keys(p).some(k=>!['name','tagline','description','category'].includes(k)&&!(pi&&k==='builder'))||
+     Object.keys(p).some(k=>!['name','tagline','description','category'].includes(k)&&!(pi&&['builder','pricing'].includes(k)))||
+     pi&&p.pricing!==undefined&&!['free','paid','contact','freemium','open-source'].includes(p.pricing)||
      pi&&!['codex','chatgpt','claude','claude-code','cursor','gemini','human','other'].includes(p.builder))
     throw Error('请核对产品名、分类、介绍和制作方式，公开资料请勿包含邮箱');
   const {name,tagline,description,category}=p;
-  return {name,tagline,description,category,...(pi?{builder:p.builder}:{})};
+  return {name,tagline,description,category,...(pi?{builder:p.builder,...(p.pricing?{pricing:p.pricing}:{})}:{})};
 }
 // A returned listing must have a canonical HTTPS detail path on the directory
 // itself. Never visit a returned share URL, edit link or external redirect.
@@ -2198,6 +2199,8 @@ async function pictureLookup(cfg){
   for(const query of queries){
     const mine=query.startsWith('v1/listings?mine=');
     const {status,data}=await listingJson(cfg,query);
+    if(cfg.key==='promoteindex'&&(status!==200||!data))
+      throw Error('PromoteIndex 查重未完成（HTTP '+status+'），未提交');
     const rows=tech?data?.data:az?data?.listings:data?.items;
     if(status!==200||!Array.isArray(rows)||data.error||rows.length>20||
       (tech?data.success!==true||data.meta?.total!==rows.length||rows.length>1:
@@ -2536,7 +2539,7 @@ function listingPayload(cfg,draft){
   if(cfg.key==='azn8')return {website_url:url,name,tagline,description,categories:[category]};
   if(cfg.key==='techtools')return {url,name,tagline,description,category,submitted_by:'Linkwork',...(logo?{logo_url:logo}:{})};
   if(cfg.key==='promoteindex')return {url,name,tagline,description,category,heardAbout:{source:'website'},
-    builtWith:[draft.profile.builder],...(logo?{logoUrl:logo}:{})};
+    builtWith:[draft.profile.builder],...(pricing?{pricing}:{}),...(logo?{logoUrl:logo}:{})};
   if(cfg.key==='listicle')return {url,name,tagline,description,categories:[category]};
   if(cfg.key==='neuronfeed')return {website:url,name,tagline,description,contactEmail:draft.email};
   if(cfg.key==='develif')return {url,email:draft.email,name,description,category,locale:'en'};
@@ -2570,9 +2573,9 @@ async function listingJson(cfg,path,fields){
     if(!cfg.auth)throw Error('AZN8 未绑定');
     extra.Authorization='Bearer '+cfg.auth;
   }
-  if(cfg.key==='promoteindex'&&fields)extra['X-Agent-Name']='Linkwork';
+  if(cfg.key==='promoteindex')extra['X-Agent-Name']='Linkwork';
   const response=await fetch(new URL(cfg.entry).origin+(cfg.key==='techtools'?'/launchpad-api/':'/api/')+path,{
-    redirect:'manual',signal:AbortSignal.timeout(cfg.key==='sitesontop'&&fields?95000:12000),
+    redirect:'manual',signal:AbortSignal.timeout(cfg.key==='sitesontop'&&fields?95000:cfg.key==='promoteindex'?25000:12000),
     headers:{...extra,Accept:'application/json',...(fields?{'Content-Type':'application/json'}:{})},
     ...(fields?{method:'POST',body:JSON.stringify(fields)}:{})
   });
@@ -2647,7 +2650,12 @@ async function listingLookup(cfg,profile){
         if(data.listings.length===1)return listingId(data.listings[0],cfg);
       }
     }
-  }catch{}
+  }catch(e){
+    if(cfg.key==='promoteindex'){
+      if(/^PromoteIndex 查重未完成（HTTP [0-9]{3}），未提交$/.test(e.message))throw e;
+      if(e.name==='TimeoutError')throw Error('PromoteIndex 查重超时，未提交');
+    }
+  }
   throw Error(cfg.name+' 查重未完成或有重名记录，未提交');
 }
 async function listingAction(env,site,action,p){
@@ -3596,7 +3604,7 @@ if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.41.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.41.1',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
