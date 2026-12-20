@@ -23,6 +23,10 @@ class FixtureRewriter {
         ['input[name="q"]',/<input([^>]*name="q"[^>]*)>/gi],
         ['main input[name="q"]',/<input([^>]*name="q"[^>]*)>/gi],
         ['main a[href]',/<a ([^>]*)>(.*?)<\/a>/gi],
+        ['h1',/<h1([^>]*)>(.*?)<\/h1>/gi],
+        ['meta[property="og:image"]',/<meta( property="og:image"[^>]*)>/gi],
+        ['p.lede',/<p( class="lede")>(.*?)<\/p>/gi],
+        ['article',/<article([^>]*)>(.*?)<\/article>/gi],
         ['main p',/<p([^>]*)>(.*?)<\/p>/gi],
         ['.q-empty p',/<div( class="q-empty")><p>(.*?)<\/p><\/div>/gi],
         ['base[href]',/<base ([^>]*)>/gi],
@@ -36,6 +40,10 @@ class FixtureRewriter {
             getAttribute:k=>attrs.match(new RegExp(k+'="([^"]*)"'))?.[1]||'',
             onEndTag:f=>{end=f}
           });
+          if(selector==='article'){
+            for(const [,src] of text.matchAll(/<img src="([^"]+)"/g))this.handlers['article img[src]']?.element({getAttribute:()=>src});
+            for(const [,p] of text.matchAll(/<p>(.*?)<\/p>/g))this.handlers['article p']?.text({text:p});
+          }
           if(text)handler?.text?.({text});
           end?.();
         }

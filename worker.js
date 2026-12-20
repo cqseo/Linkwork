@@ -16,7 +16,7 @@ function url(v){const s=clip(v,2048); if(!s)throw Error('请输入网址');const
 const domain=u=>new URL(u).hostname.replace(/^www\./,'').toLowerCase();
 const id=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw Error('无效 ID');return n};
 async function fetchHTML(value,redirects=true){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'Linkwork/0.35 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();if(!redirects)throw Error('目录查询发生跳转');u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,robots:r.headers.get('X-Robots-Tag'),r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
-async function scan(value,withInvite=false,redirects=true){const {u,r,robots:headerRobots}=await fetchHTML(value,redirects);let title='',description='',lang='',topics='',robots=headerRobots||'',links=[],forms=0;let active=null,base='',invitation='';
+async function scan(value,withInvite=false,redirects=true,rss=null){const {u,r,robots:headerRobots}=await fetchHTML(value,redirects);let title='',description='',lang='',topics='',robots=headerRobots||'',links=[],forms=0;let active=null,base='',invitation='';
   // A public Schema.org context is evidence of machine-readable markup only.
   // Never store script contents or infer platform approval from them.
   let schemaText='',hasSchema=false;
@@ -37,6 +37,13 @@ async function scan(value,withInvite=false,redirects=true){const {u,r,robots:hea
   const parser=new HTMLRewriter().on('base[href]',{element(e){
     if(!base){try{base=new URL(e.getAttribute('href'),u).href}catch{base=u}}
   }});
+  if(rss){
+    let item;
+    parser.on('p.lede',{text(t){if(rss.description.length<1600)rss.description+=t.text}})
+      .on('article',{element(e){item={text:'',image:false};rss.items.push(item);e.onEndTag(()=>{item=null})}})
+      .on('article img[src]',{element(e){if(item&&e.getAttribute('src'))item.image=true}})
+      .on('article p',{text(t){if(item&&item.text.length<900)item.text+=t.text}});
+  }
   if(withInvite)parser.on('p,li,h3,h4,blockquote',{text(t){
     if(invitation.length<12000)invitation+=t.text.slice(0,12000-invitation.length)+' ';
   }});
@@ -557,7 +564,7 @@ function publicCandidate(value){
   }catch{return null}
 }
 const linkSeller=/buy backlinks?|sell backlinks?|link farm|guest post packages|backlink packages|cheap backlinks?|link building services|dofollow (backlinks?|directory list)|[0-9]{2,}\+? (free )?(directory submission|guest posting) sites|购买外链|批量外链/i;
-const manualHosts=['techtools.cz','azn8.com','promoteindex.com','listicle.fulinlabs.com','neuronfeed.com','hypestar.org','develif.com','seventhfeed.com','listedstartups.com','postlaunchkit.com','launchsignal.ai','curlship.com','built.indie.pit.world','makeroo.app','launch.ignlab.net','saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
+const manualHosts=['rssamp.com','techtools.cz','azn8.com','promoteindex.com','listicle.fulinlabs.com','neuronfeed.com','hypestar.org','develif.com','seventhfeed.com','listedstartups.com','postlaunchkit.com','launchsignal.ai','curlship.com','built.indie.pit.world','makeroo.app','launch.ignlab.net','saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
 function submitRoute(r,target){
   const host=domain(r.url);
   if(r.category!=='directory'||r.fee!=='free'||!r.url.startsWith('https:'))return 'manual';
@@ -2147,6 +2154,7 @@ function aznReady(env,target){
   return !!env.AZN8_API_KEY&&env.AZN8_TARGET===target&&siteKey(target)===domain(target);
 }
 function bindListing(cfg,env){
+  if(cfg.key==='rssamp')cfg.origin=rssOrigin(env);
   if(cfg.key==='azn8'){
     if(!aznReady(env,cfg.target))throw Error('请先绑定 AZN8 账号和对应的项目首页');
     cfg.auth=env.AZN8_API_KEY;
@@ -2243,7 +2251,125 @@ async function finishPicture(db,row,cfg,draft,cipher){
   return listingResult(db,row,cfg,receipt);
 }
 
+// RSSAmp receives one approved, immutable collection of existing articles.
+// Keep the public origin pinned, including for scheduled jobs without a Request.
+const rssOrigin=env=>env.RSS_PUBLIC_ORIGIN||'https://linkwork.cqseo.workers.dev';
+const rssEntry='https://rssamp.com/submit';
+function rssPath(cfg,value){
+  if(typeof value!=='string'||value.length>600||!value.startsWith(cfg.target)||value===cfg.target||
+     !/^[a-zA-Z0-9_./-]+$/.test(value.slice(cfg.target.length))||url(value)!==value)
+    throw Error('原文与封面必须为官网公开路径，不能带参数或跳转');
+  return value;
+}
+function rssProfile(cfg,p){
+  const safe=(v,min,max)=>typeof v==='string'&&v.length>=min&&v.length<=max&&v===v.trim()&&!/[\x00-\x1f\x7f<>@]/.test(v);
+  if(!p||!safe(p.name,3,90)||!safe(p.description,150,1500)||!Array.isArray(p.articles)||
+     !p.articles.length||p.articles.length>3||new Set(p.articles.map(a=>a?.link)).size!==p.articles.length||
+     Object.keys(p).some(k=>!['name','description','articles','publishFeed'].includes(k))||p.publishFeed!==true)
+    throw Error('请确认公开图文订阅源，填写栏目名称、150–1500 字符介绍及 1–3 篇原文');
+  const articles=p.articles.map(a=>{
+    if(!safe(a?.title,8,200)||!safe(a.summary,120,900)||!/^image\/(jpeg|png|webp|gif|avif)$/.test(a.type)||
+       Object.keys(a).some(k=>!['link','image','title','summary','type'].includes(k)))throw Error('需要原文标题、详细摘要和已核验的配图');
+    return {link:rssPath(cfg,a.link),image:rssPath(cfg,a.image),title:a.title,summary:a.summary,type:a.type};
+  });
+  return {name:p.name,description:p.description,articles,publishFeed:true};
+}
+function rssText(s){
+  return s.replace(/&(?:quot|#34);/gi,'"').replace(/&(?:apos|#39|#x27);/gi,"'").replace(/&nbsp;/gi,' ')
+    .replace(/&amp;/gi,'&').replace(/\s+/g,' ').trim();
+}
+async function readArticle(cfg,link){
+  const {r,robots}=await fetchHTML(rssPath(cfg,link),false);
+  let title='',lead='',text='',cover='',og='',desc='',directives=robots||'';
+  await new HTMLRewriter()
+    .on('h1',{text(t){if(title.length<220)title+=t.text}})
+    .on('.mw-article-intro p',{text(t){if(lead.length<900)lead+=t.text}})
+    .on('.entry-content p,article p',{element(){text+=' '},text(t){if(text.length<1600)text+=t.text}})
+    .on('.mw-article-cover',{element(e){cover=e.getAttribute('src')||''}})
+    .on('meta[property="og:image"]',{element(e){og=e.getAttribute('content')||''}})
+    .on('meta[name=description]',{element(e){desc=e.getAttribute('content')||''}})
+    .on('meta[name=robots],meta[name=googlebot]',{element(e){directives+=' '+e.getAttribute('content')}})
+    .transform(r).arrayBuffer();
+  if(/\b(noindex|nofollow|none|nosnippet|noimageindex)\b/i.test(directives))throw Error('该页面限制索引或摘要展示');
+  const image=rssPath(cfg,new URL(cover||og||'/',link).href);
+  const parts=[...new Set([rssText(lead||desc),rssText(text)].filter(Boolean))];
+  const raw=parts.length===2&&parts[1].startsWith(parts[0])?parts[1]:parts.join(' ');
+  const summary=raw.length>700?raw.slice(0,695).replace(/\s+\S*$/,'')+'…':raw;
+  title=rssText(title);
+  if(summary.length<120||title.length<8||/[<>@\x00-\x1f]/.test(summary+title))throw Error('原文摘要不足或含联系方式，请换一篇文章');
+  const res=await fetch(image,{redirect:'manual',signal:AbortSignal.timeout(10000)});
+  await res.body?.cancel();
+  const type=res.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
+  if(res.status!==200||!/^image\/(jpeg|png|webp|gif|avif)$/.test(type)||res.headers.get('content-length')==='0')
+    throw Error('原文配图不可用，请更换文章');
+  return {link,image,title,summary,type};
+}
+async function rssPreview(db,p){
+  const cfg=listingConfig(listingSite(rssEntry),p.target);
+  if(!(await db.prepare('SELECT id FROM projects WHERE id=? AND url=?').bind(id(p.project_id),cfg.target).first())||
+     !Array.isArray(p.links)||!p.links.length||p.links.length>3||new Set(p.links).size!==p.links.length)
+    throw Error('请选择当前项目的 1–3 篇不同文章');
+  return {articles:await Promise.all(p.links.map(link=>readArticle(cfg,link)))};
+}
+async function rssRecheck(cfg,p){
+  const current=await Promise.all(p.articles.map(a=>readArticle(cfg,a.link)));
+  if(JSON.stringify(current)!==JSON.stringify(p.articles))throw Error('图文已变更，未提交，请重新读取原文并核对');
+}
+function rssXml(target,p){
+  const xml=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const items=p.articles.map(a=>'<item><title>'+xml(a.title)+'</title><link>'+xml(a.link)+'</link><guid>'+xml(a.link)+
+    '</guid><description>'+xml(a.summary)+'</description><media:content medium="image" type="'+xml(a.type)+'" url="'+xml(a.image)+
+    '"/><media:thumbnail url="'+xml(a.image)+'"/></item>').join('');
+  return '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><title>'+
+    xml(p.name)+' · '+domain(target)+'</title><link>'+xml(target)+'</link><description>'+xml(p.description)+'</description>'+items+'</channel></rss>';
+}
+async function readFeed(db,key,head){
+  const row=await db.prepare("SELECT p.url,a.host,e.preview_json FROM platform_attempts a JOIN execution_plans e ON e.task_id=a.task_id "+
+    "JOIN tasks t ON t.id=a.task_id JOIN resources r ON r.id=t.resource_id JOIN projects p ON p.id=r.project_id "+
+    "WHERE a.platform='rssamp' AND r.url=? AND e.attempt_at IS NOT NULL AND json_extract(e.preview_json,'$.feedKey')=? "+
+    "AND COALESCE(json_extract(a.outcome_json,'$.source'),'')!='rejected'").bind(rssEntry,key).first();
+  if(!row||domain(row.url)!==row.host)return json({error:'Not found'},404);
+  const cfg=listingConfig(listingSite(rssEntry),row.url),profile=rssProfile(cfg,JSON.parse(row.preview_json).profile);
+  return new Response(head?null:rssXml(row.url,profile),{headers:{...headers,'Content-Type':'application/rss+xml; charset=utf-8',
+    'Content-Security-Policy':"default-src 'none'; sandbox",'X-Robots-Tag':'noindex'}});
+}
+async function rssLookup(cfg){
+  for(const q of new Set([cfg.host,cfg.host.split('.')[0]])){
+    const {status,data}=await listingJson(cfg,'search?q='+encodeURIComponent(q)+'&limit=10');
+    if(status!==200||data?.query!==q||!Array.isArray(data.blogs)||!Array.isArray(data.posts))throw Error('search');
+    for(const b of data.blogs.slice(0,4)){
+      if(!validListing(cfg,b.slug))throw Error('slug');
+      const r=await listingJson(cfg,'feeds/'+b.slug);
+      if(r.status!==200||r.data?.slug!==b.slug||!r.data.siteUrl)throw Error('feed');
+      if(domain(url(r.data.siteUrl))===cfg.host)return b.slug;
+    }
+    if(data.blogs.length||data.posts.some(i=>domain(url(i.url))===cfg.host)||data.posts.length>=10)throw Error('ambiguous');
+  }
+  return null;
+}
+async function finishRss(db,row,cfg,draft){
+  const key=crypto.randomUUID();
+  const saved=await db.prepare("UPDATE execution_plans SET preview_json=json_set(preview_json,'$.feedKey',?) "+
+    "WHERE task_id=? AND attempt_at IS NOT NULL AND json_extract(preview_json,'$.feedKey') IS NULL "+
+    "AND EXISTS(SELECT 1 FROM platform_attempts WHERE task_id=? AND platform='rssamp' AND state='attempting')")
+    .bind(key,row.id,row.id).run();
+  if(!saved.meta.changes)throw Error('未生成公开订阅源');
+  const receipt={source:'uncertain'};
+  try{
+    const {status,data}=await listingJson(cfg,'submit',{url:cfg.origin+'/industry-feed/'+key+'.xml',email:draft.email});
+    if([200,201,202].includes(status)&&data?.ok===true){
+      receipt.source='created';
+      const slug=data.accepted?.[0]?.slug;
+      if(validListing(cfg,slug))receipt.listing=slug;
+    }else if(data?.ok===false&&data.rejected?.length&&!data.queued){
+      receipt.source='rejected';receipt.message='RSSAmp 拒绝了订阅源';
+    }
+  }catch{}
+  return listingResult(db,row,cfg,receipt);
+}
+
 const listingSites=[
+  {key:'rssamp',name:'RSSAmp',entry:rssEntry,path:'',endpoint:'submit',attr:'unknown'},
   {key:'azn8',name:'AZN8',entry:'https://azn8.com/submit',path:'listing/',endpoint:'v1/listings',attr:'unknown'},
   {key:'promoteindex',name:'PromoteIndex',entry:'https://promoteindex.com/agents',path:'p/',endpoint:'v1/projects',attr:'unknown'},
   {key:'techtools',name:'TechTools Launchpad',entry:'https://techtools.cz/tools/launchpad/',path:'launchpad-api/listing/',endpoint:'tools',attr:'unknown'},
@@ -2369,6 +2495,7 @@ async function finishSignal(db,row,cfg,draft){
 function listingDraft(cfg,p){
   const draft={website:cfg.target};
   if(![...pictureSites,'builtindie','listedstartups','seventhfeed','listicle'].includes(cfg.key))draft.email=managementEmail(p.email);
+  if(cfg.key==='rssamp')draft.profile=rssProfile(cfg,p.profile);
   if(['listicle','neuronfeed'].includes(cfg.key))draft.profile=catalogProfile(cfg,p.profile);
   if(cfg.key==='develif')draft.profile=elifProfile(p.profile);
   if([...pictureSites,'listedstartups','makeroo','postlaunchkit'].includes(cfg.key)){
@@ -2478,6 +2605,7 @@ async function makerLookup(cfg,profile){
 }
 async function listingLookup(cfg,profile){
   try{
+    if(cfg.key==='rssamp')return await rssLookup(cfg);
     if(pictureSites.includes(cfg.key))return await pictureLookup(cfg);
     if(cfg.key==='listicle')return await listicleLookup(cfg,profile);
     if(cfg.key==='neuronfeed')return await neuronLookup(cfg,profile);
@@ -2539,7 +2667,7 @@ async function queueListings(env,p){
     seen.add(site.entry);
     const keys=['entry'];
     if(![...pictureSites,'builtindie','listedstartups','seventhfeed','listicle'].includes(site.key))keys.push('email');
-    if([...pictureSites,'makeroo','postlaunchkit','launchsignal','listedstartups','develif','listicle','neuronfeed'].includes(site.key))keys.push('profile');
+    if(['rssamp',...pictureSites,'makeroo','postlaunchkit','launchsignal','listedstartups','develif','listicle','neuronfeed'].includes(site.key))keys.push('profile');
     if(Object.keys(item).some(k=>!keys.includes(k)))throw Error(site.name+' 含有未授权字段');
     const cfg=listingConfig(site,target),draft=listingDraft(cfg,item);
     bindListing(cfg,env);
@@ -2612,19 +2740,32 @@ function clearListingDraft(db,pid){
 }
 async function listingResult(db,row,cfg,receipt){
   const {listing,source}=receipt;
-  let link,public_url;
+  let link,public_url,quality;
   if(validListing(cfg,listing)&&source!=='rejected'&&!(cfg.key==='launchsignal'&&receipt.review)){
     public_url=listingUrl(cfg,listing);
     try{
-      const page=await scan(public_url);
+      const rich=cfg.key==='rssamp'?{description:'',items:[]}:null;
+      const page=await scan(public_url,false,!rich,rich);
       link=page.u===public_url&&page.links.find(a=>backlinkTarget(a,page,cfg.target));
+      if(rich){
+        const follow=!!link&&attr(link.rel)==='follow'&&!/\b(noindex|nofollow|none)\b/i.test(page.robots);
+        const illustrated=rich.items.some(i=>i.image&&rssText(i.text).length>=100);
+        const detailed=rssText(rich.description).length>=150;
+        quality={follow,illustrated,detailed};
+        if(!follow||!illustrated||!detailed)link=null;
+      }
     }catch{}
   }
   const label=cfg.key==='seventhfeed'&&receipt.review?'平台已有排队记录，未新增':receipt.review?'平台人工审核中':{existing:'已有收录，未新增',created:'平台已接收',uncertain:'提交结果待核实'}[source];
   const state=link?'verified':receipt.expired||source==='rejected'?'needs_human':'pending';
-  const reason=source==='rejected'?(receipt.message||'平台未接受申请')+'，请人工检查。不会重发':
+  let reason=source==='rejected'?(receipt.message||'平台未接受申请')+'，请人工检查。不会重发':
     label+(link?'，已确认公开直链':receipt.expired?'，7 天内未核实，请人工检查':'，等待公开直链。只回访，不重发');
-  const evidence={state,source,listing,public_url,reason,...(receipt.review?{review:true}:{})};
+  if(cfg.key==='rssamp'&&source!=='rejected'){
+    reason=label+(link?'，已核验 Dofollow 直链、配图和详细介绍':
+      '，待核验'+(quality?['follow','illustrated','detailed'].map((k,i)=>quality[k]?'':['Dofollow 直链','图文摘要','详细介绍'][i]).filter(Boolean).join('、'):'公开图文页')+
+      (receipt.expired?'。请人工检查，不重发':'。只回访，不重发'));
+  }
+  const evidence={state,source,listing,public_url,reason,...(quality?{quality}:{}),...(receipt.review?{review:true}:{})};
   if(hasKeyReceipt(cfg.key)&&receipt.sealed)evidence.has_receipt=true;
   const outcome=JSON.stringify(evidence);
   const internal=receipt.sealed?JSON.stringify({...evidence,sealed:receipt.sealed}):
@@ -2654,6 +2795,7 @@ async function listingResult(db,row,cfg,receipt){
 const makerId=id=>Number.isSafeInteger(id)&&id>0||typeof id==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(id);
 async function finishListing(db,row,cfg,draft,existing,cipher){
   if(existing)return listingResult(db,row,cfg,{listing:existing,source:'existing'});
+  if(cfg.key==='rssamp')return finishRss(db,row,cfg,draft);
   if(pictureSites.includes(cfg.key))return finishPicture(db,row,cfg,draft,cipher);
   if(cfg.key==='listicle')return finishListicle(db,row,cfg,draft,cipher);
   if(cfg.key==='develif')return finishElif(db,row,cfg,draft);
@@ -2817,6 +2959,7 @@ async function dispatchApproved(env,job){
       if(d.route==='form'&&!env.BROWSER?.script)throw Error('云浏览器不可用');
       if(d.approved)bindListing(d.cfg,env);
       const listed=d.approved&&d.route!=='launchsignal'?await listingLookup(d.cfg,d.approved.profile):null;
+      if(d.route==='rssamp'&&!listed)await rssRecheck(d.cfg,d.approved.profile);
       const cipher=hasKeyReceipt(d.route)&&!listed?await receiptCipher(env.ADMIN_TOKEN,pid,tid,d.cfg.host,d.route):null;
       // Revoke, pause and preview changes win up to the atomic reservation.
       const redact=d.approved?"draft_json='{}',outcome_json='{}',":"";
@@ -3210,6 +3353,10 @@ async function runPromotion(env,job,pr,slots,revision=null){
         if(!['existing','previewed'].includes(preview.state))throw Error('查重未完成');
         existing=preview.state==='existing';
       }else existing=await listingLookup(cfg,draft.profile);
+      if(site.key==='rssamp'&&!existing){
+        reason='图文已变化或配图失效，请重新读取并授权。';
+        await rssRecheck(cfg,draft.profile);
+      }
       const kind=existing?'existing':'attempt';
       reason='授权范围、渠道或任务状态改变，请核对已有申请。';
       tid=await reservePromotion(db,job,pr,plan,site,kind,draft,status.daily);
@@ -3400,9 +3547,11 @@ export default {async scheduled(event,env,ctx){
   }));
   ctx.waitUntil(monitorExchanges(env.DB));
   ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
-if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
-if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.39.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data: https://mewepak.com; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
+const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
+if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
+if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.40.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -3475,6 +3624,15 @@ if(req.method!=='POST')return json({error:'Method not allowed'},405);
 if(req.headers.get('Origin')&&req.headers.get('Origin')!==new URL(req.url).origin)return json({error:'Invalid origin'},403);
 const body=await req.text();if(body.length>(path==='/api/competitors/start'?320000:50000))throw Error('请求过大');const p=JSON.parse(body);
 await enforceResearch(env,path,p);
+if(path==='/api/rssamp/preview')return json(await rssPreview(db,p));
+if(path==='/api/rssamp/withdraw'){
+  if(p.confirm!==true)throw Error('请确认停止公开订阅源');
+  const result=await run("UPDATE execution_plans SET preview_json=json_remove(preview_json,'$.feedKey') "+
+    "WHERE task_id=? AND json_extract(preview_json,'$.feedKey') IS NOT NULL AND task_id IN "+
+    "(SELECT t.id FROM tasks t JOIN resources r ON t.resource_id=r.id WHERE r.project_id=? AND r.url=?)",
+    id(p.task_id),id(p.project_id),rssEntry);
+  return json({withdrawn:!!result.meta.changes});
+}
 if(path.startsWith('/api/promotion/'))return json(await promotionAction(env,path.slice('/api/promotion/'.length),p));
 if(path.startsWith('/api/industry/')){
   try{return json(await industryAction(db,path.slice('/api/industry/'.length),p,{id,businessProfile,sourcePage,scan,auditExisting,qualityMap,hold,officialGuides,prospects,reviews,containsTopic,readBook,changeBook,listingSites,helperRule}))}

@@ -17,7 +17,18 @@ const listOrigin='https://listicle.fulinlabs.com/';
 const feeds=githubFiles(true);
 const badge='<a href="https://robodebut.com"><img src="https://robodebut.com/badge.svg" width="180"></a>';
 let home='',roboPosts=0,statusChecks=0,roboState='pending_review';
+const articleText='A detailed comparison of pouch sizes, closures and filling options to consider when choosing flexible packaging for freshly roasted beans. Ask for a test sample before production.';
+let rssPayload;
 const outboundService=async req=>{
+  if(req.url==='https://rss-demo.org/guide/')return mockHtml('<div class="mw-article-intro"><h1>Coffee beans &amp; valves</h1><p>'+articleText+
+    '</p></div><img class="mw-article-cover" src="/cover.webp"><div class="entry-content"><p>Test the seal before filling.</p></div>');
+  if(req.url==='https://rss-demo.org/cover.webp')return new Response('photo',{headers:{'content-type':'image/webp'}});
+  if(req.url.startsWith('https://rssamp.com/api/search?'))return Response.json({query:new URL(req.url).searchParams.get('q'),blogs:[],posts:[]});
+  if(req.url==='https://rssamp.com/api/submit'){
+    assert(!rssPayload);rssPayload=await req.json();return Response.json({ok:true,accepted:[{slug:'coffee'}]});
+  }
+  if(req.url==='https://rssamp.com/coffee')return mockHtml('<a rel="noopener" href="https://rss-demo.org/">Coffee</a><p class="lede">'+articleText+
+    '</p><article><img src="/image"><p>'+articleText+'</p></article>');
   if(req.url==='https://robo-timeout.org/')return mockHtml(badge);
   if(req.url==='https://robo-demo.org/')return mockHtml('<title>Example</title>'+home);
   if(req.url==='https://robodebut.com/api/v1/listings'){
@@ -416,6 +427,20 @@ try{
   assert.equal(summary37.today.verified,1);
   await api('automation/settings',{...grant37,enabled:false});
   assert.equal((await api('projects/'+promo.id)).promotion.enabled,false);
+  const rssProject=await api('projects',{url:'https://rss-demo.org/'});
+  const scope40={project_id:rssProject.id,target:rssProject.url,confirm:true,permission:true};
+  const {articles}=await api('rssamp/preview',{...scope40,links:[rssProject.url+'guide/']});
+  assert.equal(articles[0].summary,articleText+' Test the seal before filling.');
+  assert.equal(articles[0].title,'Coffee beans & valves');
+  await api('promotion/start',{...scope40,daily:1,items:[{entry:'https://rssamp.com/submit',email:'editor@rss-demo.org',
+    profile:{name:'Coffee bean packaging',description:articleText,articles,publishFeed:true}}]});
+  await instance.tick();await instance.tick();
+  const snapshot=await fetch(new URL(new URL(rssPayload.url).pathname,instance.address));
+  assert.equal(snapshot.status,200);
+  const rssXml=await snapshot.text();
+  assert(rssXml.includes('Coffee beans &amp; valves')&&rssXml.includes('cover.webp')&&!rssXml.includes('editor@'));
+  assert.equal((await api('projects/'+rssProject.id)).assets[0].attr,'follow');
+  console.log('workerd + D1: RSSAmp production markup, feed XML and rich dofollow verification passed');
   console.log('workerd + D1: promotion survived restart, manual check preserved first run, verified once, revoked with timer');
   console.log('workerd + D1: real HTML parser, directory grants and encrypted receipt recovery across restart');
   console.log('workerd + D1: DevElif HTML search and evidence verified across restart');

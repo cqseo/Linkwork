@@ -76,6 +76,8 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 .listingPanel input{flex:1 1 200px;min-width:0;max-width:100%}
 .listingPanel+.listingPanel{margin-top:-13px}
 .makerFields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.makerFields .rssPreview{grid-column:1/-1;overflow-wrap:anywhere}
+.makerFields input[type=checkbox]{display:inline;width:16px;margin-right:6px}
 .makerFields label{min-width:0;font-size:13px}
 .makerFields label:nth-child(n+3){grid-column:1/-1}
 .makerFields :is(input,textarea,select){display:block;width:100%;min-width:0;margin-top:4px}
@@ -495,7 +497,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1>进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
 <div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="industry"><svg><use href="#i-globe"/></svg>行业推广</button><button data-tab="competitors"><svg><use href="#i-search"/></svg>竞品外链</button><button data-tab="exchanges"><svg><use href="#i-logo"/></svg>友链交换<span class="spacer"></span><small id="navExchanges" style="color:inherit"></small></button><button data-tab="quality"><svg><use href="#i-check"/></svg>资源检查</button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
-<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.39.0 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.40.0 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
 <div id="researchNotice" hidden><strong>仅研究</strong>可筛选渠道、整理草稿和核验公开页面。已停用发布、试填、定时运行和付费扩展。</div>
 <div id="view-overview"><div class="page-intro"><div><div class="eyebrow">Overview</div><h1 style="margin-top:5px">外链工作台</h1><p>发现适合你的网站的推广机会，管理每一条发布成果。</p></div><button id="refresh" class="secondary">刷新数据</button></div>
 <section class="panel welcome" id="addPanel"><div><div class="eyebrow">01 / Website analysis</div><h2>输入网址，生成外链计划</h2><p>分析网站并匹配渠道。选定平台、核对资料并授权后才会对外提交。</p><div class="urlbar"><input id="website" placeholder="https://your-website.com" aria-label="网站网址" inputmode="url"><button id="addProject" class="primary">查找外链 <svg><use href="#i-arrow"/></svg></button></div><div class="discoveryOptions">
@@ -1731,6 +1733,9 @@ const pictureIDs=['azn8','promote','tech'];
 const builderOptions={codex:'Codex',chatgpt:'ChatGPT',claude:'Claude','claude-code':'Claude Code',cursor:'Cursor',gemini:'Gemini',human:'纯人工制作',other:'其他 AI'};
 const githubCampaign='https://github.com/fazegrimmy/toppsarena-backlinks';
 const freeDirectories=[
+  {key:'rssamp',id:'rss',name:'RSSAmp',entry:'https://rssamp.com/submit',docs:'/llms.txt',
+    github:'https://github.com/profullstack/rssamplifier.com',quality:'样例 Dofollow · 行业文章配图 · 详细介绍',
+    note:'制造商可收录包装技术文章。授权后公开一份固定的 RSS 订阅源，含官网、原文链接、封面和摘要。平台收到订阅源网址及通知邮箱，可转载内容并发送收录通知。展示效果以公开页为准。'},
   {key:'azn8',id:'azn8',name:'AZN8',entry:'https://azn8.com/submit',docs:'/docs/agents',
     github:'https://github.com/theshubh77/awesome-saas-directories',quality:'Dofollow · 自动截图 · 4,000 字符',
     note:'仅限真实软件、工具和初创项目。平台公开产品资料，自动提取图标，截图功能开启时异步生成预览。仅用已绑定账号，已有记录或无法查重时停止。'},
@@ -1762,6 +1767,7 @@ const freeDirectories=[
     note:'仅适用于营销工具。只发送首页网址，平台会读取公开页面并审核，可能使用跳转链接。'}
 ];
 const profileFields={
+  rss:{name:90,description:1500},
   azn8:{categories:{saas:'SaaS','developer-tools':'开发工具',productivity:'效率',marketing:'营销',ai:'人工智能',domains:'域名',marketplace:'交易平台',analytics:'分析',design:'设计',sales:'销售','customer-support':'客服',finance:'金融',education:'教育',security:'安全','no-code':'无代码',other:'其他'},name:80,tagline:160,description:4000,minTagline:10,minDescription:80},
   promote:{categories:{business:'商业',ecommerce:'电子商务',saas:'SaaS','dev-tool':'开发工具','mobile-app':'移动应用','open-source':'开源',content:'内容',design:'设计',community:'社区',nonprofit:'非营利',other:'其他'},name:60,tagline:120,description:2000,minTagline:10,minDescription:80},
   tech:{categories:{business:'商业与金融',productivity:'效率',developer:'开发',creative:'创意设计',communication:'通信',ai:'人工智能',utilities:'实用工具',games:'游戏',other:'其他'},name:100,tagline:150,description:2000,minTagline:10,minDescription:80},
@@ -1799,7 +1805,61 @@ const profileFields={
     name:120,description:2000
   }
 };
+function articleFields(card,saved,prefix){
+  const target=state.project.url,project_id=pid,pack=target==='https://mewepak.com/';
+  const box=el('div',undefined,'makerFields');
+  const field=(id,label,type,initial)=>{
+    const wrap=el('label',label),node=el(type);
+    node.id=prefix+'rss-'+id;node.value=initial||'';node.required=true;
+    node.oninput=()=>node.setCustomValidity('');
+    wrap.append(node);box.append(wrap);return node;
+  };
+  const name=field('name','栏目名称','input',pack?'Mewepak Flexible Packaging Guides':saved?.name);
+  const desc=field('description','栏目详细介绍 · 150–1,500 字符','textarea',pack?
+    'Mewepak publishes practical guides for food brands and coffee roasters choosing custom flexible packaging. Explore how coffee packaging affects freshness, compare stand-up pouch formats, and identify the product, filling and storage details to discuss before requesting printed samples.':saved?.description);
+  name.maxLength=90;desc.rows=5;desc.maxLength=1500;
+  const links=field('links','官网原文 · 每行一个网址，最多三篇','textarea',pack?
+    target+'coffee-packaging-preserving-freshness-flavor/\n'+target+'how-to-choose-the-right-stand-up-pouch-for-your-product/':'');
+  links.rows=4;
+  const view=el('div',undefined,'rssPreview'),accept=el('input'),label=el('label','我有权转载这些图文，同意投递时由 Linkwork 公开托管这份订阅源。');
+  accept.id=prefix+'rss-consent';accept.type='checkbox';accept.required=true;label.prepend(accept);label.hidden=true;
+  let items=[];
+  const reset=()=>{items=[];accept.checked=false;label.hidden=true;view.replaceChildren()};
+  links.addEventListener('input',reset);
+  for(const f of [name,desc])f.addEventListener('input',()=>{accept.checked=false});
+  const read=btn('读取原文与封面 · 仅预览',async()=>{
+    reset();links.dispatchEvent(new Event('input',{bubbles:true}));
+    const value=links.value;
+    const out=await api('rssamp/preview',{target,project_id,links:value.split(/\s+/).filter(Boolean)});
+    if(value!==links.value)return;
+    items=out.articles;
+    for(const a of items){
+      const part=el('div');
+      part.append(link(a.link,a.title+' ↗'));
+      if(pack&&a.image.startsWith(target)){
+        const img=el('img');img.src=a.image;img.alt=a.title;img.referrerPolicy='no-referrer';img.loading='lazy';
+        img.style.cssText='display:block;width:100%;max-width:380px;height:auto;margin:10px 0;border-radius:8px';
+        part.append(img);
+      }
+      part.append(el('p',a.summary,'hint'),link(a.image,'查看原图 ↗'));view.append(part);
+    }
+    label.hidden=false;
+  });
+  read.id=prefix+'rss-preview';read.type='button';
+  box.append(read,view,label);card.append(box);
+  return lookup=>{
+    if(lookup)return {};
+    if(!items.length){message('请先读取原文与封面。',true);read.focus();return}
+    for(const [input,min] of [[name,3],[desc,150]]){
+      input.setCustomValidity(input.value.trim().length<min||/[<>@\r\n]/.test(input.value)?'请填写至少 '+min+' 字符的单段公开文字，勿含邮箱或标签。':'');
+      if(!input.reportValidity())return;
+    }
+    if(!accept.reportValidity())return;
+    return {name:name.value.trim(),description:desc.value.trim(),articles:items,publishFeed:true};
+  };
+}
 function directoryFields(card,site,saved,prefix=''){
+  if(site.id==='rss')return articleFields(card,saved,prefix);
   const {id}=site,spec=profileFields[id];
   const fields={},group=el('div',undefined,'makerFields');
   const config=[['name','产品名称','input',2]];
@@ -1929,13 +1989,15 @@ function directoryFields(card,site,saved,prefix=''){
 }
 function profileLines(site,data){
   if(!data)return [];
+  if(site.id==='rss')return [data.name,data.description,...(data.articles||[]).flatMap(a=>[a.title,a.link,a.summary,'配图 '+a.image])];
   return [data.name+(data.category?' · '+data.category:'')+(site.id==='maker'?(data.platform==='physical'?' · 付费实体产品':' · 免费网页工具'):''),
     site.id==='listed'?'公开路径　https://listedstartups.com/products/'+data.slug:'',
     data.builder?'建站方式　'+builderOptions[data.builder]:'',data.tagline,site.id==='kit'?'推荐理由　'+data.description:data.description,data.logo?'公开品牌图　'+data.logo:''].filter(Boolean);
 }
 function directoryInfo(site,item){
   const lines=[site.note,...profileLines(site,item.profile)];
-  if(item.email)lines.push((['kit','signal','elif','neuron'].includes(site.id)?'联系邮箱 ':'管理邮箱 ')+item.email+'（平台保存，不公开）');
+  if(site.id==='rss')lines.push('通知邮箱 '+item.email+'（不写入订阅源）');
+  else if(item.email)lines.push((['kit','signal','elif','neuron'].includes(site.id)?'联系邮箱 ':'管理邮箱 ')+item.email+'（平台保存，不公开）');
   return lines;
 }
 function reviewDirectories(selection,target,due){
@@ -2217,6 +2279,13 @@ function drawListing(box,aut,target,site){
     card.append(el('p',r?.task_detail||'已核验该目录中的公开链接。','hint'));
     for(const line of profileLines(site,saved))card.append(el('p',line,'hint'));
     if(listing)card.append(link(listing,'查看公开详情页 ↗'));
+    if(id==='rss'&&parseRecord(r?.preview_json).feedKey&&parseRecord(r?.outcome_json).source!=='rejected'){
+      const key=parseRecord(r.preview_json).feedKey;
+      card.append(link(location.origin+'/industry-feed/'+key+'.xml','打开公开订阅源 ↗'),btn('停止托管',async()=>{
+        if(!confirm('停止后平台无法再读取该订阅源。已转载的内容可能继续保留。'))return;
+        await api('rssamp/withdraw',{project_id,task_id:r.task_id,confirm:true});await load();
+      }));
+    }
     if(asset?.attr)card.append(el('p','实测链接属性 · '+(asset.attr==='follow'?'Dofollow':asset.attr),'hint'));
     if(['listicle','techtools','promoteindex'].includes(key)&&r?.attempt_at&&parseRecord(r.outcome_json).has_receipt){
       const download=btn('下载管理凭证',async()=>{
@@ -2264,8 +2333,9 @@ function drawListing(box,aut,target,site){
   if(key==='develif')info.append(' · ',link(entry+'terms','提交条款 ↗'));
   const needsEmail=!noMail.has(id);
   if(needsEmail){
-    if(id!=='kit')info.append(' · ',link(new URL('/privacy',entry).href,'隐私政策 ↗'));
-    info.append(' 邮箱由平台保存，不公开展示。');
+    if(id==='rss')info.append(' 通知邮箱不写入订阅源。');
+    else if(id!=='kit')info.append(' · ',link(new URL('/privacy',entry).href,'隐私政策 ↗'));
+    if(id!=='rss')info.append(' 邮箱由平台保存，不公开展示。');
   }
   card.append(el('p','收录首页 '+target,'hint'),info);
   if(r?.task_state==='ready'&&r.task_detail)card.append(el('p',r.task_detail,'hint'));
@@ -2379,6 +2449,7 @@ function promoEditor(box){
   const ranked=new Map(allRecommendations().map((r,i)=>[r.url,i]));
   if(/包装与印刷|制造与供应/.test(state.report?.profile?.industry||''))ranked.set('https://develif.com/',-1);
   ranked.set('https://azn8.com/submit',-4);ranked.set('https://listicle.fulinlabs.com/submit',-3);ranked.set('https://promoteindex.com/agents',-2);
+  if(state.project.manufacturer)ranked.set('https://rssamp.com/submit',-5);
   const list=[...promoSites].sort((a,b)=>(ranked.get(a.entry)??100)-(ranked.get(b.entry)??100));
   const held=[];
   for(const site of list){
@@ -2393,7 +2464,7 @@ function promoEditor(box){
     pick.type='checkbox';pick.id='promo-'+id;
     const needsEmail=!noMail.has(id);
     const needsProfile=!!profileFields[id];
-    label.append(pick,el('strong',name),el('small',needsProfile?'需公开文案'+(needsEmail?'及邮箱':''):needsEmail?'首页和邮箱':'仅首页'));
+    label.append(pick,el('strong',name),el('small',id==='rss'?'图文订阅源和通知邮箱':needsProfile?'需公开文案'+(needsEmail?'及邮箱':''):needsEmail?'首页和邮箱':'仅首页'));
     card.append(label);
     if(site.quality)card.append(el('small',site.quality));
     card.append(form);form.hidden=true;
@@ -2563,7 +2634,7 @@ function drawAutomation(){
     box.append(el('h3','可自动提交的免费目录'),availability,options);
     const focus=el('div',undefined,'row');
     focus.append(el('strong','图文与链接属性'));
-    for(const id of ['listicle','azn8','elif','promote','tech']){
+    for(const id of ['rss','listicle','azn8','elif','promote','tech']){
       const site=freeDirectories.find(s=>s.id===id);
       const jump=el('button',site.name+' · '+site.quality.split(' · ')[0]);
       jump.type='button';jump.onclick=()=>{

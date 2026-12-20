@@ -19,6 +19,9 @@ urls.set('https://postlaunchkit.com/api/v1/projects?q=Supplier%20Studio',
   ()=>Response.json({count:0,results:[],next:null}));
 const website='https://app.example.org/';
 const supplier='https://supplier.example.org/';
+urls.set(supplier+'guide/',()=>page('Choosing coffee packaging', 'Practical coffee packaging information for roasters comparing barrier materials and sample dimensions before an order. '.repeat(2),
+  '<meta property="og:image" content="/bag.webp">'));
+urls.set(supplier+'bag.webp',()=>new Response('image',{headers:{'Content-Type':'image/webp'}}));
 urls.set('https://factory.example.org/',()=>page('Custom Flexible Packaging Manufacturer','Custom printed packaging.',
   '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization"}</script>'));
 urls.set('https://mewepackaging.com/',()=>page('Custom Flexible Packaging Manufacturer | Mewepak','Custom printed packaging.'));
