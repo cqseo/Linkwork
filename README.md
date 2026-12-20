@@ -1,8 +1,10 @@
-# Linkwork v0.38 · 自用外链工作台
+# Linkwork v0.38.1 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
 
 ## v0.38 全自动推广
+
+可选迁移 `0022_promotion_day_limits.sql` 支持管理员为某一批次按北京时间指定单日上限（6–8 次）。仅在当天对该批次生效，与原有投递共用当天计数。次日自动恢复原计划。变更批次不继承额度，调高额度不会增加平台或重试已处理的渠道。
 
 Makeroo、PostLaunchKit、Listed Startups 可选填官网同域的公开品牌图片网址（PNG、JPG、WebP 或 GIF，无查询参数），预览中列出实际发送的地址。附图申请优先处理。是否保存和展示图片由平台决定。Listed Startups 可选软包装分类。Makeroo 需明确选择免费网页工具或付费实体产品，实体产品不会提交软件平台标签。
 

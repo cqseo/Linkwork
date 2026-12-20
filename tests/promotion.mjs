@@ -155,3 +155,32 @@ async function setup(){
   assert.equal(posts().length,2);
 }
 console.log('Promotion: grants, daily caps, duplicate lookups, cancellation races, isolation, encrypted fields and no replay passed');
+{
+  const {api,start,read,db,posts,tick,stop}=await setup();
+  await start({daily:5});
+  const revision=(await read()).promotion.revision;
+  const run=()=>api('promotion/run',{...project,confirm:true,permission:true,revision});
+  for(let n=0;n<5;n++)db.prepare("INSERT INTO promotion_log(reservation,project_id,revision,entry,kind) VALUES (?,1,'prior',?,'attempt')").run('n'+n,'e'+n);
+  const set=db.prepare("INSERT INTO promotion_day_limits VALUES(?,date('now','+8 hours',?),?)");
+  assert.throws(()=>set.run(revision,'0 days',9));
+  set.run(revision,'-1 day',8);
+  await run();assert.equal(posts().length,0);
+  set.run(revision,'0 days',8);
+  assert.equal((await read()).promotion.daily,8);
+  assert.equal((await run()).processed,2);
+  assert.equal((await run()).processed,1);
+  await tick();
+  const p=(await read()).promotion;
+  assert.equal(posts().length,3);assert.equal(p.today.used,8);assert.equal(p.remaining,0);assert.equal(p.baseDaily,5);
+  db.exec("UPDATE promotion_day_limits SET day=date('now','+8 hours','-2 days') WHERE day=date('now','+8 hours')");
+  assert.equal((await read()).promotion.daily,5);
+  await stop();
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM promotion_day_limits').get().n,0);
+}
+{
+  const {start,read,db,posts,tick}=await setup();
+  db.exec('DROP TABLE promotion_day_limits');
+  await start();await tick();
+  assert.equal((await read()).promotion.daily,1);assert.equal(posts().length,1);
+}
+console.log('Temporary allowance: 5 prior attempts, 3 distinct grants, scheduled deduplication, expiry, cancellation and pre-migration fallback passed');

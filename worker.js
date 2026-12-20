@@ -2908,6 +2908,16 @@ function promotionItem(pr,item){
   if(Object.keys(item).some(k=>!allowed.includes(k)))throw Error('存在未经核对的投递字段');
   return {site,cfg,draft};
 }
+// Only a matching plan revision and Beijing calendar date can raise the cap.
+// Retain the original signed limit for validation and deployments before 0022.
+async function promotionLimit(db,plan){
+  if(!plan)return;
+  try{
+    const extra=await db.prepare("SELECT daily FROM promotion_day_limits WHERE revision=? AND day=date('now','+8 hours')").bind(plan.revision).first();
+    if(extra&&Number.isInteger(extra.daily)&&extra.daily>plan.daily&&extra.daily<=8)return extra.daily;
+  }catch(e){if(!/no such table: (?:main\.)?promotion_day_limits/i.test(String(e)))throw e}
+  return plan.daily;
+}
 async function promotionStatus(db,pr){
   try{
     const plan=await db.prepare('SELECT entries,daily,created,target,revision FROM promotion_plans WHERE project_id=?').bind(pr.id).first();
@@ -2929,7 +2939,7 @@ async function promotionStatus(db,pr){
     const entries=plan?JSON.parse(plan.entries):[];
     const today=days.get(logs.find(r=>r.today)?.day)||{used:0,existing:0,blocked:0,verified:0,pending:0,attention:0};
     const recent=logs.slice(0,12).map(r=>({entry:r.entry,kind:r.kind,state:r.state,detail:r.task_detail||r.detail,at:r.created}));
-    return {enabled:!!plan,revision:plan?.revision,entries,daily:plan?.daily,created:plan?.created,remaining:entries.filter(e=>!done.has(e)).length,
+    return {enabled:!!plan,revision:plan?.revision,entries,daily:await promotionLimit(db,plan),baseDaily:plan?.daily,created:plan?.created,remaining:entries.filter(e=>!done.has(e)).length,
       todo:entries.filter(e=>!done.has(e)),today,days:[...days.values()].slice(0,7),recent};
   }catch(e){if(noPromotion(e))return null;throw e}
 }
@@ -2991,7 +3001,11 @@ async function promotionAction(env,op,p){
   return {enabled:true,count:items.length};
 }
 
-async function reservePromotion(db,job,pr,plan,site,kind,draft){
+async function reservePromotion(db,job,pr,plan,site,kind,draft,limit){
+  // Recheck any temporary allowance atomically at reservation, after the lookup.
+  const cap=limit>plan.daily
+    ? "COALESCE((SELECT MIN(daily,8) FROM promotion_day_limits WHERE revision=a.revision AND day=date('now','+8 hours')),a.daily)"
+    : 'a.daily';
   const nonce=crypto.randomUUID(),pid=pr.id;
   // Every write is conditional on this batch's unique reservation. No
   // pre-existing task may be taken over, including revoked one-shot tasks.
@@ -3000,7 +3014,7 @@ async function reservePromotion(db,job,pr,plan,site,kind,draft){
     JOIN project_automation j ON j.project_id=p.id WHERE p.id=? AND p.url=a.target AND a.target=?
     AND p.title IS ? AND p.description IS ? AND p.topics IS ?
     AND a.revision=? AND a.daily=? AND a.payload=? AND j.enabled=1 AND j.claim=? AND j.lease>CURRENT_TIMESTAMP
-    AND (?!='attempt' OR (SELECT count(*) FROM promotion_log WHERE project_id=p.id AND day=date('now','+8 hours') AND kind='attempt')<a.daily)
+    AND (?!='attempt' OR (SELECT count(*) FROM promotion_log WHERE project_id=p.id AND day=date('now','+8 hours') AND kind='attempt')<${cap})
     AND NOT EXISTS(SELECT 1 FROM platform_attempts WHERE platform=? AND host=?)
     AND NOT EXISTS(SELECT 1 FROM resources r LEFT JOIN tasks t ON t.resource_id=r.id WHERE r.project_id=p.id AND r.url=?
       AND (t.id IS NOT NULL OR r.category!='directory' OR r.fee!='free'))
@@ -3037,12 +3051,12 @@ async function runPromotion(env,job,pr,slots,revision=null){
   if(!plan||!plan.payload||plan.target!==pr.url||!slots)return [];
   if(revision!==null&&plan.revision!==revision)return [];
   const status=await promotionStatus(db,pr);
-  if(!status.remaining||status.today.used>=plan.daily)return [];
+  if(status.revision!==plan.revision||!status.remaining||status.today.used>=status.daily)return [];
   const cipher=await receiptCipher(env.ADMIN_TOKEN,pid,plan.revision,pr.url,'promotion');
   const sealed=await cipher.open(JSON.parse(plan.payload)),items=JSON.parse(sealed.token);
   if(sealed.id!==plan.daily||JSON.stringify(items.map(i=>i.entry))!==plan.entries)throw Error('授权已变化');
   const results=[];
-  let left=plan.daily-status.today.used;
+  let left=status.daily-status.today.used;
   for(const item of items){
     if(!left||results.length>=Math.min(2,slots))break;
     if(!status.todo.includes(item.entry))continue;
@@ -3063,7 +3077,7 @@ async function runPromotion(env,job,pr,slots,revision=null){
       }else existing=await listingLookup(cfg,draft.profile);
       const kind=existing?'existing':'attempt';
       reason='授权范围、渠道或任务状态改变，请核对已有申请。';
-      tid=await reservePromotion(db,job,pr,plan,site,kind,draft);
+      tid=await reservePromotion(db,job,pr,plan,site,kind,draft,status.daily);
       if(!tid)throw Error('任务、上限或渠道状态变化');
       const task={id:tid,project_id:pid,claim:job.claim};
       let result;
@@ -3253,7 +3267,7 @@ export default {async scheduled(event,env,ctx){
   ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
 if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.38',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.38.1',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
