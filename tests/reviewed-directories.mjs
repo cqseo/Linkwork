@@ -162,3 +162,9 @@ for(const fail of [result({...dry,would_flag:true}),result({ok:true}),result({er
   assert.deepEqual(posts().map(r=>r.u),[kitSend,check,send]);
 }
 console.log('PostLaunchKit and LaunchSignal: separate consent, dry runs, private receipts, approval and public proof, no duplicate posts');
+{
+  const {queue,tick,posts}=await setup();
+  const logo=target+'images/brand.webp';
+  await queue([{...kit,profile:{...kit.profile,logo}}]);await tick();
+  assert.equal(JSON.parse(posts()[0].options.body).logo_url,logo);
+}

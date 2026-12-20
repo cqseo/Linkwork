@@ -138,3 +138,14 @@ async function setup(){
   assert.equal(posts().length,2);await clean();
 }
 console.log('built.indie and Makeroo passed: field isolation, duplicates, category pagination, public proof, private receipts, and mixed scheduled jobs');
+{
+  const {queue,tick,posts}=await setup();
+  const photo={...profile,pricing:'paid',platform:'physical',logo:target+'brand.png'};
+  for(const logo of ['https://elsewhere.org/a.jpg',target+'token.png?key=123',target+'../other.jpg',target+'file.svg'])
+    await queue('makeroo',{profile:{...photo,logo}},400);
+  await queue('makeroo',{profile:photo});await tick();
+  const sent=JSON.parse(posts()[0].options.body);
+  assert.equal(sent.logoUrl,photo.logo);
+  assert.equal(sent.pricing,'paid');
+  assert(!('platforms' in sent));
+}

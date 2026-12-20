@@ -88,3 +88,12 @@ for(const response of [reply({},409),()=>{throw Error('lost')},
   assert.equal((await data()).assets.length,1);assert.equal(posts().length,1);
 }
 console.log('Listed Startups: exact opt-in, read-only duplicate checks, legacy guide, uncertain receipt and direct link evidence');
+{
+  const {api,tick,posts}=await setup();
+  const logo=target+'icon.png';
+  await api('listedstartups/queue',{...params,profile:{...profile,category:'Flexible Packaging',logo}});
+  await tick();
+  const data=JSON.parse(posts()[0].options.body).listing;
+  assert.equal(data.logo,logo);
+  assert.deepEqual(data.categories,['Flexible Packaging']);
+}

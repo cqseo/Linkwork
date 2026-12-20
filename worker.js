@@ -1878,7 +1878,7 @@ function refreshListedGuide(row){
   }
   return row;
 }
-const listedCategories=['Image Tools','Design Tools','Developer Tools','Productivity','Utilities','Social Media'];
+const listedCategories=['Flexible Packaging','Image Tools','Design Tools','Developer Tools','Productivity','Utilities','Social Media'];
 const listedSlug=s=>typeof s==='string'&&s.length>=2&&s.length<=80&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s);
 function listedProfile(p,check=false){
   const fields=['name','category','slug','tagline','description'];
@@ -1895,7 +1895,7 @@ function listedId(cfg,item,profileUrl){
   return slug;
 }
 async function listedLookup(cfg,profile){
-  const {name,slug}=listedProfile(profile,true);
+  const {name,slug}=listedProfile({name:profile?.name,slug:profile?.slug},true);
   for(const term of new Set([cfg.host,name,slug])){
     const query='listings?listing_type=product&view=compact&limit=20&q='+encodeURIComponent(term);
     const {status,data}=await listingJson(cfg,query);
@@ -2162,9 +2162,9 @@ const makerCategories=['developer-tools','ai','productivity','design','marketing
 function makerProfile(profile){
   const valid=(s,min,max)=>typeof s==='string'&&s.trim()===s&&s.length>=min&&s.length<=max&&!/[\x00-\x1f\x7f]/.test(s);
   if(!profile||!valid(profile.name,2,60)||!valid(profile.tagline,5,100)||!valid(profile.description,20,2000)||
-    !makerCategories.includes(profile.category)||profile.pricing!=='free'||profile.platform!=='web'||
+    !makerCategories.includes(profile.category)||!(profile.pricing==='free'&&profile.platform==='web'||profile.pricing==='paid'&&profile.platform==='physical')||
     Object.keys(profile).some(k=>!['name','tagline','description','category','pricing','platform'].includes(k)))
-    throw Error('请核对免费网页产品的名称、标语、简介和分类');
+    throw Error('请核对产品名称、介绍、分类、定价和产品类型');
   const {name,tagline,description,category,pricing,platform}=profile;
   return {name,tagline,description,category,pricing,platform};
 }
@@ -2258,26 +2258,34 @@ function listingDraft(cfg,p){
   if(!['builtindie','listedstartups','seventhfeed','listicle'].includes(cfg.key))draft.email=managementEmail(p.email);
   if(['listicle','neuronfeed'].includes(cfg.key))draft.profile=catalogProfile(cfg,p.profile);
   if(cfg.key==='develif')draft.profile=elifProfile(p.profile);
-  if(cfg.key==='listedstartups')draft.profile=listedProfile(p.profile);
-  if(cfg.key==='makeroo')draft.profile=makerProfile(p.profile);
-  if(['postlaunchkit','launchsignal'].includes(cfg.key))draft.profile=productProfile(cfg,p.profile);
+  if(['listedstartups','makeroo','postlaunchkit'].includes(cfg.key)){
+    const {logo,...profile}=p.profile||{};
+    draft.profile=cfg.key==='listedstartups'?listedProfile(profile):cfg.key==='makeroo'?makerProfile(profile):productProfile(cfg,profile);
+    if(logo!==undefined){
+      if(typeof logo!=='string'||logo.length>512||!logo.startsWith(cfg.target)||
+        !/^[a-zA-Z0-9_./-]+\.(png|jpe?g|webp|gif)$/i.test(logo.slice(cfg.target.length))||
+        new URL(logo).href!==logo)throw Error('品牌图必须为项目官网下的公开图片，不含参数');
+      draft.profile.logo=logo;
+    }
+  }
+  if(cfg.key==='launchsignal')draft.profile=productProfile(cfg,p.profile);
   return draft;
 }
 function listingPayload(cfg,draft){
   const url=cfg.target;
   if(['builtindie','seventhfeed'].includes(cfg.key))return {url};
   if(cfg.key==='curlship')return {url,email:draft.email};
-  const {name,tagline,description,category,pricing,platform}=draft.profile;
+  const {name,tagline,description,category,pricing,platform,logo}=draft.profile;
   if(cfg.key==='listicle')return {url,name,tagline,description,categories:[category]};
   if(cfg.key==='neuronfeed')return {website:url,name,tagline,description,contactEmail:draft.email};
   if(cfg.key==='develif')return {url,email:draft.email,name,description,category,locale:'en'};
   if(cfg.key==='listedstartups')return {
-    listing:{listing_type:'product',name,slug:draft.profile.slug,tagline,description,url,categories:[category],type_data:{}},
+    listing:{listing_type:'product',name,slug:draft.profile.slug,tagline,description,url,categories:[category],type_data:{},...(logo?{logo}:{})},
     attribution:{agent_name:'Linkwork'}
   };
-  if(cfg.key==='postlaunchkit')return {url,name,one_liner:tagline,why_try:description,category,contact:draft.email};
+  if(cfg.key==='postlaunchkit')return {url,name,one_liner:tagline,why_try:description,category,contact:draft.email,...(logo?{logo_url:logo}:{})};
   if(cfg.key==='launchsignal')return {url,name,description,category,email:draft.email};
-  return {url,name,tagline,description,category,pricing,platforms:[platform],makerEmail:draft.email};
+  return {url,name,tagline,description,category,pricing,...(platform==='web'?{platforms:['web']}:{}),makerEmail:draft.email,...(logo?{logoUrl:logo}:{})};
 }
 function validListing(cfg,value){
   if(cfg.key==='seventhfeed')return value===cfg.host;
@@ -2921,7 +2929,7 @@ async function promotionStatus(db,pr){
     const entries=plan?JSON.parse(plan.entries):[];
     const today=days.get(logs.find(r=>r.today)?.day)||{used:0,existing:0,blocked:0,verified:0,pending:0,attention:0};
     const recent=logs.slice(0,12).map(r=>({entry:r.entry,kind:r.kind,state:r.state,detail:r.task_detail||r.detail,at:r.created}));
-    return {enabled:!!plan,entries,daily:plan?.daily,created:plan?.created,remaining:entries.filter(e=>!done.has(e)).length,
+    return {enabled:!!plan,revision:plan?.revision,entries,daily:plan?.daily,created:plan?.created,remaining:entries.filter(e=>!done.has(e)).length,
       todo:entries.filter(e=>!done.has(e)),today,days:[...days.values()].slice(0,7),recent};
   }catch(e){if(noPromotion(e))return null;throw e}
 }
@@ -2929,6 +2937,22 @@ async function promotionAction(env,op,p){
   const db=env.DB,pid=id(p.project_id);
   const pr=await db.prepare('SELECT * FROM projects WHERE id=?').bind(pid).first();
   if(!pr||pr.url!==p.target||p.confirm!==true)throw Error('请重新核对当前项目和授权');
+  if(op==='run'){
+    if(typeof p.revision!=='string'||!p.revision||p.permission!==true||researchOnly(env,pr.url)||
+      Object.keys(p).some(k=>!['target','project_id','confirm','permission','revision'].includes(k)))throw Error('请重新确认本批授权');
+    const claim=crypto.randomUUID();
+    const job=await db.prepare(`UPDATE project_automation SET claim=?,lease=datetime('now','+5 minutes')
+      WHERE project_id=? AND enabled=1 AND (lease IS NULL OR lease<=CURRENT_TIMESTAMP)
+      AND EXISTS(SELECT 1 FROM promotion_plans WHERE project_id=? AND target=? AND revision=? AND payload!='')
+      RETURNING project_id,claim`).bind(claim,pid,pid,pr.url,p.revision).first();
+    if(!job)throw Error('计划已变化、已完成或正在运行，请刷新工作台');
+    try{
+      const results=await runPromotion(env,job,pr,2,p.revision);
+      return {processed:results.length};
+    }finally{
+      await db.prepare('UPDATE project_automation SET claim=NULL,lease=NULL WHERE project_id=? AND claim=?').bind(pid,claim).run();
+    }
+  }
   if(op==='stop'){
     await db.prepare('DELETE FROM promotion_plans WHERE project_id=? AND target=?').bind(pid,pr.url).run();
     return {enabled:false};
@@ -3005,12 +3029,13 @@ async function reservePromotion(db,job,pr,plan,site,kind,draft){
   if(!result[0].meta.changes)return null;
   return (await db.prepare('SELECT task_id FROM promotion_log WHERE reservation=?').bind(nonce).first()).task_id;
 }
-async function runPromotion(env,job,pr,slots){
+async function runPromotion(env,job,pr,slots,revision=null){
   const db=env.DB,pid=pr.id;
   let plan;
   try{plan=await db.prepare('SELECT * FROM promotion_plans WHERE project_id=?').bind(pid).first()}
   catch(e){if(noPromotion(e))return [];throw e}
   if(!plan||!plan.payload||plan.target!==pr.url||!slots)return [];
+  if(revision!==null&&plan.revision!==revision)return [];
   const status=await promotionStatus(db,pr);
   if(!status.remaining||status.today.used>=plan.daily)return [];
   const cipher=await receiptCipher(env.ADMIN_TOKEN,pid,plan.revision,pr.url,'promotion');
@@ -3228,7 +3253,7 @@ export default {async scheduled(event,env,ctx){
   ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
 if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 if(path==='/robots.txt')return new Response('User-agent: *\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.37',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.38',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);

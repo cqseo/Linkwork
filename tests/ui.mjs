@@ -462,7 +462,7 @@ async function walkthrough(){
   ui('maker-name').value='Supplier Studio';ui('maker-category').value='design';
   ui('makerCheck').click();
   await until(()=>!ui('projects').disabled&&ui('makerResult').textContent.includes('按名称和分类'),'Makeroo lookup with no contact');
-  ui('maker-tagline').value='Simple design tools';
+  ui('maker-kind').value='web';ui('maker-tagline').value='Simple design tools';
   ui('maker-description').value='Create custom artwork for a shop in a web browser.';
   ui('makerEmail').value='review@supplier.example.org';
   await widthCheck('free directory cards');
@@ -650,6 +650,7 @@ async function walkthrough(){
   await widthCheck('promotion review');
   ui('promoAllow').click();ui('promoStart').click();
   await until(()=>!ui('projects').disabled&&ui('promoStop'),'enabled promotion');
+  expect(ui('promoRun')&&ui('promoRun').textContent==='立即执行本批','dedicated promotion run');
   expect(ui('autoToggle').textContent==='关闭定时运行'&&!ui('promotionPanel').textContent.includes('office@'),'activation and private fields');
   ui('promoStop').click();
   await until(()=>!ui('projects').disabled&&ui('promoConfigure'),'revoked');

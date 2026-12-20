@@ -136,4 +136,22 @@ async function setup(){
   assert.equal(posts().length,1);
   assert.equal((await read()).promotion.remaining,1);
 }
+{
+  const {api,start,read,stop,db,posts,tick,env}=await setup();
+  await start({daily:2,items:[{entry:indie},{entry:nhs}]});
+  const revision=(await read()).promotion.revision;
+  const params={...project,confirm:true,permission:true,revision};
+  const run=(extra={},code=200)=>api('promotion/run',{...params,...extra},code);
+  for(const invalid of [{revision:'stale'},{permission:false},{target:'https://other.org/'},{items:[]},{confirm:false}])await run(invalid,400);
+  env.RESEARCH_ONLY_DOMAINS=host;
+  await run({},400);delete env.RESEARCH_ONLY_DOMAINS;
+  const due=()=>db.prepare('SELECT next_run FROM project_automation WHERE project_id=1').get().next_run;
+  const before=due();
+  assert.equal(posts().length,0);
+  assert.equal((await run()).processed,2);
+  assert.equal(due(),before);
+  assert.equal((await read()).promotion.remaining,0);
+  await run({},400);await tick();await stop();await run({},400);
+  assert.equal(posts().length,2);
+}
 console.log('Promotion: grants, daily caps, duplicate lookups, cancellation races, isolation, encrypted fields and no replay passed');
