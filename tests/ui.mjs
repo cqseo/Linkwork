@@ -528,6 +528,10 @@ async function walkthrough(){
   const runway=ui('launchFreePanel');
   expect(runway.querySelector('a[href="https://launchfree.io/submit.html"]')&&!runway.querySelector('img')&&
     !runway.textContent.includes('Mewepak'),'LaunchFree panel isolates the manufacturing project');
+  const seo=ui('seoListingPanel');
+  expect(seo.querySelector('a[href="https://seolisting.io/add-listing"]')&&!seo.querySelector('textarea')&&
+    !seo.textContent.includes('Mewepak'),'SEO Listing draft is isolated by project');
+  expect(ui('assistedDirectories').querySelector('input[aria-label="TradersCity 公开详情页"]'),'TradersCity product review');
   const assisted=ui('assistedDirectories');
   expect(['LinkCentre','Viesearch','TuringLinks','Vellum','PromoteIndex'].every(name=>assisted.querySelector('input[aria-label="'+name+' 公开详情页"]'))&&
     !assisted.querySelector('input[type=checkbox]')&&assisted.querySelector('a[href="https://www.linkcentre.com/industry-manufacturing/packaging/"]'),'assisted sources stay separate from automatic submissions');
@@ -699,8 +703,11 @@ async function walkthrough(){
   await until(()=>!ui('projects').disabled&&ui('promoConfigure'),'revoked');
   expect(ui('autoToggle').textContent==='关闭定时运行','stopping promotion preserves checks');
   ui('planSuppliers').click();
-  await until(()=>!ui('indWorkspace').hidden&&ui('indFilter').value==='suppliers'&&ui('indRows').textContent.includes('Factodex'),'supplier shortcut');
+  await until(()=>!ui('indWorkspace').hidden&&ui('indFilter').value==='suppliers'&&ui('indRows').textContent.includes('TradersCity'),'supplier shortcut');
   expect(!ui('indRows').textContent.includes('Packaging of the World'),'exclude press from suppliers');
+  ui('indQuery').value='factodex.com';ui('indQuery').dispatchEvent(new Event('input'));
+  expect(ui('indRows').textContent.includes('Factodex'),'supplier accessible across pages');
+  ui('indQuery').value='';ui('indQuery').dispatchEvent(new Event('input'));
   all('[data-tab=overview]')[0].click();
   await search('mewepackaging.com');
   all('[data-tab=industry]')[0].click();

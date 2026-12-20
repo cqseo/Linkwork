@@ -564,7 +564,7 @@ function publicCandidate(value){
   }catch{return null}
 }
 const linkSeller=/buy backlinks?|sell backlinks?|link farm|guest post packages|backlink packages|cheap backlinks?|link building services|dofollow (backlinks?|directory list)|[0-9]{2,}\+? (free )?(directory submission|guest posting) sites|购买外链|批量外链/i;
-const manualHosts=['launchfree.io','viesearch.com','linkcentre.com','sitesontop.com','safelinku.top','turinglinks.com','rssamp.com','techtools.cz','azn8.com','promoteindex.com','listicle.fulinlabs.com','neuronfeed.com','hypestar.org','develif.com','seventhfeed.com','listedstartups.com','postlaunchkit.com','launchsignal.ai','curlship.com','built.indie.pit.world','makeroo.app','launch.ignlab.net','saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
+const manualHosts=['seolisting.io','traderscity.com','launchfree.io','viesearch.com','linkcentre.com','sitesontop.com','safelinku.top','turinglinks.com','rssamp.com','techtools.cz','azn8.com','promoteindex.com','listicle.fulinlabs.com','neuronfeed.com','hypestar.org','develif.com','seventhfeed.com','listedstartups.com','postlaunchkit.com','launchsignal.ai','curlship.com','built.indie.pit.world','makeroo.app','launch.ignlab.net','saashub.com','playgroundprofessionals.com','ekiten.jp','mytownpage.jp','nextdoor.com','learnlikethis.com','producthunt.com','alternativeto.net','indooradventureparks.org','blooloop.com'];
 function submitRoute(r,target){
   const host=domain(r.url);
   if(r.category!=='directory'||r.fee!=='free'||!r.url.startsWith('https:'))return 'manual';
@@ -2911,6 +2911,7 @@ async function followListing(db,pr,site){
 const IGN_ORIGIN='https://launch.ignlab.net';
 const assistedSites={
   ignlab:{entry:IGN_ORIGIN+'/',label:'Ignlab',page:slug=>IGN_ORIGIN+'/t/'+slug},
+  seolisting:{entry:'https://seolisting.io/add-listing',label:'SEO Listing',page:slug=>'https://seolisting.io/listings/'+slug},
   launchfree:{entry:'https://launchfree.io/submit.html',label:'LaunchFree',page:slug=>'https://launchfree.io/listings/'+slug+'.html'}
 };
 const deliveryQuery="SELECT t.id,t.state,t.updated>=datetime('now','-24 hours') AS fresh,r.project_id,r.url entry,r.entry_verified,r.fee,r.category,r.notes,"+
@@ -3070,14 +3071,14 @@ async function trackReceipt(db,p,key){
   const pid=id(p.project_id),name=clip(p.name,160);
   if(p.confirm!==true||!name||/https?:|[/?#=&]|[a-f0-9]{32}/i.test(name))throw Error('请确认已提交，只填写公开产品名称');
   const {entry,label}=assistedSites[key];
-  const lf=key==='launchfree';
-  if(lf&&(!/^[a-z0-9][a-z0-9 -]{0,89}$/i.test(name)||p.name!==name||
+  const createEntry=key==='launchfree'||key==='seolisting';
+  if(createEntry&&(!/^[a-z0-9][a-z0-9 -]{0,89}$/i.test(name)||p.name!==name||
       Object.keys(p).some(k=>!['project_id','target','name','confirm'].includes(k))))
     throw Error('只需填写回执上的英文项目名称');
-  const rid=lf?null:id(p.id);
+  const rid=createEntry?null:id(p.id);
   const detail='已人工提交，等候 '+label+' 公开直链。回访不会重发。';
   const results=await db.batch([
-    ...(lf?[db.prepare("INSERT OR IGNORE INTO resources(project_id,name,url,category,fee,reason,notes) "+
+    ...(createEntry?[db.prepare("INSERT OR IGNORE INTO resources(project_id,name,url,category,fee,reason,notes) "+
       "SELECT id,?,?,'directory','free','产品图文目录','仅人工。已提交，仅回访公开详情页。' FROM projects WHERE id=? AND url=?")
       .bind(label,entry,pid,p.target)]:[]),
     db.prepare("INSERT OR IGNORE INTO tasks(resource_id,state,detail) SELECT r.id,'pending',? FROM resources r "+
@@ -3163,7 +3164,7 @@ const missingAutomation=e=>/no such table: (?:main\.)?project_automation/i.test(
 function runPoint(at,trigger,s){
   const sent=s.submissions||[];
   const hasReceipts=sent.some(t=>t.directory);
-  const statuses=[s.followup,s.ignlab,s.launchfree,...listingSites.map(site=>s[site.key]),...sent.map(t=>t.state)];
+  const statuses=[s.followup,s.ignlab,s.launchfree,s.seolisting,...listingSites.map(site=>s[site.key]),...sent.map(t=>t.state)];
   return {at,trigger,checked:s.checked||0,added:s.added||0,rechecked:s.rechecked||0,processed:sent.length,
     skipped:sent.filter(t=>t.state==='skipped').length,
     ...(hasReceipts?{accepted:sent.filter(t=>t.directory==='created').length,
@@ -3627,7 +3628,7 @@ if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.42.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.42.1',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -3726,6 +3727,7 @@ if(receiptSite)return json(await directoryReceipt(env,p,receiptSite));
 if(path==='/api/submissions/directories')return json(await queueListings(env,p));
 if(path==='/api/submissions/ignlab-receipt')return json(await trackReceipt(db,p,'ignlab'));
 if(path==='/api/submissions/launchfree-receipt')return json(await trackReceipt(db,p,'launchfree'));
+if(path==='/api/submissions/seolisting-receipt')return json(await trackReceipt(db,p,'seolisting'));
 if(path==='/api/submissions/queue')return json(await scheduleSubmission(db,p));
 if(path==='/api/submissions/cancel'){
   if(p.confirm!==true)throw Error('请确认取消授权');

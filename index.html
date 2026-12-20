@@ -77,7 +77,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 .listingPanel+.listingPanel{margin-top:-13px}
 .lfGallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0;font-size:13px}
 .lfGallery img{display:block;width:100%;aspect-ratio:3/2;object-fit:contain;background:white;border-radius:8px;margin-bottom:6px}
-#launchFreePanel textarea{display:block;width:100%;margin:10px 0}
+#launchFreePanel textarea,#seoListingPanel textarea{display:block;width:100%;margin:10px 0}
 .makerFields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .makerFields .rssPreview{grid-column:1/-1;overflow-wrap:anywhere}
 .makerFields input[type=checkbox]{display:inline;width:16px;margin-right:6px}
@@ -500,7 +500,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1>进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
 <div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="industry"><svg><use href="#i-globe"/></svg>行业推广</button><button data-tab="competitors"><svg><use href="#i-search"/></svg>竞品外链</button><button data-tab="exchanges"><svg><use href="#i-logo"/></svg>友链交换<span class="spacer"></span><small id="navExchanges" style="color:inherit"></small></button><button data-tab="quality"><svg><use href="#i-check"/></svg>资源检查</button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
-<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.42.0 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.42.1 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
 <div id="researchNotice" hidden><strong>仅研究</strong>可筛选渠道、整理草稿和核验公开页面。已停用发布、试填、定时运行和付费扩展。</div>
 <div id="view-overview"><div class="page-intro"><div><div class="eyebrow">Overview</div><h1 style="margin-top:5px">外链工作台</h1><p>发现适合你的网站的推广机会，管理每一条发布成果。</p></div><button id="refresh" class="secondary">刷新数据</button></div>
 <section class="panel welcome" id="addPanel"><div><div class="eyebrow">01 / Website analysis</div><h2>输入网址，生成外链计划</h2><p>分析网站并匹配渠道。选定平台、核对资料并授权后才会对外提交。</p><div class="urlbar"><input id="website" placeholder="https://your-website.com" aria-label="网站网址" inputmode="url"><button id="addProject" class="primary">查找外链 <svg><use href="#i-arrow"/></svg></button></div><div class="discoveryOptions">
@@ -2604,21 +2604,36 @@ function drawPromotion(){
   }
 }
 
-function launchFreePanel(box,target,aut){
-  const project_id=pid,origin='https://launchfree.io',entry=origin+'/submit.html';
+function receiptPanel(box,target,aut,key){
+  const seo=key==='seolisting',brand=seo?'SEO Listing':'LaunchFree';
+  const project_id=pid,origin=seo?'https://seolisting.io':'https://launchfree.io',entry=origin+(seo?'/add-listing':'/submit.html');
   const task=state.resources.find(r=>r.url===entry&&r.task_id);
   const asset=state.assets.find(a=>a.live_url.startsWith(origin+'/listings/')&&a.target_url===target&&a.state==='live');
-  const panel=el('details',undefined,'listingPanel');panel.id='launchFreePanel';
-  const result=asset?(asset.attr==='follow'?'已核验 Dofollow':asset.attr):task?status(task.task_state):'3 张大图 · 1,200 字符';
-  panel.append(el('summary','LaunchFree · '+result),el('p','免费图文投稿，支持制造业。查重后填写官方表单，审核后自动核验直链。链接属性以实际收录页为准。','hint'));
+  const panel=el('details',undefined,'listingPanel');panel.id=seo?'seoListingPanel':'launchFreePanel';
+  const result=asset?(asset.attr==='follow'?'已核验 Dofollow':asset.attr):task?status(task.task_state):seo?'自动提取封面 · 800 字符':'3 张大图 · 1,200 字符';
+  const note=seo?'免费单站投稿。封面来自官网，无法指定产品大图。可选 Other Businesses。平台可能展示官网地址、电话和营业时间。查重并确认条款后再投稿。':'免费图文投稿，支持制造业。查重后填写官方表单，审核后自动核验直链。';
+  panel.append(el('summary',brand+' · '+result),el('p',note+'链接属性以实际收录页为准。','hint'));
   const nav=el('div',undefined,'row');
-  nav.append(link('https://github.com/alexdolbun/um-atl-launch-tracker/blob/main/data/directories.csv','GitHub 来源 ↗'),link(origin+'/','站内查重 ↗'),link(origin+'/terms.html','展示许可 ↗'),link(origin+'/privacy.html','隐私政策 ↗'));
+  const source=seo?'https://github.com/itsryanarmani/skills/blob/main/website-directory-submission/directories.csv':'https://github.com/alexdolbun/um-atl-launch-tracker/blob/main/data/directories.csv';
+  nav.append(link(source,'GitHub 来源 ↗'),link(origin+(seo?'/listings':'/'),'站内查重 ↗'),link(origin+(seo?'/terms':'/terms.html'),seo?'平台条款 ↗':'展示许可 ↗'),link(origin+(seo?'/privacy':'/privacy.html'),'隐私政策 ↗'));
+  if(seo)nav.append(link(origin+'/listings/jagannath-polymers','包装同行样例 ↗'));
   panel.append(nav);
   if(asset)panel.append(link(asset.live_url,'已核验 · '+result+' ↗'));
   else if(task)panel.append(el('strong',task.task_detail||result),el('p',aut.enabled?'每 6 小时只读回访，最久 7 天。实际路径变化时，请在已发布外链中核验公开网址。':'自动检查已暂停。开启后回访，不会重投。','hint'));
   else nav.append(link(entry,'打开官方表单 ↗'));
   const mewe=target==='https://mewepak.com/';
-  if(mewe){
+  if(mewe&&seo){
+    const text=el('textarea');
+    text.readOnly=true;text.rows=7;text.setAttribute('aria-label','SEO Listing 英文介绍');
+    text.value='Mewepak makes custom printed bags, pouches and rollstock film for coffee roasters and food and beverage brands. For roasted coffee, buyers can compare stand-up pouches with flat-bottom bags and plan space for a degassing valve, zipper and top seal. Juice brands can check the spout opening and cap position against their filling equipment. For dried fruit and snacks, film width, print repeat and unwind direction need to match the packing line. Mewepak’s website shows packaging design examples and lets buyers request samples or a quote. A useful brief includes the product, fill weight, pack dimensions, quantity per design and delivery destination.';
+    const copy=el('button','复制英文介绍');
+    copy.type='button';copy.onclick=async()=>{
+      try{await navigator.clipboard.writeText(text.value);copy.textContent='已复制'}
+      catch{text.focus();text.select();copy.textContent='已选中，请复制'}
+    };
+    panel.append(el('small','Mewepak · '+text.value.length+' / 800'),text,copy);
+  }
+  if(mewe&&!seo){
     const draft={
       "name": "Mewepak",
       "tagline": "Custom coffee bags, spouted pouches and printed rollstock for food brands",
@@ -2661,11 +2676,11 @@ function launchFreePanel(box,target,aut){
   }
   if(!task&&!asset){
     const row=el('div',undefined,'row'),name=el('input');
-    name.placeholder='回执中的英文项目名';name.maxLength=90;name.setAttribute('aria-label','LaunchFree 已投稿名称');
+    name.placeholder='回执中的英文项目名';name.maxLength=90;name.setAttribute('aria-label',brand+' 已投稿名称');
     if(mewe)name.value='Mewepak';
     row.append(name,btn('已收到投稿回执，登记待审核',async()=>{
       if(!name.value.trim())throw Error('请填写回执中的项目名');
-      await api('submissions/launchfree-receipt',{project_id,target,name:name.value.trim(),confirm:true});
+      await api('submissions/'+key+'-receipt',{project_id,target,name:name.value.trim(),confirm:true});
       await load();message('已登记待审核，仅核验公开页，不会重新投稿。');
     }));
     panel.append(el('small','仅在平台确认收件后登记。不要粘贴邮件、管理凭证或私人信息。'),row);
@@ -2682,6 +2697,7 @@ function assistedDirectories(box,target){
     ['TuringLinks','https://turinglinks.com','/submit','先搜索域名。单次填写官网，平台生成摘要、分类并读取分享图。禁止批量提交。',p=>/^\/link\/\d+\/[a-z0-9-]+\/?$/i.test(p)],
     ['Vellum','https://safelinku.top','/add.php','仅选本站免费登记。工厂可核对 Works & Mills 分类并填写介绍，不参加批量分发。',p=>p==='/sites/'+host],
     ['LinkCentre','https://www.linkcentre.com','/industry-manufacturing/packaging/','包装制造分类。需账号，选择免费基础资料并等待审核。核对企业名称、所在地和产品简介。',p=>/^\/profile\/[a-z0-9_.-]+\/?$/i.test(p)],
+    ['TradersCity','https://www.traderscity.com','/board/profile.php?mode=register','免费产品图文。企业代表注册后发布，需确认公开联系方式。平底袋样例含官网直链，图片仅宽 300 像素。',p=>/^\/board\/products-\d+\/offers-to-sell-and-export-\d+\/[a-z0-9-]+-\d+\/$/i.test(p)],
     ['Viesearch','https://viesearch.com','/submit','人工填写官网、标题、简介和联系邮箱，仅选免费方案。官方接口需密钥，工作台不自动提交网页表单。',p=>/^\/[a-z0-9]+\/[a-z0-9-]+\/?$/i.test(p)&&!p.endsWith('/plan')],
     ['PromoteIndex','https://promoteindex.com','/submit','只用于核验已通过官网提交的公开页。排队中请勿重发，不要粘贴编辑密钥或管理地址。',p=>/^\/p\/[a-z0-9-]+\/?$/i.test(p)]
   ]){
@@ -2694,6 +2710,7 @@ function assistedDirectories(box,target){
     if(name==='Vellum')input.value=origin+'/sites/'+host;
     const outcome=el('small');
     if(name==='LinkCentre')row.append(link(origin+path,'查看包装制造分类 ↗'),link(origin+'/addurl/','账号与免费申请 ↗'));
+    else if(name==='TradersCity')row.append(link(origin+path,'企业注册 ↗'),link('https://github.com/kuldeep088-hub/scotle-backlink-automation/blob/main/output/business_listing_sites.csv','GitHub 来源 ↗'));
     else if(name!=='PromoteIndex')row.append(link(origin+path,'打开单站表单 ↗'));
     row.append(input,btn('核验 '+name+' 并归档',async()=>{
       const source=new URL(input.value.trim());
@@ -2764,6 +2781,7 @@ function drawAutomation(){
     for(const item of s.audit||[])box.append(el('p',domainLabel(item.source)+' · '+auditLabels[item.state],'hint'));
     for(const site of freeDirectories)if(s[site.key])box.append(el('p',site.name+' 回访 · '+status(s[site.key]),'hint'));
     if(s.launchfree)box.append(el('p','LaunchFree 回访 · '+status(s.launchfree),'hint'));
+    if(s.seolisting)box.append(el('p','SEO Listing 回访 · '+status(s.seolisting),'hint'));
     if(s.ignlab)box.append(el('p','Ignlab 回访 · '+status(s.ignlab),'hint'));
     const latest=aut.history?.[0];
     if(latest?.processed&&s.submissions?.some(t=>t.directory))box.append(el('p','免费目录已接收 '+latest.accepted+' 项，已有收录 '+latest.existing+' 项。收到回执后继续核验公开直链。','hint'));
@@ -2789,7 +2807,8 @@ function drawAutomation(){
     }
     box.append(focus,el('small','优先查看 Dofollow。平台规则或样例仅供筛选，实际属性以收录后的页面为准。'));
     const available=freeDirectories.map(site=>drawListing(box,aut,target,site)).filter(Boolean);
-    launchFreePanel(box,target,aut);
+    receiptPanel(box,target,aut,'launchfree');
+    receiptPanel(box,target,aut,'seolisting');
     assistedDirectories(box,target);
     directoryChecks(options,available);
     directoryChoices(options,box,available.filter(row=>row.send),3-pending.length,target,aut.next_run,availability);

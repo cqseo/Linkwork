@@ -36,6 +36,7 @@ const brief={
 };
 const guides=[
   ['ensun','https://app.ensun.io/provider/claim','home','认领企业','register','先查公司是否已收录，再由有权限的同事认领。核对网址和企业身份。','https://help.ensun.io/en/articles/4-how-to-claim-your-company'],
+  ['TradersCity','https://www.traderscity.com/board/profile.php?mode=register','home','B2B 产品目录','register','需授权的企业代表注册。确认公开联系方式后再填写产品图片、规格和公司网址。平底袋样例有官网直链，图片仅宽 300 像素。','https://www.traderscity.com/board/products-1/offers-to-sell-and-export-1/custom-brown-kraft-paper-flat-bottom-pouch-570693/','free'],
   ['Packaging of the World','https://packagingoftheworld.com/faq','design','作品投稿','register','免费账号。仅提交拥有展示权的设计，注明实际设计、印刷与生产分工。','', 'free'],
   ['Roast Magazine','https://www.roastmagazine.com/industrydirectory','coffee','采购目录','none','2028 年刊可选 Bags & Packaging，2027-08-10 截止。年刊展示单独统计，不当作网页外链。','', 'free'],
   ['Daily Coffee News','https://dailycoffeenews.com/contact/','coffee','新闻线索','unknown','有真实咖啡包装新品、测试数据或行业消息时再联系编辑。'],
@@ -48,7 +49,7 @@ const guides=[
 ];
 // Keep editorial, portfolio and generic software listings out of the
 // supplier view. Hosts refer to existing guides and tagged catalog records.
-const supplierHosts=new Set(['ensun.io','europages.com','factodex.com','industorya.com','openfirmlist.com',
+const supplierHosts=new Set(['ensun.io','traderscity.com','europages.com','factodex.com','industorya.com','openfirmlist.com',
   'packagingstrategies.com','help.thomasnet.com','us.kompass.com','localsuppliers.eu','unitemfg.com',
   'prosource.org','roastmagazine.com']);
 const design=/pentawards|dieline|premedia/i;
@@ -507,7 +508,7 @@ export async function industryAction(db,op,p,{id,businessProfile,sourcePage,scan
     opportunities.set(host,{host,name,entry,kind,account:'unknown',note,proof:proof||entry,fee:fee||'unknown',rank,region,
       initial:account,origin:'guide',...meta,landing:page.url,method:'unknown',stage:'review',revision:0,idea:'',updated:null});
   }
-  const selected=packaging?guides:factory?guides.slice(0,1):[];
+  const selected=packaging?guides:factory?guides.slice(0,2):[];
   for(const [name,entry,key,kind,account,note,proof,fee] of selected)
     add(name,entry,key,kind,account,note,proof,fee,kind.includes('待核')?2:1);
   const pool=await all("SELECT c.name,c.url,c.category,c.fee,c.attr,c.notes,c.reason,c.region,c.source_url,c.checked,group_concat(DISTINCT t.tag) hits FROM catalog c "+

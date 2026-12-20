@@ -1,6 +1,11 @@
-# Linkwork v0.42.0 · 自用外链工作台
+# Linkwork v0.42.1 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
+
+## v0.42.1 包装制造渠道
+
+- [SEO Listing](https://seolisting.io/add-listing) · [GitHub 来源](https://github.com/itsryanarmani/skills/blob/main/website-directory-submission/directories.csv)。限 800 字符，封面由平台提取。收到回执后登记名称，自动检查公开页。实际地址变化时可单独核验。
+- [TradersCity](https://www.traderscity.com/board/profile.php?mode=register) · [GitHub 来源](https://github.com/kuldeep088-hub/scotle-backlink-automation/blob/main/output/business_listing_sites.csv)。需企业代表注册并确认公开联系方式。平底袋样例图片宽 300 像素。支持核验已发布的产品页。两家均不自动注册或发送表单。
 
 ## v0.42 制造业产品图文
 
