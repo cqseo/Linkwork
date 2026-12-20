@@ -1,4 +1,4 @@
-# Linkwork v0.41.2 · 自用外链工作台
+# Linkwork v0.41.3 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
 
@@ -6,7 +6,9 @@
 
 根据 [GitHub 目录清单](https://github.com/xwzhong/seo-directory-submit/blob/main/skills/seo-directory-submit/references/directories.md) 接入 Sites on Top 免费接口。只发送域名，仅在明确返回 not_found 和 submit 后申请一次，按英文详情页的实际直链归档。支持对 Sites on Top、PromoteIndex、RSSAmp 的单次授权立即执行，按项目、平台、任务和预览标识隔离。
 
-工作台的「制造业网站 · 单站投稿与直链核验」提供 TuringLinks 和 Vellum 单站表单入口。完成表单后可核验并归档，门户回执和跳转页不算直链。前者提供自动摘要和分享图，后者可手填行业分类。两者都不进入批量提交。无数据库迁移。
+工作台的「制造业网站 · 单站投稿与直链核验」提供 TuringLinks 和 Vellum 单站表单入口。完成表单后可核验并归档，门户回执和跳转页不算直链。前者提供自动摘要和分享图，后者可手填行业分类。
+
+[商业目录清单](https://github.com/submit-directories/awesome-startup-directories)中的 LinkCentre 包装制造分类需账号，Viesearch 的官方 API 需密钥，两者均仅提供人工入口及公开页核验。PromoteIndex 也可单独核验官网投稿的公开页，勿提交管理链接或编辑密钥。两者都不进入批量提交。无数据库迁移。
 
 ## v0.40 制造业图文订阅源
 
