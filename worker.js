@@ -220,6 +220,10 @@ async function sellerSummary(db,pid){
   const accounts=(await db.prepare('SELECT site,status FROM supplier_accounts WHERE project_id=?').bind(pid).all()).results;
   return {info,accounts};
 }
+// A team mailbox has no personal honorific. Leave personal details to the
+// operator in the same live window as the provider's verification challenge.
+const teamContact=name=>typeof name==='string'&&name.trim().toLowerCase()===factoryContact.contact.toLowerCase();
+const sellerTitleOK=(name,title)=>teamContact(name)?!title:['Mr','Ms'].includes(title);
 async function sellerSetup(env){
   const db=env.DB;
   const pr=await db.prepare(`SELECT p.id,p.url,c.watch,c.permission,c.company,c.contact,c.title,c.approved_at
@@ -244,7 +248,7 @@ async function sellerSetup(env){
     await db.prepare('UPDATE supplier_setup SET checked=NULL WHERE project_id=? AND watch=?').bind(pid,pr.watch).run();
     return;
   }
-  if(pr.permission!=='both-v1'||!pr.approved_at||!pr.contact||!['Mr','Ms'].includes(pr.title))return;
+  if(pr.permission!=='both-v1'||!pr.approved_at||!pr.contact||!sellerTitleOK(pr.contact,pr.title))return;
   // Consume the one-time grant before handing either site to the regular queue.
   const taken=await db.prepare(`UPDATE supplier_setup SET permission=NULL,company=NULL,contact=NULL,title=NULL
     WHERE project_id=? AND watch=? AND permission='both-v1' AND approved_at=? AND approved_at BETWEEN datetime('now','-24 hours') AND CURRENT_TIMESTAMP`)
@@ -271,14 +275,14 @@ async function cloudProfile(env,pid,p){
     if(typeof f.password!=='string'||!f.password.length||f.password.length>128||/[\r\n\0]/.test(f.password))throw Error('请填写已有平台的独立密码');
     return {email,password:f.password};
   }
-  if(p.terms!==true||ec&&!['Mr','Ms'].includes(f.title)||[f.name,f.company??'Mewepak'].some(v=>
+  if(p.terms!==true||ec&&!sellerTitleOK(f.name,f.title)||[f.name,f.company??'Mewepak'].some(v=>
     typeof v!=='string'||v.length>100||!/[a-z]/i.test(v)||/[<>\x00-\x1f]/.test(v)))throw Error('请核对英文资料、注册条款和称谓');
   const info=await env.DB.prepare(`SELECT c.* FROM supplier_setup c JOIN factory_watch w ON w.project_id=c.project_id AND w.revision=c.watch
     WHERE c.project_id=? AND c.checked>datetime('now','-25 hours') AND c.email=? AND c.brand='Mewepak'`).bind(pid,email).first();
   if(!info||!/^1[3-9]\d{9}$/.test(info.mobile))throw Error('官网资料待核对，请先同步官网');
   const account=await savedSeller(env,pid,p.site,true);
   const phone=ec?{area:info.mobile.slice(0,3),phone:info.mobile.slice(3),member:info.brand.toLowerCase()}:{mobile:info.mobile};
-  return {...f,company:f.company??info.brand,...phone,email,...account};
+  return {...f,...(teamContact(f.name)?{name:factoryContact.contact,team:true}:{}),company:f.company??info.brand,...phone,email,...account};
 }
 async function cloudControl(env,pr,op,p,queueOnly=false){
   const db=env.DB,pid=pr.id,site=p.site;
@@ -407,7 +411,7 @@ async function cloudRun(env,pr,row){
       return {phase:'queued'};
     }
     if(out.state==='verify'){
-      if(!validLiveView(out.view)||!['gate','captcha','identity','email'].includes(out.kind)||
+      if(!validLiveView(out.view)||!['gate','captcha','identity','email','contact','activation'].includes(out.kind)||
          !['register','login','afterRegister','afterLogin','product'].includes(out.next))return end('layout');
       const vault=await cloudSeal(env,row,{account:data.account||data.profile?.revision,profile:['afterLogin','product'].includes(out.next)?null:data.profile,step:out.next,view:out.view,session});
       const saved=await db.prepare(`UPDATE supplier_runs SET phase='verify',vault=?,notice=?,handoff_until=datetime('now','+220 seconds'),updated=CURRENT_TIMESTAMP
@@ -452,7 +456,7 @@ async function cloudDue(env){
   await db.prepare(`UPDATE supplier_setup SET contact=NULL,title=NULL,company=NULL,permission=NULL
     WHERE permission IS NOT NULL AND (approved_at IS NULL OR approved_at<datetime('now','-24 hours'))`).run();
   try{await sellerSetup(env)}catch{console.warn('Official seller profile sync deferred')}
-  const next=await db.prepare("SELECT * FROM supplier_runs WHERE channel='cloud' AND phase='queued' AND expires>CURRENT_TIMESTAMP ORDER BY updated LIMIT 1").first();
+  const next=await db.prepare("SELECT * FROM supplier_runs WHERE channel='cloud' AND phase='queued' AND expires>CURRENT_TIMESTAMP ORDER BY updated,site='exporthub' DESC LIMIT 1").first();
   if(!next||await browserGate(db))return;
   const pr=await db.prepare("SELECT * FROM projects WHERE id=? AND url=?").bind(next.project_id,factoryTarget).first();
   if(pr)await cloudRun(env,pr,next);
@@ -4566,7 +4570,7 @@ async function enforceResearch(env,path,p){
 
 export default {async scheduled(event,env,ctx){
   if(event.cron==='*/5 * * * *'){
-    ctx.waitUntil(factoryCycle(env).finally(()=>cloudDue(env)));
+    ctx.waitUntil(cloudDue(env).finally(()=>factoryCycle(env)));
     return;
   }
   ctx.waitUntil(runDue(env).then(()=>factoryCycle(env)).catch(e=>{if(!missingAutomation(e))throw e}));
@@ -4581,7 +4585,7 @@ if(req.method==='GET'&&path==='/seller-alerts.js')return new Response('('+pushWo
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.47.1',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.47.2',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);

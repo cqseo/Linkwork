@@ -29,7 +29,7 @@ export async function sellerBrowser({page,context},job){
   const signed=async()=>await page.getByRole('link',{name:/^(?:sign out|log ?out)$/i}).first().isVisible()||
     await page.getByRole('button',{name:/^(?:sign out|log ?out)$/i}).first().isVisible();
   const safe=async locator=>await locator.evaluate(e=>{
-    const f=e.form;
+    const f=e.form||e.closest('form');
     if(!f||f.method.toLowerCase()!=='post'||f.target&&f.target!=='_self'||f.querySelector('[formaction],[formtarget]'))return false;
     const a=new URL(f.action||location.href,location.href);
     return a.origin===location.origin&&!a.username&&!a.password&&!/pay|checkout|billing/i.test(a.pathname);
@@ -76,8 +76,17 @@ export async function sellerBrowser({page,context},job){
     if(!await role.isChecked()||!await country.evaluate(n=>n.selectedOptions[0]?.text.trim()==='China'))return finish('identity');
     const fields=ec?{contact_nm:profile.name,comp_nm:profile.company,tel2_no:profile.area,tel3_no:profile.phone,member_id:profile.member}:
       {name:profile.name,company_name:profile.company,mobile:profile.mobile,selling_buying_products:'Custom printed coffee bags and stand-up pouches'};
-    if(ec)await get(profile.title==='Mr'?'#contact_sex1':'#contact_sex2').check();
+    const personal=profile.team&&(ec||await form.evaluate(f=>
+      /\b(?:personal name|legal name|first name|surname|last name|real name|individual name|no team names)\b/i.test(f.innerText)));
+    if(personal){
+      delete fields[ec?'contact_nm':'name'];
+      if(ec&&(await get('#contact_sex1').isChecked()||await get('#contact_sex2').isChecked()))return wait('identity','register');
+    }else if(ec){
+      if(!['Mr','Ms'].includes(profile.title))return finish('identity');
+      await get(profile.title==='Mr'?'#contact_sex1':'#contact_sex2').check();
+    }
     const dial=get(ec?'[name=tel1_no]':'#mobile1_c');
+    if(!await dial.inputValue()&&await dial.isEditable()&&await safe(dial))await dial.fill('86');
     if(!/^\+?86$/.test((await dial.inputValue()).trim()))return wait('identity','register');
     for(const [k,v] of Object.entries({...fields,email:profile.email})){
       const input=get('input[name="'+k+'"]');
@@ -96,9 +105,10 @@ export async function sellerBrowser({page,context},job){
       const send=get('#sendVerificationCodeBtn');
       if(await send.isVisible()){
         if(await send.isEnabled()&&exact(cfg.register)&&await safe(send))await send.click({timeout:2500});
-        return wait('email','afterRegister');
+        return wait(personal?'contact':'email','afterRegister');
       }
     }
+    if(personal)return wait('contact','afterRegister');
     // The operator completes any verification directly on the provider's page.
     if(await challenge())return wait('captcha','afterRegister');
     if(ec||!exact(cfg.register)||!await safe(btn)||!await form.evaluate(f=>f.checkValidity()))return wait('identity','afterRegister');
@@ -158,8 +168,9 @@ export async function sellerBrowser({page,context},job){
   if(!own())return finish('origin');
   if(step==='afterRegister'||step==='afterLogin'){
     if(await signed())return product();
-    if(step==='afterRegister'&&!exact(cfg.register)&&!await gate())return login();
-    if(step==='afterRegister'&&await page.getByText(/signup successful|account has been activated|registration (?:is )?complete|verification email has been sent/i).first().isVisible())return login();
+    if(step==='afterRegister'&&exact(cfg.login)&&!await gate())return login();
+    if(step==='afterRegister'&&await page.getByText(/verification email has been sent|activate your account via email/i).first().isVisible())return wait('activation','login');
+    if(step==='afterRegister'&&await page.getByText(/signup successful|account has been activated|registration (?:is )?complete/i).first().isVisible())return login();
     return wait('identity',step);
   }
   if(step==='product'||step==='publish')return product();

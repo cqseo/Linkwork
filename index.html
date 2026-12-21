@@ -527,7 +527,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1 id="loginTitle">进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
 <div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="promotion"><svg><use href="#i-arrow"/></svg>全自动推广</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="industry"><svg><use href="#i-globe"/></svg>行业推广</button><button data-tab="competitors"><svg><use href="#i-search"/></svg>竞品外链</button><button data-tab="exchanges"><svg><use href="#i-logo"/></svg>友链交换<span class="spacer"></span><small id="navExchanges" style="color:inherit"></small></button><button data-tab="quality"><svg><use href="#i-check"/></svg>资源检查</button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
-<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.47.1 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.47.2 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
 <div id="researchNotice" hidden><strong>仅研究</strong>可筛选渠道、整理草稿和核验公开页面。已停用发布、试填、定时运行和付费扩展。</div>
 <div id="view-promotion" hidden>
   <div class="page-intro"><div><div class="eyebrow">Automation</div><h1>全自动推广</h1></div>
@@ -2805,7 +2805,7 @@ function drawSellers(panel,f,scope){
     const wrap=el('label',label),input=el('input');input.autocomplete='off';input.placeholder=placeholder;
     input.maxLength=100;wrap.append(input);shared.append(wrap);return input;
   }
-  const contact=sharedField('授权联系人英文名','真实姓名'),title=sharedField('EC21 称谓','Mr 或 Ms'),
+  const contact=sharedField('企业联系人（默认团队名）','Mewepak Team'),title=sharedField('EC21 个人称谓（团队留空）','Mr 或 Ms'),
     company=sharedField('企业英文名（默认取官网品牌）',info?.brand||'Mewepak');
   if(f.enabled&&Object.keys(sites).some(site=>!runs.some(r=>r.site===site&&!['cancelled','unstarted'].includes(r.phase))))box.append(shared);
   if(info?.pending)box.append(el('p','两家平台已授权，等待官网核验后自动排队。','hint'));
@@ -2820,14 +2820,14 @@ function drawSellers(panel,f,scope){
       link('https://www.exporthub.com/ot/dmca-disclaimer','知识产权政策'),'。授权各免费发布以上产品一次。');
     const startBoth=btn('同时排队 · EC21 和 ExportHub',async()=>{
       if(!agree.checked||pid!==scope.project_id||state.project.url!==scope.target)throw Error('请先核对两家平台授权');
-      const fields={name:contact.value.trim(),title:title.value.trim()};
+      const fields={name:contact.value.trim()||'Mewepak Team',title:title.value.trim()};
       if(company.value.trim())fields.company=company.value.trim();
       const result=await invoke('cloud-batch',{fields,both:true,mode:'register',policy:true,terms:true,publish:true,unique:true});
       await load();
       message(result.queued.length===2?'两家已排队，工作台会依次处理。':'已排队 '+result.queued.length+' 家，请核对已有记录和渠道状态。');
     });
     startBoth.className='primary';startBoth.id='startBothSellers';
-    box.append(el('p','只需填写一次联系人。两个平台分开处理，遇到验证时会暂停。'),both,el('p'),startBoth);
+    box.append(el('p','默认使用 Mewepak Team。EC21 要求个人姓名和称谓，可在邮箱验证时一起填写。'),both,el('p'),startBoth);
   }
   if(info?.pending||runs.some(r=>['queued','running','signed','claiming'].includes(r.phase)||r.phase==='verify'&&r.live))
     cloudPoll=setInterval(checkCloud,runs.some(r=>r.phase==='queued')?30000:15000);
@@ -2856,7 +2856,7 @@ function drawSellers(panel,f,scope){
       const job={site,revision:row.job};
       card.open=true;
       if(row.phase==='verify'){
-        const kind=row.notice?.startsWith('gate')?'只需完成网站安全验证，请勿重复注册。':row.notice?.startsWith('email')?'请在原页完成邮箱和真人验证，并按平台要求确认开户。':row.notice?.startsWith('captcha')?'请在平台原页完成人机验证，若已填完注册或登录表单，请完成该步骤。':'请在云浏览器中确认账号身份和激活状态。';
+        const kind=row.notice?.startsWith('activation')?'请先在销售邮箱完成平台激活，再点「已完成验证，继续」让工作台登录。':row.notice?.startsWith('contact')?'请在平台原页补充授权联系人姓名和所需称谓，核对企业名称，完成验证码和开户。若尚未发码，请在原页点发送。':row.notice?.startsWith('gate')?'只需完成网站安全验证，请勿重复注册。':row.notice?.startsWith('email')?'请在原页完成邮箱和真人验证，并按平台要求确认开户。':row.notice?.startsWith('captcha')?'请在平台原页完成人机验证，若已填完注册或登录表单，请完成该步骤。':'请在云浏览器中确认账号身份和激活状态。';
         card.append(el('p',kind+' 不要手动发布产品。请于北京时间 '+cloudTime(row.handoff_until)+' 前返回这里继续。','planIssue'));
         if(push&&!row.notice?.endsWith('-sent'))card.append(el('p','浏览器推送未确认送达，请以此处的截止时间为准。','hint'));
         const live=btn('打开云浏览器验证',async()=>{
@@ -2887,7 +2887,7 @@ function drawSellers(panel,f,scope){
       if(!check.checked||pid!==scope.project_id||state.project.url!==scope.target)throw Error('请核对企业身份和本次授权');
       const reg=mode.value==='register',fields={};
       if(reg){
-        fields.name=contact.value.trim();
+        fields.name=contact.value.trim()||'Mewepak Team';
         if(ec)fields.title=title.value.trim();
         if(company.value.trim())fields.company=company.value.trim();
       }else if(mode.value==='login')fields.password=password.value;

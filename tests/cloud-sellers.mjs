@@ -171,6 +171,28 @@ async function setup(){
   await tick();assert.equal(calls.length,0);
 }
 {
+  const {call,db,tick,calls,answers}=await setup();
+  await call('cloud-batch',{...registration,both:true,fields:{name:'Mewepak Team',title:'Mr'}},400);
+  db.exec(`UPDATE browser_gate SET until_at=datetime('now','+15 hours');
+    UPDATE supplier_setup SET contact='Mewepak Team',title=NULL,permission='both-v1',approved_at=CURRENT_TIMESTAMP,next_check=CURRENT_TIMESTAMP`);
+  await tick();await tick();
+  assert.equal(calls.length,0);
+  assert.equal(db.prepare("SELECT count(*) n FROM supplier_runs WHERE phase='queued' AND mode='register' AND vault IS NOT NULL").get().n,2);
+  db.exec("UPDATE browser_gate SET until_at='2000-01-01'");
+  answers.push({...verify,kind:'captcha'},{...verify,kind:'contact'});
+  await tick();await tick();assert.equal(calls.length,1);
+  const first=db.prepare("SELECT * FROM supplier_runs WHERE phase='verify'").get();
+  await call('cloud-cancel',{site:first.site,revision:first.revision});
+  await tick();assert.equal(calls.length,2);
+  const jobs=calls.map(({code})=>JSON.parse(code.slice(code.lastIndexOf('({page,context},')+16,-1)));
+  for(const job of jobs){
+    assert.equal(job.profile.name,'Mewepak Team');assert.equal(job.profile.team,true);
+    assert(!job.profile.title);assert.equal(job.step,'register');
+  }
+  assert.notEqual(jobs[0].site,jobs[1].site);
+  assert.equal(db.prepare("SELECT notice FROM supplier_runs WHERE phase='verify'").get().notice,'contact');
+}
+{
   let cdp=false;
   const page={url:()=> 'https://www.exporthub.com/member/login',title:async()=> 'Just a moment...',setDefaultTimeout(){}};
   const context={newCDPSession:async p=>{assert.equal(p,page);return {send:async(name,opts)=>{assert.equal(name,'Cloudflare.getLiveView');assert.equal(opts.mode,'tab');cdp=true;return {devtoolsFrontendUrl:view}},detach:async()=>{}}}};
