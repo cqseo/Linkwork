@@ -1,0 +1,1282 @@
+[
+  {
+    "name": "CurlShip",
+    "url": "https://curlship.com/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "在线工具和产品首页。",
+    "notes": "专用接口。工作台可单独或批量授权。免费收录默认 nofollow，不安装徽章。",
+    "source_url": "https://curlship.com/",
+    "checked": "2026-12-16",
+    "tags": [
+      "web tool",
+      "web app",
+      "saas",
+      "免費工具",
+      "free tool"
+    ]
+  },
+  {
+    "name": "built.indie",
+    "url": "https://built.indie.pit.world/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "独立开发产品和网页应用。",
+    "notes": "专用接口。工作台可授权发送网址。平台读取公开页面和截图，认领另行办理。",
+    "source_url": "https://github.com/moshcoder/built.indie",
+    "checked": "2026-12-16",
+    "tags": [
+      "web tool",
+      "web app",
+      "indie maker",
+      "線上工具",
+      "online tool"
+    ]
+  },
+  {
+    "name": "Makeroo",
+    "url": "https://makeroo.app/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "网页产品与社交创作工具。",
+    "notes": "专用接口。工作台可授权免费网页产品。需产品介绍、分类和管理邮箱，待审核。",
+    "source_url": "https://makeroo.app/submit",
+    "checked": "2026-12-16",
+    "tags": [
+      "web app",
+      "web tool",
+      "social media",
+      "sticker",
+      "貼圖",
+      "贴图",
+      "gif"
+    ]
+  },
+  {
+    "name": "PromoteIndex",
+    "url": "https://promoteindex.com/submit",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "独立项目和软件展示。",
+    "notes": "仅人工。核对项目归属、开发方式和普通队列的等待时间，保管编辑凭证。",
+    "source_url": "https://promoteindex.com/submit",
+    "checked": "2026-12-16",
+    "tags": [
+      "indie maker",
+      "saas",
+      "startup",
+      "web app"
+    ]
+  },
+  {
+    "name": "QuestStack",
+    "url": "https://queststack.io/agents",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "独立软件工具目录。",
+    "notes": "仅人工。免费方案要求网站徽章，免徽章方案收费。需事先确认网站修改权限。",
+    "source_url": "https://queststack.io/agents",
+    "checked": "2026-12-16",
+    "tags": [
+      "saas",
+      "productivity tools",
+      "developer tools"
+    ]
+  },
+  {
+    "name": "AZN8",
+    "url": "https://azn8.com/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "SaaS 与创业产品。",
+    "notes": "仅人工。需注册并验证邮箱。对接接口另需管理凭证。",
+    "source_url": "https://azn8.com/",
+    "checked": "2026-12-16",
+    "tags": [
+      "saas",
+      "startup",
+      "ai tools"
+    ]
+  },
+  {
+    "name": "StableMRR",
+    "url": "https://stablemrr.com/agents",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "SaaS 产品与价格比较。",
+    "notes": "仅人工。要求域名所有权证明，提交前核对定价页面。此工作台不代改 DNS。",
+    "source_url": "https://stablemrr.com/agents",
+    "checked": "2026-12-16",
+    "tags": [
+      "saas",
+      "subscription software",
+      "software as a service"
+    ]
+  },
+  {
+    "name": "Seventh Feed",
+    "url": "https://seventhfeed.com/submit",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "营销自动化与内容营销工具。",
+    "notes": "仅人工。只接受该站规定的营销用途，通用工具不宜提交。",
+    "source_url": "https://seventhfeed.com/submit",
+    "checked": "2026-12-16",
+    "tags": [
+      "marketing automation",
+      "seo tools",
+      "social scheduling",
+      "content marketing"
+    ]
+  },
+  {
+    "name": "F6S",
+    "url": "https://www.f6s.com/",
+    "category": "profile",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "创业团队、融资与加速器。",
+    "notes": "仅人工。先核实创业团队资料和具体项目的准入条件。",
+    "source_url": "https://www.f6s.com/",
+    "checked": "2026-12-16",
+    "tags": [
+      "accelerator",
+      "founder",
+      "startup"
+    ]
+  },
+  {
+    "name": "Indie Hackers Products",
+    "url": "https://www.indiehackers.com/products",
+    "category": "community",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "独立产品和创始人的开发历程。",
+    "notes": "仅人工。用本人账号发布真实产品及进展，遵守社区规则。",
+    "source_url": "https://www.indiehackers.com/products",
+    "checked": "2026-12-16",
+    "tags": [
+      "indie maker",
+      "indie hacker",
+      "side project"
+    ]
+  },
+  {
+    "name": "Future Tools",
+    "url": "https://www.futuretools.io/submit-a-tool",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "人工智能工具推荐库。",
+    "notes": "仅人工。填写用途和定价，先确认产品有实际 AI 功能。",
+    "source_url": "https://www.futuretools.io/submit-a-tool",
+    "checked": "2026-12-16",
+    "tags": [
+      "ai tools",
+      "ai generator",
+      "ai tool"
+    ]
+  },
+  {
+    "name": "ToolPilot",
+    "url": "https://www.toolpilot.ai/pages/submit-your-ai-tool",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "人工智能工具目录。",
+    "notes": "仅人工。免费方案要求回链，先检查官网要求，不自动添加链接。",
+    "source_url": "https://www.toolpilot.ai/pages/submit-your-ai-tool",
+    "checked": "2026-12-16",
+    "tags": [
+      "ai tools",
+      "ai tool",
+      "人工智能工具"
+    ]
+  },
+  {
+    "name": "AIxploria",
+    "url": "https://www.aixploria.com/en/submit-ai/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "面向国际用户的 AI 应用。",
+    "notes": "仅人工。核对收录与推广选项，填写实际可用的 AI 功能。",
+    "source_url": "https://www.aixploria.com/en/submit-ai/",
+    "checked": "2026-12-16",
+    "tags": [
+      "ai generator",
+      "ai tools",
+      "ai application"
+    ]
+  },
+  {
+    "name": "TopAI.tools",
+    "url": "https://topai.tools/submit",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "paid",
+    "attr": "unknown",
+    "reason": "AI 产品发布与推广。",
+    "notes": "仅人工。页面列出付费方案，先核对价格和审核条件。",
+    "source_url": "https://topai.tools/submit",
+    "checked": "2026-12-16",
+    "tags": [
+      "ai tools",
+      "ai tool",
+      "ai software"
+    ]
+  },
+  {
+    "name": "PromptFrenzy",
+    "url": "https://www.promptfrenzy.com/for-llms",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "人工智能工具和工作流。",
+    "notes": "仅人工。要求互链徽章，提交前阅读公开收录要求。",
+    "source_url": "https://www.promptfrenzy.com/for-llms",
+    "checked": "2026-12-16",
+    "tags": [
+      "ai tools",
+      "ai workflow",
+      "prompt engineering"
+    ]
+  },
+  {
+    "name": "Awwwards",
+    "url": "https://www.awwwards.com/submit/",
+    "category": "listicle",
+    "region": "global",
+    "lang": "en",
+    "fee": "paid",
+    "attr": "unknown",
+    "reason": "原创网页设计与交互作品。",
+    "notes": "仅人工。提交前核对参赛费用、会员权益和作品授权。",
+    "source_url": "https://www.awwwards.com/submit/",
+    "checked": "2026-12-16",
+    "tags": [
+      "web design",
+      "interaction design",
+      "网页设计"
+    ]
+  },
+  {
+    "name": "Landingfolio",
+    "url": "https://www.landingfolio.com/submit",
+    "category": "listicle",
+    "region": "global",
+    "lang": "en",
+    "fee": "paid",
+    "attr": "unknown",
+    "reason": "落地页设计案例。",
+    "notes": "仅人工。按会员要求提交设计作品，先确认展示授权。",
+    "source_url": "https://www.landingfolio.com/submit",
+    "checked": "2026-12-16",
+    "tags": [
+      "landing page",
+      "landing page design",
+      "web design"
+    ]
+  },
+  {
+    "name": "Webdesign Inspiration",
+    "url": "https://www.webdesign-inspiration.com/submit",
+    "category": "listicle",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "网页设计灵感库。",
+    "notes": "仅人工。提供自有网站的设计与相关分类，等待编辑筛选。",
+    "source_url": "https://www.webdesign-inspiration.com/submit",
+    "checked": "2026-12-16",
+    "tags": [
+      "web design",
+      "website design",
+      "网页设计"
+    ]
+  },
+  {
+    "name": "TrustRadius",
+    "url": "https://www.trustradius.com/vendors",
+    "category": "profile",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "企业软件买家与产品评价。",
+    "notes": "仅人工。供应商核对已有产品档案，不重复创建或代写评价。",
+    "source_url": "https://www.trustradius.com/vendors",
+    "checked": "2026-12-16",
+    "tags": [
+      "b2b software",
+      "enterprise software",
+      "saas"
+    ]
+  },
+  {
+    "name": "SoftwareSuggest",
+    "url": "https://www.softwaresuggest.com/vendors",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "企业软件选型与比较。",
+    "notes": "仅人工。从免费列表入口注册供应商并维护产品事实。",
+    "source_url": "https://www.softwaresuggest.com/vendors",
+    "checked": "2026-12-16",
+    "tags": [
+      "business software",
+      "saas",
+      "software"
+    ]
+  },
+  {
+    "name": "GoodFirms",
+    "url": "https://www.goodfirms.co/get-listed",
+    "category": "profile",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "软件与技术服务商名录。",
+    "notes": "仅人工。选择企业或软件类型，准备真实公司与服务资料。",
+    "source_url": "https://www.goodfirms.co/get-listed",
+    "checked": "2026-12-16",
+    "tags": [
+      "software development",
+      "it services",
+      "software agency"
+    ]
+  },
+  {
+    "name": "Clutch",
+    "url": "https://clutch.co/get-listed",
+    "category": "profile",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "技术外包与数字服务团队。",
+    "notes": "仅人工。为有真实服务案例的团队创建资料，评价另行核实。",
+    "source_url": "https://clutch.co/get-listed",
+    "checked": "2026-12-16",
+    "tags": [
+      "software agency",
+      "web development agency",
+      "it services"
+    ]
+  },
+  {
+    "name": "Sortlist",
+    "url": "https://www.sortlist.com/providers",
+    "category": "profile",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "设计、营销和数字服务公司。",
+    "notes": "仅人工。以机构身份创建资料，核对免费范围与线索费用。",
+    "source_url": "https://www.sortlist.com/providers",
+    "checked": "2026-12-16",
+    "tags": [
+      "marketing agency",
+      "design agency",
+      "digital agency"
+    ]
+  },
+  {
+    "name": "IndieTools",
+    "url": "https://www.indietools.app/submit",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "独立产品目录。",
+    "notes": "仅人工。免费提交要求先验证产品网站的徽章，再由平台审核。",
+    "source_url": "https://www.indietools.app/submit",
+    "checked": "2026-12-16",
+    "tags": [
+      "indie maker",
+      "indie tools",
+      "side project"
+    ]
+  },
+  {
+    "name": "SideProjectors",
+    "url": "https://www.sideprojectors.com/submit",
+    "category": "community",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "独立项目展示与合作。",
+    "notes": "仅人工。区分展示、寻找合伙人和出售项目，谨慎选择发布目的。",
+    "source_url": "https://www.sideprojectors.com/submit",
+    "checked": "2026-12-16",
+    "tags": [
+      "side project",
+      "indie maker",
+      "co founder"
+    ]
+  },
+  {
+    "name": "V2EX 分享创造",
+    "url": "https://www.v2ex.com/go/create",
+    "category": "community",
+    "region": "cn",
+    "lang": "zh",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "中文开发者作品交流。",
+    "notes": "仅人工。仅限原创作品分享，阅读节点规则并说明使用场景。",
+    "source_url": "https://www.v2ex.com/go/create",
+    "checked": "2026-12-16",
+    "tags": [
+      "独立开发",
+      "在线工具",
+      "开发工具",
+      "線上工具"
+    ]
+  },
+  {
+    "name": "小众软件",
+    "url": "https://www.appinn.com/contact/",
+    "category": "media",
+    "region": "cn",
+    "lang": "zh",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "中文软件与工具推荐。",
+    "notes": "仅人工。通过联系页的投稿入口提交使用说明，是否刊登由编辑决定。",
+    "source_url": "https://www.appinn.com/contact/",
+    "checked": "2026-12-16",
+    "tags": [
+      "软件",
+      "实用工具",
+      "在线工具",
+      "免費工具"
+    ]
+  },
+  {
+    "name": "つくるログ",
+    "url": "https://tsukurulog.com/submit/",
+    "category": "directory",
+    "region": "jp",
+    "lang": "ja",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "日本个人开发者和免费工具。",
+    "notes": "仅人工。先确认作品是否符合个人开发及日语受众要求。",
+    "source_url": "https://tsukurulog.com/submit/",
+    "checked": "2026-12-16",
+    "tags": [
+      "web tool",
+      "web app",
+      "個人開発",
+      "無料ツール"
+    ]
+  },
+  {
+    "name": "ツクッタヨ",
+    "url": "https://tsukuttayo.com/submit/",
+    "category": "directory",
+    "region": "jp",
+    "lang": "ja",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "日语独立开发作品展示。",
+    "notes": "仅人工。按申请表说明准备作品资料，核实费用和审核条件。",
+    "source_url": "https://tsukuttayo.com/submit/",
+    "checked": "2026-12-16",
+    "tags": [
+      "web app",
+      "個人開発",
+      "アプリ"
+    ]
+  },
+  {
+    "name": "アプリみっけ！",
+    "url": "https://appmikke.com/publish",
+    "category": "directory",
+    "region": "jp",
+    "lang": "ja",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "面向日本用户的应用与网站。",
+    "notes": "仅人工。使用已发布的网站或商店网址申请，核实登录方式。",
+    "source_url": "https://appmikke.com/publish",
+    "checked": "2026-12-16",
+    "tags": [
+      "web app",
+      "online tool",
+      "個人開発",
+      "アプリ"
+    ]
+  },
+  {
+    "name": "OKIBA",
+    "url": "https://okiba-dev.com/for-creators",
+    "category": "community",
+    "region": "jp",
+    "lang": "ja",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "个人创作者应用社区。",
+    "notes": "仅人工。限本人开发的作品，准备日语介绍并登录投稿。",
+    "source_url": "https://okiba-dev.com/for-creators",
+    "checked": "2026-12-16",
+    "tags": [
+      "個人開発",
+      "アプリ",
+      "indie maker"
+    ]
+  },
+  {
+    "name": "Hatsu",
+    "url": "https://hatsujp.com/",
+    "category": "community",
+    "region": "jp",
+    "lang": "ja",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "日本个人项目与新服务。",
+    "notes": "仅人工。登录后提交面向当地用户的新服务。",
+    "source_url": "https://hatsujp.com/",
+    "checked": "2026-12-16",
+    "tags": [
+      "個人開発",
+      "startup",
+      "web app"
+    ]
+  },
+  {
+    "name": "SolHub",
+    "url": "https://solhub.work/submit/",
+    "category": "directory",
+    "region": "cn",
+    "lang": "zh",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "中文在线工具与网站目录。",
+    "notes": "仅人工。需要登录，免费名额有限。核对是否采用外链展示。",
+    "source_url": "https://solhub.work/submit/",
+    "checked": "2026-12-16",
+    "tags": [
+      "在线工具",
+      "独立开发",
+      "web tool",
+      "線上工具"
+    ]
+  },
+  {
+    "name": "易蓝工具",
+    "url": "https://elandtools.com/contribute/",
+    "category": "directory",
+    "region": "cn",
+    "lang": "zh",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "外贸和跨境电商实用工具。",
+    "notes": "仅人工。仅推荐能解决跨境经营与数字营销具体问题的产品。",
+    "source_url": "https://elandtools.com/contribute/",
+    "checked": "2026-12-16",
+    "tags": [
+      "外贸",
+      "跨境电商",
+      "数字营销",
+      "ecommerce tools"
+    ]
+  },
+  {
+    "name": "Reemo",
+    "url": "https://reemo.site/zh/submit",
+    "category": "directory",
+    "region": "cn",
+    "lang": "zh",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "面向中英文用户的网站和独立工具。",
+    "notes": "仅人工。社区方案要求英文介绍和徽章，需等待复核。",
+    "source_url": "https://reemo.site/zh/submit",
+    "checked": "2026-12-16",
+    "tags": [
+      "online tool",
+      "独立开发",
+      "网站工具",
+      "免費工具"
+    ]
+  },
+  {
+    "name": "四好导航",
+    "url": "https://www.4hao.com/submit",
+    "category": "directory",
+    "region": "cn",
+    "lang": "zh",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "中文实用网站导航。",
+    "notes": "仅人工。填写用途与公开证明，核对收录范围和后续维护要求。",
+    "source_url": "https://www.4hao.com/submit",
+    "checked": "2026-12-16",
+    "tags": [
+      "在线工具",
+      "实用工具",
+      "网站工具",
+      "線上工具"
+    ]
+  },
+  {
+    "name": "Startup Collections",
+    "url": "https://startupcollections.com/submit-product/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "创业者使用的资源和工具。",
+    "notes": "仅人工。说明产品在创业团队工作中的具体用途。",
+    "source_url": "https://startupcollections.com/submit-product/",
+    "checked": "2026-12-16",
+    "tags": [
+      "startup tools",
+      "founder tools",
+      "saas"
+    ]
+  },
+  {
+    "name": "LaunchPedia",
+    "url": "https://launchpedia.co/submit/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "产品发布与增长资源。",
+    "notes": "仅人工。提交产品名称、联系方式与网址，先确认是否适合创业者。",
+    "source_url": "https://launchpedia.co/submit/",
+    "checked": "2026-12-16",
+    "tags": [
+      "startup tools",
+      "launch tools",
+      "product launch"
+    ]
+  },
+  {
+    "name": "Joinly",
+    "url": "https://joinly.xyz/submit-startup",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "新创产品和独立开发项目。",
+    "notes": "仅人工。按要求提供产品名称与官网，先核对是否曾收录。",
+    "source_url": "https://joinly.xyz/submit-startup",
+    "checked": "2026-12-16",
+    "tags": [
+      "startup",
+      "indie maker",
+      "web app"
+    ]
+  },
+  {
+    "name": "Phyco",
+    "url": "https://phyco.org/submit",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "软件产品与网页工具。",
+    "notes": "仅人工。选择真实定价并写明受众，核对免费选项。",
+    "source_url": "https://phyco.org/submit",
+    "checked": "2026-12-16",
+    "tags": [
+      "web tool",
+      "software",
+      "productivity tools"
+    ]
+  },
+  {
+    "name": "Twelve Tools",
+    "url": "https://twelve.tools/submit-your-tool",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "独立工具展示。",
+    "notes": "仅人工。免费提交要求首页回链，需要站点所有者单独决定。",
+    "source_url": "https://twelve.tools/submit-your-tool",
+    "checked": "2026-12-16",
+    "tags": [
+      "web tool",
+      "online tool",
+      "indie tools"
+    ]
+  },
+  {
+    "name": "TheSaaSDir",
+    "url": "https://thesaasdir.com/submit/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "SaaS 与 AI 产品目录。",
+    "notes": "仅人工。选择单站免费申请，注意收费联投与可选邮件订阅。",
+    "source_url": "https://thesaasdir.com/submit/",
+    "checked": "2026-12-16",
+    "tags": [
+      "saas",
+      "ai tools",
+      "software as a service"
+    ]
+  },
+  {
+    "name": "SoMuch",
+    "url": "https://www.somuch.com/submit-links/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "分类网站推荐。",
+    "notes": "仅人工。按主题选择合适的分类，同意规则后等待内容审核。",
+    "source_url": "https://www.somuch.com/submit-links/",
+    "checked": "2026-12-16",
+    "tags": [
+      "website directory",
+      "online tools",
+      "free tool"
+    ]
+  },
+  {
+    "name": "Submit Your Startup",
+    "url": "https://submityourstartup.now/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "早期创业产品。",
+    "notes": "仅人工。用创始人账号提交产品和项目说明。",
+    "source_url": "https://submityourstartup.now/",
+    "checked": "2026-12-16",
+    "tags": [
+      "startup",
+      "early stage",
+      "founder"
+    ]
+  },
+  {
+    "name": "Crunchbase",
+    "url": "https://www.crunchbase.com/add-new",
+    "category": "profile",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "企业、创业项目与团队档案。",
+    "notes": "仅人工。先查询是否已有组织资料，登录后按权限补充。",
+    "source_url": "https://www.crunchbase.com/add-new",
+    "checked": "2026-12-16",
+    "tags": [
+      "startup",
+      "venture capital",
+      "company profile"
+    ]
+  },
+  {
+    "name": "PitchWall",
+    "url": "https://pitchwall.co/submit",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "新产品发布与发现。",
+    "notes": "仅人工。免费发布需要排队，付费加速另计。",
+    "source_url": "https://pitchwall.co/submit",
+    "checked": "2026-12-16",
+    "tags": [
+      "startup",
+      "indie maker",
+      "product launch"
+    ]
+  },
+  {
+    "name": "Peerlist Launchpad",
+    "url": "https://peerlist.io/launchpad",
+    "category": "community",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "开发者和设计师作品发布。",
+    "notes": "仅人工。核对账户、个人资料与当期发布资格。",
+    "source_url": "https://peerlist.io/launchpad",
+    "checked": "2026-12-16",
+    "tags": [
+      "developer tools",
+      "indie maker",
+      "side project"
+    ]
+  },
+  {
+    "name": "TinyLaunch",
+    "url": "https://www.tinylaunch.com/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "独立开发小型产品。",
+    "notes": "仅人工。核对发布档期、价格和登录要求。",
+    "source_url": "https://www.tinylaunch.com/",
+    "checked": "2026-12-16",
+    "tags": [
+      "indie maker",
+      "side project",
+      "product launch"
+    ]
+  },
+  {
+    "name": "VibeRank",
+    "url": "https://viberank.dev/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "独立应用和工具榜单。",
+    "notes": "仅人工。核实提交资格与榜单规则，不自动投票。",
+    "source_url": "https://viberank.dev/",
+    "checked": "2026-12-16",
+    "tags": [
+      "indie maker",
+      "web app",
+      "social media"
+    ]
+  },
+  {
+    "name": "PeerPush",
+    "url": "https://peerpush.com/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "软件新产品和工具展示。",
+    "notes": "仅人工。用真实产品资料创建档案，先检查现有条目。",
+    "source_url": "https://peerpush.com/",
+    "checked": "2026-12-16",
+    "tags": [
+      "saas",
+      "product launch",
+      "developer tools"
+    ]
+  },
+  {
+    "name": "LaunchIgniter",
+    "url": "https://launchigniter.com/",
+    "category": "community",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "新产品发布社区。",
+    "notes": "仅人工。仅评估单品发布，不参加付费代投。",
+    "source_url": "https://launchigniter.com/",
+    "checked": "2026-12-16",
+    "tags": [
+      "indie maker",
+      "product launch",
+      "startup"
+    ]
+  },
+  {
+    "name": "FoundrList",
+    "url": "https://foundrlist.com/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "初创团队与软件产品周榜。",
+    "notes": "仅人工。提交前确认发布周期和适用方案。",
+    "source_url": "https://foundrlist.com/",
+    "checked": "2026-12-16",
+    "tags": [
+      "saas",
+      "founder",
+      "startup"
+    ]
+  },
+  {
+    "name": "ShowMySites",
+    "url": "https://showmysites.com/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "网站展示与新产品发现。",
+    "notes": "仅人工。核对类别、价格与展示要求，先查重。",
+    "source_url": "https://showmysites.com/",
+    "checked": "2026-12-16",
+    "tags": [
+      "web app",
+      "web tool",
+      "indie maker"
+    ]
+  },
+  {
+    "name": "The Next AI",
+    "url": "https://www.thenextai.com/submit-ai-tool/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "AI 产品基础收录。",
+    "notes": "仅人工。选择基础收录，精选展示另行计费。",
+    "source_url": "https://www.thenextai.com/submit-ai-tool/",
+    "checked": "2026-12-16",
+    "tags": [
+      "ai tools",
+      "ai tool",
+      "ai platform"
+    ]
+  },
+  {
+    "name": "AI SuperHub",
+    "url": "https://www.aisuperhub.io/ai-tools/submit/free",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "AI 工具与创作服务。",
+    "notes": "仅人工。免费队列可能需要较长审核时间。",
+    "source_url": "https://www.aisuperhub.io/ai-tools/submit/free",
+    "checked": "2026-12-16",
+    "tags": [
+      "ai tools",
+      "ai generator",
+      "ai tool"
+    ]
+  },
+  {
+    "name": "DropYourAI",
+    "url": "https://www.dropyourai.com/submit-tool",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "paid",
+    "attr": "unknown",
+    "reason": "AI 产品推广。",
+    "notes": "仅人工。按官网核对收费方案，不自动下单。",
+    "source_url": "https://www.dropyourai.com/submit-tool",
+    "checked": "2026-12-16",
+    "tags": [
+      "ai tools",
+      "ai software",
+      "ai generator"
+    ]
+  },
+  {
+    "name": "GPTBot Directory",
+    "url": "https://gptbot.io/submit-ai-tool",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "paid",
+    "attr": "unknown",
+    "reason": "AI 工具人工审查。",
+    "notes": "仅人工。页面标注收费审核，不保证收录。",
+    "source_url": "https://gptbot.io/submit-ai-tool",
+    "checked": "2026-12-16",
+    "tags": [
+      "ai tool",
+      "ai tools",
+      "ai writing"
+    ]
+  },
+  {
+    "name": "AI Agents Listing",
+    "url": "https://aiagentslisting.com/submit",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "free",
+    "attr": "unknown",
+    "reason": "智能体与 MCP 服务。",
+    "notes": "仅人工。创建账号后申请，仅适合可用的智能体相关产品。",
+    "source_url": "https://aiagentslisting.com/submit",
+    "checked": "2026-12-16",
+    "tags": [
+      "ai agent",
+      "mcp server",
+      "agent tools"
+    ]
+  },
+  {
+    "name": "NeuronFeed",
+    "url": "https://neuronfeed.com/agents/submit",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "AI 创业团队展示。",
+    "notes": "仅人工。核实网站、产品说明与联系邮箱，需人工审核。",
+    "source_url": "https://neuronfeed.com/agents/submit",
+    "checked": "2026-12-16",
+    "tags": [
+      "ai startup",
+      "ai tools",
+      "ai platform"
+    ]
+  },
+  {
+    "name": "JetBrains Marketplace",
+    "url": "https://plugins.jetbrains.com/docs/marketplace/uploading-a-new-plugin.html",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "JetBrains 开发环境插件。",
+    "notes": "仅人工。需要真实可用的插件包和供应商资料。",
+    "source_url": "https://plugins.jetbrains.com/docs/marketplace/uploading-a-new-plugin.html",
+    "checked": "2026-12-16",
+    "tags": [
+      "jetbrains",
+      "intellij plugin",
+      "jetbrains plugin"
+    ]
+  },
+  {
+    "name": "Visual Studio Marketplace",
+    "url": "https://code.visualstudio.com/api/working-with-extensions/publishing-extension",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "VS Code 扩展。",
+    "notes": "仅人工。仅限实际扩展，需发布者身份与有效安装包。",
+    "source_url": "https://code.visualstudio.com/api/working-with-extensions/publishing-extension",
+    "checked": "2026-12-16",
+    "tags": [
+      "vscode extension",
+      "vs code extension",
+      "visual studio code"
+    ]
+  },
+  {
+    "name": "Slack Marketplace",
+    "url": "https://docs.slack.dev/slack-marketplace/distributing-your-app-in-the-slack-marketplace/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "Slack 集成与协作工具。",
+    "notes": "仅人工。按平台指引完成真实应用的权限与功能审查。",
+    "source_url": "https://docs.slack.dev/slack-marketplace/distributing-your-app-in-the-slack-marketplace/",
+    "checked": "2026-12-16",
+    "tags": [
+      "slack app",
+      "slack integration",
+      "slack bot"
+    ]
+  },
+  {
+    "name": "Google Workspace Marketplace",
+    "url": "https://developers.google.com/workspace/marketplace/how-to-publish",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "办公套件插件和应用。",
+    "notes": "仅人工。按官方流程完成应用配置、权限和审核。",
+    "source_url": "https://developers.google.com/workspace/marketplace/how-to-publish",
+    "checked": "2026-12-16",
+    "tags": [
+      "google workspace",
+      "google sheets add on",
+      "workspace add on"
+    ]
+  },
+  {
+    "name": "Apple App Store",
+    "url": "https://developer.apple.com/app-store/submitting/",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "苹果设备应用与游戏。",
+    "notes": "仅人工。需具备发布资格，通过 App Store Connect 提交实际应用。",
+    "source_url": "https://developer.apple.com/app-store/submitting/",
+    "checked": "2026-12-16",
+    "tags": [
+      "ios app",
+      "iphone app",
+      "macos app"
+    ]
+  },
+  {
+    "name": "Google Play",
+    "url": "https://support.google.com/googleplay/android-developer/answer/9859152",
+    "category": "directory",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "安卓应用和游戏。",
+    "notes": "仅人工。需开发者账号、合规信息和可发布的安装包。",
+    "source_url": "https://support.google.com/googleplay/android-developer/answer/9859152",
+    "checked": "2026-12-16",
+    "tags": [
+      "android app",
+      "android game",
+      "安卓应用"
+    ]
+  },
+  {
+    "name": "Poki for Developers",
+    "url": "https://developers.poki.com/",
+    "category": "partner",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "浏览器小游戏开发者。",
+    "notes": "仅人工。提交可玩的作品并确认平台合作与授权条款。",
+    "source_url": "https://developers.poki.com/",
+    "checked": "2026-12-16",
+    "tags": [
+      "html5 game",
+      "browser game",
+      "web game",
+      "小游戏"
+    ]
+  },
+  {
+    "name": "CrazyGames Developer Portal",
+    "url": "https://developer.crazygames.com/",
+    "category": "partner",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "HTML5 和 Unity 网页游戏。",
+    "notes": "仅人工。开发者上传可运行版本并核对审核和分发协议。",
+    "source_url": "https://developer.crazygames.com/",
+    "checked": "2026-12-16",
+    "tags": [
+      "html5 game",
+      "browser game",
+      "unity game",
+      "网页游戏"
+    ]
+  },
+  {
+    "name": "Coolmath Games",
+    "url": "https://www.coolmathgames.com/submit-a-game",
+    "category": "partner",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "益智与教育小游戏。",
+    "notes": "仅人工。核对适龄、无广告和署名要求，提交游戏供筛选。",
+    "source_url": "https://www.coolmathgames.com/submit-a-game",
+    "checked": "2026-12-16",
+    "tags": [
+      "puzzle game",
+      "math game",
+      "益智游戏"
+    ]
+  },
+  {
+    "name": "Figma Community",
+    "url": "https://help.figma.com/hc/en-us/articles/360040035974-Publish-files-to-the-Figma-Community",
+    "category": "community",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "设计文件与组件资源。",
+    "notes": "仅人工。发布拥有授权的设计文件，核对许可和公开范围。",
+    "source_url": "https://help.figma.com/hc/en-us/articles/360040035974-Publish-files-to-the-Figma-Community",
+    "checked": "2026-12-16",
+    "tags": [
+      "figma template",
+      "figma",
+      "ui kit"
+    ]
+  },
+  {
+    "name": "Canva Creators",
+    "url": "https://www.canva.com/creators/",
+    "category": "partner",
+    "region": "global",
+    "lang": "en",
+    "fee": "unknown",
+    "attr": "unknown",
+    "reason": "设计模板和素材创作者。",
+    "notes": "仅人工。按创作者计划的作品与授权要求申请。",
+    "source_url": "https://www.canva.com/creators/",
+    "checked": "2026-12-16",
+    "tags": [
+      "canva",
+      "canva template",
+      "design template"
+    ]
+  }
+]
