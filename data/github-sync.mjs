@@ -291,3 +291,17 @@ export async function factoryFeeds(turn=0){
   const rows=[...pool.values()].sort((a,b)=>['seo','form','b2b'].indexOf(a.kind)-['seo','form','b2b'].indexOf(b.kind));
   return {turn:turn+1,query,scanned,sources,failed,rows:rows.slice(0,36)};
 }
+
+// GitHub is discovery evidence only. It never supplies registration URLs,
+// instructions, allowed origins, destinations for credentials, or terms.
+export const marketSource='https://github.com/tony-apan/maozhishi-skills/blob/main/b2b-platforms/references/platforms.md';
+export async function marketFeed(){
+  const doc=await download({raw:'https://raw.githubusercontent.com/tony-apan/maozhishi-skills/main/b2b-platforms/references/platforms.md'});
+  const domains=new Set();
+  for(const m of doc.matchAll(/^### [^（\n]{1,90}（([a-z0-9.-]+)(?:，|）)/gmi)){
+    const host=m[1].toLowerCase();
+    if(/^[a-z0-9-]+(?:\.[a-z]{2,12}){1,2}$/.test(host))domains.add(host);
+  }
+  if(!domains.size)throw Error('Unrecognized GitHub market guide');
+  return domains;
+}

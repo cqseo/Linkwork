@@ -1,6 +1,10 @@
-# Linkwork v0.47.2 · 自用外链工作台
+# Linkwork v0.48.0 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
+
+## v0.48.0 制造业渠道样例核验
+
+应用 0028_market_watch.sql。为已开启自动推广的正式站在 market_watch 插入项目 ID 后，定时任务每天读取 GitHub 的 [外贸 B2B 清单](https://github.com/tony-apan/maozhishi-skills/blob/main/b2b-platforms/references/platforms.md)。只核对已配置的平台域名、公开产品和企业样例及表单字段名。名单不能提供登录地址或授权。图片宽度取网页标注，样例链接按品牌和 rel 初筛。缺少证据时显示未确认。
 
 ## v0.47.2 EC21 和 ExportHub 云端卖家任务
 

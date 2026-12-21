@@ -5,7 +5,7 @@ import {classify,describe,matchForm,helperArchive,helperRule,sellerFiles} from '
 import {communitySources,appendCommunity} from './data/community.mjs';
 import HTML from './index.html';
 import {applyGuide,officialGuides,requestQuickList} from './data/github-guides.mjs';
-import {factoryFeeds,refreshGithub,siteKey,sources as githubSources} from './data/github-sync.mjs';
+import {marketFeed,marketSource,factoryFeeds,refreshGithub,siteKey,sources as githubSources} from './data/github-sync.mjs';
 import prospects,{reviews} from './data/prospects.mjs';
 const cats={directory:'垂直导航 / 目录站',community:'相关社区 / 论坛',guest:'垂直博客 / 投稿站',listicle:'资源页 / 清单页',profile:'Profile / 问答平台',media:'新闻 / 行业媒体',association:'行业协会 / 商会',partner:'商业合作伙伴'};
 const attrs=['unknown','follow','nofollow','sponsored','ugc'];
@@ -90,6 +90,81 @@ async function readFactory(db,pr){
     return {...row,daily:row.daily_override??row.daily,snapshot:JSON.parse(row.snapshot)};
   }catch(e){if(missingWatch(e))return null;throw e}
 }
+const markets={
+  suppliergo:{name:'SupplierGO',host:'suppliergo.com',register:'https://my.suppliergo.com/index.php?op=register',login:'https://my.suppliergo.com/index.php?op=login',
+    product:'https://my.suppliergo.com/index.php?op=releaseProduct',terms:'https://my.suppliergo.com/index.php?op=terms',privacy:'https://www.suppliergo.com/help/Privacy_Policy.html',
+    sample:'https://www.suppliergo.com/provide/p132298743.html',companyPage:'https://ouvpaper.suppliergo.com/',brand:'ouvpaper'},
+  tradewheel:{name:'TradeWheel',host:'tradewheel.com',register:'https://www.tradewheel.com/register-free/',login:'https://member.tradewheel.com/login/',
+    product:'https://member.tradewheel.com/',terms:'https://www.tradewheel.com/terms-and-conditions/',privacy:'https://www.tradewheel.com/privacy/',ipr:'https://www.tradewheel.com/content-policy/',
+    sample:'https://www.tradewheel.com/p/wholesale-custom-printed-coffee-bag-packaging-2888223/',
+    companyPage:'https://www.tradewheel.com/co/wanhui-packaging-technology-1491726/',brand:'wanhui'}
+};
+const exclusions=[
+  {name:'B2BMAP',host:'b2bmap.com',terms:'https://b2bmap.com/terms',reason:'自动访问需要书面许可'},
+  {name:'Global Trade Plaza',host:'globaltradeplaza.com',terms:'https://globaltradeplaza.com/terms',reason:'条款禁止自动访问'}
+];
+async function marketSample(cfg,page){
+  try{
+    const {r,robots}=await fetchHTML(page,false);
+    let no=/noindex|nofollow/i.test(robots||''),images=0,width=0,chars=0,paragraph=0,attr='unknown',base=false;
+    const parser=new HTMLRewriter().on('meta[name=robots],meta[name=googlebot]',{element(e){if(/noindex|nofollow/i.test(e.getAttribute('content')||''))no=true}})
+      .on('base',{element(){base=true}})
+      .on('img',{element(e){
+        if(!/coffee|bag|pouch|packag/i.test(e.getAttribute('alt')||''))return;
+        if(!e.getAttribute('src')&&!e.getAttribute('data-src'))return;
+        images++;const w=Number(e.getAttribute('width'));if(w>width&&w<12000)width=w;
+      }}).on('p',{element(e){paragraph=0;e.onEndTag(()=>{chars=Math.max(chars,paragraph)})},text(t){paragraph+=t.text.trim().length}})
+      .on('a[href]',{element(e){
+        try{
+          const u=new URL(e.getAttribute('href'),page);
+          if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||
+            siteKey(u.href)===cfg.host||!siteKey(u.href).split('.')[0].includes(cfg.brand))return;
+          const rel=(e.getAttribute('rel')||'').toLowerCase().split(/\s+/);
+          if(attr!=='follow')attr=rel.find(k=>['sponsored','nofollow','ugc'].includes(k))||'follow';
+        }catch{}
+      }});
+    await parser.transform(r).arrayBuffer();
+    return {images,width,chars,attr:no||base?'restricted':attr};
+  }catch{return {attr:'unavailable'}}
+}
+async function marketForm(url){
+  try{
+    const {r}=await fetchHTML(url,false);
+    const fields=new Set();
+    const parser=new HTMLRewriter().on('input,select,textarea,button',{element(e){
+      if(e.getAttribute('type')==='hidden'||fields.size>=55)return;
+      const name=e.getAttribute('name')||e.getAttribute('id')||'';
+      if(/^[\w-]{1,44}$/.test(name)&&!/token|nonce|csrf|session/i.test(name))fields.add(name);
+    }});
+    await parser.transform(r).arrayBuffer();
+    return [...fields];
+  }catch{return null}
+}
+async function marketDue(env){
+  const db=env.DB;
+  if(researchOnly(env,factoryTarget))return;
+  const row=await db.prepare(`UPDATE market_watch SET due=datetime('now','+1 hour') WHERE due<=CURRENT_TIMESTAMP AND project_id IN
+    (SELECT w.project_id FROM factory_watch w JOIN projects p ON p.id=w.project_id JOIN project_automation a ON a.project_id=p.id
+    WHERE p.url=? AND w.target=p.url AND w.enabled=1 AND a.enabled=1) RETURNING project_id`).bind(factoryTarget).first();
+  if(!row)return;
+  const domains=await marketFeed(),report={scanned:domains.size,results:{}};
+  for(const [site,cfg] of Object.entries(markets)){
+    if(!domains.has(cfg.host))continue;
+    const [product,company,registration,login]=await Promise.all([marketSample(cfg,cfg.sample),marketSample(cfg,cfg.companyPage),marketForm(cfg.register),marketForm(cfg.login)]);
+    report.results[site]={product,company,registration,login};
+  }
+  await db.prepare("UPDATE market_watch SET checked=CURRENT_TIMESTAMP,due=datetime('now','+1 day'),report=? WHERE project_id=?").bind(JSON.stringify(report),row.project_id).run();
+}
+async function marketInfo(db,pid){
+  const row=await db.prepare('SELECT checked,report FROM market_watch WHERE project_id=?').bind(pid).first();
+  if(!row)return null;
+  const {scanned,results={}}=JSON.parse(row.report);
+  return {checked:row.checked,scanned,source:marketSource,excluded:exclusions,rows:Object.entries(markets).map(([site,cfg])=>{
+    const info=results[site];
+    return {site,...cfg,productEvidence:info?.product,companyEvidence:info?.company,form:!!info?.registration?.length};
+  })};
+}
+
 const supplierSites={
   ec21:{name:'EC21',host:'ec21.com',register:'https://www.ec21.com/global/member/MyRegist.jsp',login:'https://login.ec21.com/global/login/Login.jsp',
     product:'https://www.ec21.com/global/basic/MyProductEdit.jsp',terms:'https://www.ec21.com/html/ec/TC/TC_01.html',privacy:'https://www.ec21.com/html/ec/TC/TC_02.html'},
@@ -108,7 +183,7 @@ async function supplierInfo(db,pid){
       CASE WHEN s.channel='cloud' AND s.task_id IS NULL THEN s.revision END job,
       s.task_id,t.state FROM supplier_runs s LEFT JOIN tasks t ON s.task_id=t.id WHERE s.project_id=?`).bind(pid).all()).results;
     const push=await db.prepare('SELECT endpoint_box IS NOT NULL enabled FROM supplier_push WHERE project_id=?').bind(pid).first();
-    return {sites:supplierSites,copy:supplierCopy,runs,push:!!push?.enabled,...await sellerSummary(db,pid)};
+    return {markets:await marketInfo(db,pid),sites:supplierSites,copy:supplierCopy,runs,push:!!push?.enabled,...await sellerSummary(db,pid)};
   }catch(e){if(/no such table: (?:main\.)?supplier_runs/i.test(String(e)))return null;throw e}
 }
 function supplierURL(site,raw){
@@ -4571,6 +4646,7 @@ async function enforceResearch(env,path,p){
 export default {async scheduled(event,env,ctx){
   if(event.cron==='*/5 * * * *'){
     ctx.waitUntil(cloudDue(env).finally(()=>factoryCycle(env)));
+    ctx.waitUntil(marketDue(env).catch(()=>console.warn('Marketplace discovery deferred')));
     return;
   }
   ctx.waitUntil(runDue(env).then(()=>factoryCycle(env)).catch(e=>{if(!missingAutomation(e))throw e}));
@@ -4585,7 +4661,7 @@ if(req.method==='GET'&&path==='/seller-alerts.js')return new Response('('+pushWo
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.47.2',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.48.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
