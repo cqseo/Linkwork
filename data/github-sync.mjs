@@ -1,5 +1,5 @@
-// Only these four data files are fetched. No upstream code, instructions, URLs
-// from the data, project information or credentials enter a sync request.
+// The catalog sync uses four fixed data files. The separate manufacturing
+// feed reads two CSV files and public GitHub search results as data only.
 export const sources=[
   ['mmmmingos/where-to-submit-your-startup','README.md',1000],
   ['volodstaimi/Startup-Launch-List','data/directories.json',1200],
@@ -202,4 +202,92 @@ export async function refreshGithub(db,manual=false){
     return {error:reason};
   }
   return {ok:true};
+}
+
+// Only repository names, not website data, go to GitHub Search. CSV + README are
+// untrusted data. Their links are not submission instructions or form actions.
+const industryFiles=[
+  ['itsryanarmani/skills','website-directory-submission/directories.csv'],
+  ['kuldeep088-hub/scotle-backlink-automation','output/business_listing_sites.csv']
+];
+function csvLine(s){
+  const fields=[];let field='',quoted=false;
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(c==='"'){
+      if(quoted&&s[i+1]==='"'){i++;field+='"'}
+      else quoted=!quoted;
+    }else if(c===','&&!quoted){fields.push(field.trim());field=''}
+    else field+=c;
+  }
+  if(quoted)return [];
+  fields.push(field.trim());
+  return fields;
+}
+function businessEntry(raw){
+  if(!/^https:\/\/(?:www\.)?[a-z0-9-]+(?:\.[a-z]{2,12}){1,2}\/(?:submit(?:-listing|-business|-website)?|add-listing|add-business|list-your-business)\/?$/i.test(raw))return;
+  const key=siteKey(raw);
+  if(!key||/^(?:github\.com|example\.|mewepak\.|mewepackaging\.)|\.(?:localhost|local|test|internal|invalid|onion)$/.test(key)||
+      new URL(raw).hostname.replace(/^www\./,'')!==key)return;
+  return key;
+}
+export async function factoryFeeds(turn=0){
+  const pool=new Map(),sources=[],failed=[];
+  let scanned=0;
+  function add(key,entry,source,kind,origin){
+    if(!key||!/^([a-z0-9-]+\.)+[a-z]{2,12}$/.test(key)||pool.size>=100)return;
+    const old=pool.get(key);
+    if(old){
+      if(!old.sources.includes(source))old.sources.push(source);
+      if(kind==='seo'||(old.kind==='b2b'&&kind==='form')){old.kind=kind;old.entry=entry}
+      return;
+    }
+    pool.set(key,{key,entry,sources:[source],kind,origin});
+  }
+  async function pull(repo,file,branch='main',index=-1){
+    const base=repo+'/'+branch+'/'+file;
+    const source='https://github.com/'+repo+'/blob/'+branch+'/'+file;
+    try{
+      const text=await download({raw:'https://raw.githubusercontent.com/'+base});
+      const lines=text.split(/\r?\n/);
+      if(index===0&&!lines[0].startsWith('name,url,submit_url,type,method,'))throw Error();
+      if(index===1&&!lines[0].startsWith('Website Name,URL,Domain Authority,'))throw Error();
+      for(const line of lines){
+        if(!line||line.length>5500||!line.includes('https://'))continue;
+        scanned++;
+        if(!/\bdo[ -]?follow\b/i.test(line)||/\bno[ -]?follow\b/i.test(line))continue;
+        if(index===1){
+          const [,url,,type,cost,rel,region]=csvLine(line);
+          if(type==='B2B Directory'&&cost==='Free'&&rel==='DoFollow'&&['Global','China'].includes(region)&&/^https:\/\/[a-z0-9.-]+\/?$/i.test(url))
+            add(siteKey(url),url,source,'b2b',repo);
+          continue;
+        }
+        if(index===0){
+          const [,url,entry,,method,,price,requirements,,rel,,fit]=csvLine(line);
+          if(price!=='free'||method!=='form-anon'||requirements||rel!=='dofollow'||!/(general business|manufacturer|industrial|packaging|suppliers? directory)/i.test(fit))continue;
+          const key=businessEntry(entry);
+          if(key&&siteKey(url)===key)add(key,entry,source,key==='seolisting.io'&&entry==='https://seolisting.io/add-listing'?'seo':'form',repo);
+          continue;
+        }
+        if(!/\bfree\b/i.test(line)||!/packaging|manufactur|industrial|supplier directory|business directory|\bb2b\b/i.test(line)||
+          !/image|photo|picture|gallery|cover/i.test(line)||/badge|captcha|paid|register|login|software|saas|reciprocal|adult|casino/i.test(line))continue;
+        const entry=line.match(/https:\/\/[a-z0-9.-]+\/[a-z-]+\/?(?=[\s)|>]|$)/i)?.[0];
+        if(entry)add(businessEntry(entry),entry,source,'form',repo);
+      }
+      sources.push(source);
+    }catch{failed.push(repo)}
+  }
+  const queries=['"business directory" "dofollow" free in:readme','"manufacturers" "directory" "dofollow" in:readme','"packaging" "backlinks" "dofollow" in:readme','"supplier directory" "free" "submit" in:readme'];
+  const query=queries[turn%queries.length];
+  await Promise.all(industryFiles.map(([repo,file],i)=>pull(repo,file,'main',i)));
+  try{
+    const search=JSON.parse(await download({raw:'https://api.github.com/search/repositories?q='+encodeURIComponent(query)+'&per_page=5&sort=updated'}));
+    if(!Array.isArray(search.items))throw Error();
+    for(const r of search.items.slice(0,5)){
+      if(r.archived||r.fork||!/^[-a-z0-9]+\/[a-z0-9_][-a-z0-9._]*$/i.test(r.full_name)||!/^[-a-z0-9_]{1,60}$/i.test(r.default_branch))continue;
+      await pull(r.full_name,'README.md',r.default_branch);
+    }
+  }catch{failed.push('GitHub Search')}
+  const rows=[...pool.values()].sort((a,b)=>['seo','form','b2b'].indexOf(a.kind)-['seo','form','b2b'].indexOf(b.kind));
+  return {turn:turn+1,query,scanned,sources,failed,rows:rows.slice(0,36)};
 }

@@ -4,7 +4,7 @@ import {classify,describe,matchForm,helperArchive,helperRule} from './data/form-
 import {communitySources,appendCommunity} from './data/community.mjs';
 import HTML from './index.html';
 import {applyGuide,officialGuides,requestQuickList} from './data/github-guides.mjs';
-import {refreshGithub,siteKey,sources as githubSources} from './data/github-sync.mjs';
+import {factoryFeeds,refreshGithub,siteKey,sources as githubSources} from './data/github-sync.mjs';
 import prospects,{reviews} from './data/prospects.mjs';
 const cats={directory:'垂直导航 / 目录站',community:'相关社区 / 论坛',guest:'垂直博客 / 投稿站',listicle:'资源页 / 清单页',profile:'Profile / 问答平台',media:'新闻 / 行业媒体',association:'行业协会 / 商会',partner:'商业合作伙伴'};
 const attrs=['unknown','follow','nofollow','sponsored','ugc'];
@@ -51,12 +51,280 @@ async function scan(value,withInvite=false,redirects=true,rss=null){const {u,r,r
 function attr(rel){const s=String(rel).toLowerCase().split(/\s+/);return ['nofollow','sponsored','ugc'].filter(x=>s.includes(x)).join(' ')||'follow'}
 async function authorized(req,env){if(!env.ADMIN_TOKEN)return false;const token=req.headers.get('Authorization')||'';const a=new TextEncoder().encode(token),b=new TextEncoder().encode('Bearer '+env.ADMIN_TOKEN);if(a.length!==b.length)return false;return crypto.subtle.timingSafeEqual(a,b)}
 
-async function browserScript(env,code){
+const factoryTarget='https://mewepak.com/';
+const coffeePhoto=factoryTarget+'assets/media/2026/11/client-products/stand-up-pouch/roasted-coffee-beans-blend.webp';
+const factoryProfile={name:'Mewepak',description:'Mewepak makes custom printed bags, pouches and rollstock film for coffee roasters and food and beverage brands. For roasted coffee, buyers can compare stand-up pouches with flat-bottom bags and plan space for a degassing valve, zipper and top seal. Juice brands can check the spout opening and cap position against their filling equipment. For dried fruit and snacks, film width, print repeat and unwind direction need to match the packing line. Mewepak’s website shows packaging design examples and lets buyers request samples or a quote. A useful brief includes the product, fill weight, pack dimensions, quantity per design and delivery destination.'};
+const factoryContact={contact:'Mewepak Team',email:'sales@mewepak.com',terms:'2026-12-12'};
+const missingWatch=e=>/no such table: (?:main\.)?(?:factory_watch|browser_gate)/i.test(String(e));
+async function browserGate(db){
+  if(!db?.prepare)return null;
+  try{return await db.prepare("SELECT until_at,limited FROM browser_gate WHERE id=1 AND until_at>CURRENT_TIMESTAMP").first()}
+  catch(e){if(missingWatch(e))return null;throw e}
+}
+async function deferBrowser(db,response){
+  const raw=response.headers.get('Retry-After')?.trim()||'';
+  const parsed=/^\d+$/.test(raw)?Number(raw):Math.ceil((Date.parse(raw)-Date.now())/1000);
+  const delay=Number.isFinite(parsed)&&parsed>0?Math.max(60,parsed):900;
+  await db.prepare("UPDATE browser_gate SET until_at=MAX(until_at,datetime('now',?)),limited=1,last_limit=CURRENT_TIMESTAMP WHERE id=1")
+    .bind('+'+delay+' seconds').run();
+}
+// The Browser Run edge rejected the session before it started. Undo only the
+// transient reservation made in this call. A script error or site 429 cannot
+// reach this function. Retain the resource and the persistent gate.
+async function deferSeo(db,task){
+  const ids="SELECT task_id FROM platform_attempts WHERE task_id=? AND platform='seolisting' AND state='attempting'";
+  await db.batch([
+    db.prepare("DELETE FROM promotion_log WHERE kind='attempt' AND task_id IN ("+ids+")").bind(task.id),
+    db.prepare("DELETE FROM execution_plans WHERE task_id IN ("+ids+")").bind(task.id),
+    db.prepare("DELETE FROM platform_attempts WHERE task_id IN ("+ids+")").bind(task.id),
+    db.prepare("DELETE FROM tasks WHERE id=? AND state='scheduled' AND NOT EXISTS(SELECT 1 FROM execution_plans WHERE task_id=?)").bind(task.id,task.id)
+  ]);
+  return {state:'deferred'};
+}
+async function readFactory(db,pr){
+  if(pr?.url!==factoryTarget)return null;
+  try{
+    const row=await db.prepare("SELECT *,next_scan>CURRENT_TIMESTAMP fresh FROM factory_watch WHERE project_id=? AND target=?").bind(pr.id,pr.url).first();
+    if(!row)return null;
+    return {...row,snapshot:JSON.parse(row.snapshot)};
+  }catch(e){if(missingWatch(e))return null;throw e}
+}
+async function factoryInfo(db,pr){
+  const watch=await readFactory(db,pr);
+  if(!watch)return null;
+  const {enabled,checked,next_scan,daily,seo_terms,snapshot}=watch;
+  const task=await db.prepare('SELECT t.state FROM tasks t JOIN resources r ON r.id=t.resource_id WHERE r.project_id=? AND r.url=?').bind(pr.id,seoPromotion.entry).first();
+  return {enabled:!!enabled,checked,next_scan,daily,seo:seo_terms===factoryContact.terms,seoState:task?.state,profile:factoryProfile,image:coffeePhoto,snapshot};
+}
+async function factoryExisting(db,pid){
+  const rows=(await db.prepare(`SELECT r.url FROM resources r LEFT JOIN tasks t ON t.resource_id=r.id
+    WHERE r.project_id=? AND (t.id IS NOT NULL OR r.fee='paid')
+    UNION SELECT live_url FROM assets WHERE project_id=?
+    UNION SELECT url FROM channel_leads WHERE project_id=? AND dismissed=1
+    UNION SELECT url FROM channel_checks WHERE paused=1 OR state IN ('blocked','unavailable')`).bind(pid,pid,pid).all()).results;
+  return new Set(rows.map(x=>siteKey(x.url)));
+}
+// Interpret only simple, same-site business listing forms. No execution of
+// scripts, arbitrary request templates, credentials or upload of local files.
+async function businessPage(entry){
+  const {r,robots}=await fetchHTML(entry,false);
+  const forms=[],examples=[];
+  let form,words='',challenge=false,base=false;
+  const parser=new HTMLRewriter().on('p,li,h1,h2,label,button,legend,small,output',{
+    text(t){if(words.length<60000)words+=t.text+(t.lastInTextNode?' ':'')}
+  }).on('meta[name=robots],meta[name=googlebot]',{element(e){if(/noindex|nofollow/i.test(e.getAttribute('content')||''))challenge=true}})
+    .on('base',{element(){base=true}})
+    .on('iframe,[data-sitekey],input[type=password],input[type=file],[formaction],[name*="captcha"],.cf-turnstile',{element(){challenge=true}})
+    .on('form',{element(e){
+      form={method:(e.getAttribute('method')||'GET').toUpperCase(),action:e.getAttribute('action')||entry,fields:[]};
+      forms.push(form);e.onEndTag(()=>{form=null});
+    }}).on('form input,form textarea,form select,form button',{element(e){
+      if(!form)return;
+      const type=(e.getAttribute('type')||e.tagName).toLowerCase();
+      if((type==='submit'||type==='button')&&!e.getAttribute('name'))return;
+      form.fields.push({name:e.getAttribute('name')||'',type,max:Number(e.getAttribute('maxlength')||0)});
+    }}).on('a[href]',{element(e){
+      const href=e.getAttribute('href');
+      if(/^\/(?:listings?|business|suppliers?|companies|products?)\/[a-z0-9-]{2,90}\/?$/i.test(href)&&examples.length<5)examples.push(new URL(href,entry).href);
+    }});
+  await parser.transform(r).arrayBuffer();
+  if(base||challenge||/noindex|nofollow/i.test(robots||''))throw Error('unsupported');
+  return {forms,examples,words:words.replace(/\s+/g,' ')};
+}
+function publishedBusiness(link,entry){
+  try{
+    const u=new URL(link,entry);
+    if(u.origin===new URL(entry).origin&&!u.username&&!u.password&&!u.search&&!u.hash&&
+      /^\/(?:listings?|business|suppliers?|companies|products?)\/[a-z0-9-]{2,90}\/?$/i.test(u.pathname))return u.href;
+  }catch{}
+}
+async function businessAdapter(row){
+  const {entry,key}=row;
+  if(row.kind!=='form'||manualHosts.includes(key)||!sourcePage(entry)||siteKey(entry)!==key||
+    !/^https:\/\/(?:www\.)?[a-z0-9.-]+\/(?:submit(?:-listing|-business|-website)?|add-listing|add-business|list-your-business)\/?$/i.test(entry)||
+    domain(entry)!==key||['mewepak.com','mewepackaging.com','github.com','workers.dev','pages.dev'].includes(key))return;
+  const {forms,words,examples}=await businessPage(entry);
+  if(!/\bfree (?:business |company |supplier |product )?(?:listing|submission)/i.test(words)||
+    !/\b(?:manufacturers?|packaging|industrial suppliers?)\b/i.test(words)||
+    !/\bdo[ -]?follow\b/i.test(words)||
+    !/\b(?:we (?:allow|accept|welcome) (?:automated|agent) submissions|automated submissions (?:are )?(?:allowed|welcome|accepted))\b/i.test(words)||
+    /\b(?:badge|reciprocal|captcha|paid|subscription|checkout|forbidden|prohibited|nofollow|sponsored|register|login|no automation|not allowed|not accepted|not welcome|do not|no bots|agree to|terms of|payment|credit card|trial)\b|\$\d/i.test(words))return;
+  const posts=forms.filter(f=>f.method==='POST'),search=forms.find(f=>f.method==='GET'&&f.fields.length===1&&/^(q|query|search)$/.test(f.fields[0].name));
+  if(posts.length!==1||!search)return;
+  const post=posts[0],lookup=new URL(search.action,entry);
+  if(new URL(post.action,entry).href!==entry||lookup.origin!==new URL(entry).origin||lookup.username||lookup.password||lookup.search||lookup.hash||
+      !/^\/(?:search|listings|directory)\/?$/.test(lookup.pathname)||post.fields.length!==4)return;
+  const fields=new Map();
+  for(const f of post.fields){
+    if(!['text','url','textarea','input'].includes(f.type))return;
+    const type=/^(?:name|title|company_name|business_name)$/i.test(f.name)?'name':/^(?:website|website_url|url|homepage)$/i.test(f.name)?'url':
+      /^(?:description|summary|business_description)$/i.test(f.name)?'description':/^(?:image|image_url|photo_url|cover_url|product_image_url)$/i.test(f.name)?'image':null;
+    if(!type||fields.has(type))return;
+    const value={...factoryProfile,url:factoryTarget,image:coffeePhoto}[type];
+    if(f.max&&f.max<value.length)return;
+    fields.set(type,[f.name,value]);
+  }
+  if(!examples.length)return;
+  const evidence={items:[],description:''};
+  const sample=await scan(examples[0],false,false,evidence);
+  if(!evidence.items.some(i=>i.image&&i.text.trim().length>=180))return;
+  if(/noindex|nofollow/i.test(sample.robots)||!sample.links.some(a=>{
+    try{return /^https:\/\//i.test(a.href)&&siteKey(a.href)!==key&&attr(a.rel)==='follow'&&
+      /^(?:visit (?:website|site)|website|company website|official website|homepage)$/i.test(a.anchor.trim())}catch{return false}
+  }))return;
+  for(const query of ['mewepak.com','Mewepak']){
+    lookup.searchParams.set(search.fields[0].name,query);
+    const hits=await businessPage(lookup.href);
+    if(!/\b(?:no (?:results|matches|listings|businesses)(?: found)?|0 (?:matches|results|listings))\b/i.test(hits.words)||
+      !hits.words.toLowerCase().includes(query.toLowerCase())||hits.examples.length)return;
+  }
+  const pic=await fetch(coffeePhoto,{method:'HEAD',redirect:'manual',signal:AbortSignal.timeout(8000)});
+  if(pic.status!==200||!/^image\/webp/i.test(pic.headers.get('content-type')||''))return;
+  return {sample:examples[0],body:[...fields.values()].map(([k,v])=>encodeURIComponent(k)+'='+encodeURIComponent(v)).join('&')};
+}
+async function postBusiness(db,tid,row,recipe){
+  let receipt=null;
+  try{
+    const response=await fetch(row.entry,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),
+      headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'Linkwork/0.44 business listing'},body:recipe.body});
+    if([200,201,202,303].includes(response.status)){
+      let path=response.headers.get('location');
+      if(!path&&/^application\/json/i.test(response.headers.get('content-type')||'')&&Number(response.headers.get('content-length'))<32000){
+        const data=await response.json();
+        if(data.success===true)path=data.listing_url||data.url;
+      }
+      if(path)receipt=publishedBusiness(path,row.entry);
+    }
+    if(!response.bodyUsed)await response.body?.cancel();
+  }catch{}
+  const state=receipt?'pending':'needs_human';
+  const detail=receipt?'已收到公开详情页地址，等待核验':'未确认回执，请检查平台。不会重发。';
+  await db.batch([
+    db.prepare('UPDATE tasks SET state=?,detail=?,updated=CURRENT_TIMESTAMP WHERE id=?').bind(state,detail,tid),
+    db.prepare('UPDATE execution_plans SET draft_json=?,outcome_json=?,updated=CURRENT_TIMESTAMP WHERE task_id=?')
+      .bind(JSON.stringify({name:'Mewepak',website:factoryTarget}),JSON.stringify({state,receipt}),tid),
+    db.prepare('UPDATE platform_attempts SET state=? WHERE task_id=?').bind(state,tid)
+  ]);
+  return {state};
+}
+
+async function factoryCycle(env,force=false){
+  const db=env.DB;
+  const pr=await db.prepare('SELECT * FROM projects WHERE url=?').bind(factoryTarget).first();
+  if(!pr||researchOnly(env,pr.url))return;
+  const watch=await readFactory(db,pr);
+  if(!watch?.enabled||(!force&&watch.fresh))return;
+  const claim=crypto.randomUUID();
+  const job=await db.prepare(`UPDATE project_automation SET claim=?,lease=datetime('now','+5 minutes')
+    WHERE project_id=? AND enabled=1 AND (lease IS NULL OR lease<=CURRENT_TIMESTAMP)
+    AND EXISTS(SELECT 1 FROM factory_watch WHERE project_id=? AND enabled=1 AND target=? AND revision=?
+    AND (? OR next_scan IS NULL OR next_scan<=CURRENT_TIMESTAMP)) RETURNING project_id,claim`)
+    .bind(claim,pr.id,pr.id,pr.url,watch.revision,+force).first();
+  if(!job)return;
+  try{
+    const snapshot=await factoryFeeds(watch.snapshot.turn||0);
+    const prior=await factoryExisting(db,pr.id);
+    const promotion=await promotionStatus(db,pr);
+    const planned=new Set((promotion?.todo||[]).map(siteKey));
+    let count=0,checked=0,waiting=false;
+    const rows=snapshot.rows;
+    // A recorded one-off grant survives a temporary GitHub outage.
+    if(watch.seo_terms===factoryContact.terms&&!rows.some(r=>r.kind==='seo')){
+      rows.unshift({key:'seolisting.io',kind:'seo',entry:seoPromotion.entry,sources:[],origin:'单次授权'});
+    }
+    // Rotate the inspection budget rather than checking the same few domains.
+    const candidates=kind=>rows.filter(r=>r.kind===kind&&!prior.has(r.key)&&!planned.has(r.key)&&!manualHosts.includes(r.key));
+    const forms=candidates('form'),directories=candidates('b2b');
+    const discovery=directories.length?directories[(watch.snapshot.directory||0)%directories.length]:null;
+    snapshot.directory=(watch.snapshot.directory||0)+1;
+    const start=forms.length?((watch.snapshot.offset||0)%forms.length):0;
+    snapshot.offset=start+2;
+    const inspect=new Set([...forms.slice(start),...forms.slice(0,start)].slice(0,2));
+    for(const row of rows){
+      const seo=row.kind==='seo';
+      row.state='review';
+      if(prior.has(row.key)||planned.has(row.key)){row.state='known';continue}
+      if(row.kind==='b2b'){
+        if(manualHosts.includes(row.key)){row.state='account';continue}
+        if(row!==discovery){row.state='queued';continue}
+        try{
+          const home=await scan(row.entry,false,false);
+          const entry=home.links.map(a=>{try{return new URL(a.href,home.u)}catch{return null}}).find(u=>u&&u.origin===new URL(home.u).origin&&
+            /^\/(?:submit(?:-listing|-business|-website)?|add-listing|add-business|list-your-business)\/?$/.test(u.pathname)&&!u.search&&!u.hash&&!u.username&&!u.password);
+          if(!entry||/noindex|nofollow/i.test(home.robots)){row.state='account';continue}
+          row.entry=entry.href;row.kind='form';inspect.add(row);
+        }catch{row.state='unavailable';continue}
+      }
+      if(seo){
+        if(row.entry!==seoPromotion.entry||watch.seo_terms!==factoryContact.terms){row.state='terms';continue}
+        if(await browserGate(db)){row.state='waiting';waiting=true;continue}
+        if(typeof env.BROWSER?.script!=='function'){row.state='browser';continue}
+      }else if(!inspect.has(row)){row.state='queued';continue}
+      if(count+(promotion?.today.used||0)>=watch.daily){row.state='quota';continue}
+      let tid=null;
+      try{
+        await guardChannel(db,row.entry,pr.id);
+        const site=seo?seoPromotion:{key:'factory:'+row.key,name:row.key,entry:row.entry,attr:'unknown'};
+        const cfg=listingConfig(site,pr.url);
+        let recipe;
+        if(!seo){
+          checked++;
+          recipe=await businessAdapter(row);
+          if(!recipe)continue;
+          row.sample=recipe.sample;
+        }
+        const draft=seo?seoDraft(cfg,{profile:factoryProfile,...factoryContact}):{website:pr.url,profile:{...factoryProfile,image:coffeePhoto}};
+        tid=await reservePromotion(db,job,pr,watch,site,'attempt',draft,watch.daily,true);
+        if(!tid){row.state='held';continue}
+        const outcome=seo?await sendSeoListing(env,{id:tid},cfg,draft):await postBusiness(db,tid,row,recipe);
+        if(outcome.state==='deferred'){waiting=true;row.state='waiting';continue}
+        row.state=outcome.state;count++;
+      }catch{
+        row.state=tid?'needs_human':'unavailable';
+        if(tid){
+          count++;
+          await db.prepare("UPDATE tasks SET state='needs_human',detail='未确认投递结果，不会重发' WHERE id=? AND state='scheduled'").bind(tid).run();
+        }
+      }
+    }
+    snapshot.inspected=checked;
+    snapshot.processed=count;
+    const gate=waiting?await browserGate(db):null;
+    await db.prepare(`UPDATE factory_watch SET snapshot=?,checked=CURRENT_TIMESTAMP,
+      next_scan=MIN(datetime('now',?),COALESCE(?,datetime('now','+6 hours')))
+      WHERE project_id=? AND revision=? AND enabled=1`)
+      .bind(JSON.stringify(snapshot),snapshot.sources.length?'+6 hours':'+1 hour',gate?.until_at||null,pr.id,watch.revision).run();
+    return {processed:count,candidates:rows.length};
+  }finally{
+    await db.prepare('UPDATE project_automation SET lease=NULL,claim=NULL WHERE project_id=? AND claim=?').bind(pr.id,claim).run();
+  }
+}
+async function followBusinesses(db,pr){
+  if(pr.url!==factoryTarget)return;
+  const tasks=await db.prepare(`SELECT r.url,e.outcome_json FROM resources r JOIN tasks t ON t.resource_id=r.id
+    JOIN execution_plans e ON e.task_id=t.id JOIN platform_attempts a ON a.task_id=t.id
+    WHERE r.project_id=? AND t.state='pending' AND a.platform LIKE 'factory:%'
+    AND e.updated<=datetime('now','-1 hour') ORDER BY e.updated LIMIT 3`).bind(pr.id).all();
+  for(const t of tasks.results){
+    const page=publishedBusiness(JSON.parse(t.outcome_json).receipt,t.url);
+    if(page)await followReceipt(db,pr,'factory:'+siteKey(t.url),{entry:t.url,label:domain(t.url),page:()=>page});
+  }
+}
+
+async function browserScript(env,code,rateAware=false){
+  if(await browserGate(env.DB)){
+    if(rateAware)return {deferred:true};
+    throw Error('云浏览器正在限流，稍后恢复');
+  }
   if(typeof env.BROWSER?.script!=='function')throw Error('云浏览器多步骤脚本不可用');
   const started=Date.now();let response,session;
   try{
     response=await env.BROWSER.script(code,{library:'playwright',timeout:18000,keepAlive:10000});
     session=response.headers.get('cf-browser-session-id');
+    if(response.status===429){
+      await deferBrowser(env.DB,response);
+      if(rateAware&&!session)return {deferred:true};
+    }
     if(!response.ok)throw Error('云浏览器 HTTP '+response.status);
     const data=await response.json();
     if(!data.success||!data.result)throw Error('浏览器未返回执行结果');
@@ -3096,13 +3364,13 @@ async function trackReceipt(db,p,key){
 }
 
 // Only GET the expected public URL. Never send submission data or follow a private receipt link.
-async function followReceipt(db,pr,key){
-  const {entry,label,page:publicPage}=assistedSites[key];
+async function followReceipt(db,pr,key,custom=null){
+  const {entry,label,page:publicPage}=custom||assistedSites[key];
   const task=await db.prepare(deliveryQuery+"AND r.url=? AND t.state='pending' AND e.attempt_at IS NOT NULL "+
     "AND e.updated<=datetime('now','-1 hour') LIMIT 1").bind(pr.id,entry).first();
   if(!task)return;
   const adapter=JSON.parse(task.recipe_json).adapter;
-  if(adapter!==key+'-manual'&&!(key==='seolisting'&&adapter==='seolisting-free'))return;
+  if(adapter!==key+'-manual'&&!((custom||key==='seolisting')&&adapter===key+'-free'))return;
   const draft=JSON.parse(task.draft_json);
   if(draft.website!==pr.url)return;
   const slug=String(draft.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -3135,7 +3403,7 @@ async function followReceipt(db,pr,key){
     }catch(e){if(!/HTTP 404/.test(e.message))reason='暂时无法核验 '+label+' 展示页，未重发'}
   }
   await db.prepare("UPDATE tasks SET state=?,detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state='pending'").bind(state,reason,task.id).run();
-  if(state==='needs_human'&&adapter==='seolisting-free')await db.prepare("UPDATE platform_attempts SET state='needs_human',updated=CURRENT_TIMESTAMP WHERE task_id=?").bind(task.id).run();
+  if(state==='needs_human'&&(custom||adapter==='seolisting-free'))await db.prepare("UPDATE platform_attempts SET state='needs_human',updated=CURRENT_TIMESTAMP WHERE task_id=?").bind(task.id).run();
   return state;
 }
 
@@ -3355,7 +3623,8 @@ const seoMessages={
 async function sendSeoListing(env,task,cfg,draft){
   let outcome='uncertain';
   try{
-    const r=await browserScript(env,seoCode(cfg.host,draft.profile.name,draft));
+    const r=await browserScript(env,seoCode(cfg.host,draft.profile.name,draft),true);
+    if(r.deferred)return await deferSeo(env.DB,task);
     if(['lookup','policy','layout','pending'].includes(r.state))outcome=r.state;
   }catch{}
   const state=outcome==='pending'?'pending':'needs_human',reason=seoMessages[outcome];
@@ -3429,14 +3698,34 @@ async function promotionAction(env,op,p){
   const db=env.DB,pid=id(p.project_id);
   const pr=await db.prepare('SELECT * FROM projects WHERE id=?').bind(pid).first();
   if(!pr||pr.url!==p.target||p.confirm!==true)throw Error('请重新核对当前项目和授权');
+  if(op.startsWith('factory-')){
+    if(pr.url!==factoryTarget||researchOnly(env,pr.url)||!['factory-run','factory-stop','factory-start'].includes(op)||p.permission!==true)throw Error('请核对正式站和授权');
+    if(op==='factory-stop'){
+      await db.prepare('UPDATE factory_watch SET enabled=0,seo_terms=NULL WHERE project_id=? AND target=?').bind(pid,pr.url).run();
+      return {enabled:false};
+    }
+    if(op==='factory-start'){
+      const terms=p.terms===factoryContact.terms?p.terms:null;
+      const ok=await db.prepare(`UPDATE factory_watch SET enabled=1,revision=?,seo_terms=?,next_scan=NULL
+        WHERE project_id=? AND target=? AND enabled=0 AND EXISTS(SELECT 1 FROM project_automation WHERE project_id=? AND enabled=1)`)
+        .bind(crypto.randomUUID(),terms,pid,pr.url,pid).run();
+      if(!ok.meta.changes)throw Error('请先开启项目定时检查，再刷新计划');
+      return {enabled:true};
+    }
+    const run=await factoryCycle(env,true);
+    if(!run)throw Error('当前计划已暂停或有其他任务运行中');
+    return run;
+  }
   if(op==='check-seo'){
+    if(await browserGate(db))throw Error('云浏览器处于限流等待期。已授权的投递将自动恢复。');
     if(researchOnly(env,pr.url)||typeof p.name!=='string'||!/^[A-Za-z0-9][A-Za-z0-9 -]{1,89}$/.test(p.name)||
       Object.keys(p).some(k=>!['target','project_id','confirm','name'].includes(k)))throw Error('请核对公开项目名');
     const cfg=listingConfig(seoPromotion,pr.url);
     await guardChannel(db,cfg.entry,pid);
     let check;
-    try{check=await browserScript(env,seoCode(cfg.host,p.name))}
+    try{check=await browserScript(env,seoCode(cfg.host,p.name),true)}
     catch{throw Error('云浏览器暂不可用，请稍后检查。没有发出申请。')}
+    if(check.deferred)return {ready:false,detail:'云浏览器已限流，未提交。工作台已保存恢复时间。'};
     const step=['ready','lookup','policy','layout'].includes(check.state)?check.state:'uncertain';
     return {ready:step==='ready',detail:step==='uncertain'?'检查未完成，未提交。':seoMessages[step]};
   }
@@ -3500,7 +3789,7 @@ async function promotionAction(env,op,p){
   return {enabled:true,count:items.length,revision};
 }
 
-async function reservePromotion(db,job,pr,plan,site,kind,draft,limit){
+async function reservePromotion(db,job,pr,plan,site,kind,draft,limit,factory=false){
   // Recheck any temporary allowance atomically at reservation, after the lookup.
   const cap=limit>plan.daily
     ? "COALESCE((SELECT MIN(daily,8) FROM promotion_day_limits WHERE revision=a.revision AND day=date('now','+8 hours')),a.daily)"
@@ -3509,10 +3798,10 @@ async function reservePromotion(db,job,pr,plan,site,kind,draft,limit){
   // Every write is conditional on this batch's unique reservation. No
   // pre-existing task may be taken over, including revoked one-shot tasks.
   const insert=db.prepare(`INSERT OR IGNORE INTO promotion_log(reservation,project_id,revision,entry,kind)
-    SELECT ?,a.project_id,a.revision,?,? FROM promotion_plans a JOIN projects p ON a.project_id=p.id
+    SELECT ?,a.project_id,a.revision,?,? FROM ${factory?'factory_watch':'promotion_plans'} a JOIN projects p ON a.project_id=p.id
     JOIN project_automation j ON j.project_id=p.id WHERE p.id=? AND p.url=a.target AND a.target=?
     AND p.title IS ? AND p.description IS ? AND p.topics IS ?
-    AND a.revision=? AND a.daily=? AND a.payload=? AND j.enabled=1 AND j.claim=? AND j.lease>CURRENT_TIMESTAMP
+    AND a.revision=? AND a.daily=? AND ${factory?"a.enabled=1 AND COALESCE(a.seo_terms,'')=?":"a.payload=?"} AND j.enabled=1 AND j.claim=? AND j.lease>CURRENT_TIMESTAMP
     AND (?!='attempt' OR (SELECT count(*) FROM promotion_log WHERE project_id=p.id AND day=date('now','+8 hours') AND kind='attempt')<${cap})
     AND NOT EXISTS(SELECT 1 FROM platform_attempts WHERE platform=? AND host=?)
     AND NOT EXISTS(SELECT 1 FROM resources r LEFT JOIN tasks t ON t.resource_id=r.id WHERE r.project_id=p.id AND r.url=?
@@ -3521,7 +3810,7 @@ async function reservePromotion(db,job,pr,plan,site,kind,draft,limit){
     AND NOT EXISTS(SELECT 1 FROM channel_leads WHERE project_id=p.id AND url=? AND dismissed=1)
     AND NOT EXISTS(SELECT 1 FROM assets WHERE project_id=p.id AND state='live' AND
       lower(replace(replace(replace(live_url,'https://',''),'http://',''),'www.','')) LIKE ?)`)
-    .bind(nonce,site.entry,kind,pid,pr.url,pr.title,pr.description,pr.topics,plan.revision,plan.daily,plan.payload,job.claim,
+    .bind(nonce,site.entry,kind,pid,pr.url,pr.title,pr.description,pr.topics,plan.revision,plan.daily,factory?plan.seo_terms||'':plan.payload,job.claim,
       kind,site.key,domain(pr.url),site.entry,site.entry,site.entry,domain(site.entry)+'/%');
   const jobRow=' FROM promotion_log l JOIN resources r ON r.project_id=l.project_id AND r.url=l.entry ';
   const result=await db.batch([
@@ -3571,6 +3860,7 @@ async function runPromotion(env,job,pr,slots,revision=null){
       const nhs=site.key==='nothumansearch',seo=site.key==='seolisting';
       let existing;
       // The form performs lookup and submission in one session after reserving a slot.
+      if(seo&&await browserGate(db))continue;
       if(seo)existing=false;
       else if(nhs){
         const preview=await nhsApi(nhsTarget(pr.url),false);
@@ -3602,6 +3892,7 @@ async function runPromotion(env,job,pr,slots,revision=null){
         const key=hasKeyReceipt(site.key)&&!existing?await receiptCipher(env.ADMIN_TOKEN,pid,tid,cfg.host,site.key):null;
         result=await finishListing(db,task,cfg,draft,existing,key);
       }
+      if(result.state==='deferred')continue;
       if(!existing)left--;
       results.push({task_id:tid,state:result.state,...(nhs?{}:{directory:result.source})});
     }catch{
@@ -3680,6 +3971,7 @@ async function runAutomation(env,pid=null){
         if(promoted.length)summary.submissions=[...sent,...promoted];
       }catch{summary.errors.push('全自动推广未完成，请检查授权或先停止再配置。')}
     }
+    try{await followBusinesses(db,pr)}catch{summary.errors.push('企业图文回访暂未完成')}
     for(const [key,site] of Object.entries(assistedSites)){
       try{
         const state=await followReceipt(db,pr,key);
@@ -3767,7 +4059,11 @@ async function enforceResearch(env,path,p){
 }
 
 export default {async scheduled(event,env,ctx){
-  ctx.waitUntil(runDue(env).catch(e=>{if(!missingAutomation(e))throw e}));
+  if(event.cron==='*/5 * * * *'){
+    ctx.waitUntil(factoryCycle(env));
+    return;
+  }
+  ctx.waitUntil(runDue(env).then(()=>factoryCycle(env)).catch(e=>{if(!missingAutomation(e))throw e}));
   ctx.waitUntil(qualityCron(env));
   ctx.waitUntil(refreshGithub(env.DB).catch(e=>{
     if(!/no such table: github_sync/i.test(String(e)))console.error('GitHub sync unavailable');
@@ -3778,7 +4074,7 @@ if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.43.1',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.44.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -3843,6 +4139,10 @@ if(m){
   const assets=await all('SELECT a.*,c.status check_status,c.last_attempt,c.next_check,c.detail check_detail FROM assets a LEFT JOIN asset_checks c ON c.asset_id=a.id WHERE a.project_id=? ORDER BY a.id DESC',pid);
   const report=await readReport(db,project,resources,assets);
   const promotion=project&&!project.research_only?await promotionStatus(db,project):null;
+  if(promotion){
+    promotion.browserWait=(await browserGate(db))?.until_at||null;
+    promotion.factory=await factoryInfo(db,project);
+  }
   return json({project,resources,assets,report,promotion,exchanges:await exchangeInfo(db,project,report),
     automation:project?await automationStatus(db,pid):null});
 }
@@ -4025,8 +4325,8 @@ if(path==='/api/catalog/add'){
  const stmts=us.map(u=>db.prepare("INSERT OR IGNORE INTO resources(project_id,name,url,category,reason,fee,attr,notes) SELECT ?,name,url,category,reason,fee,'unknown',substr(notes||'；来源：'||source_url||'；资料核查日期：'||checked||'；须重新核实资格及规则',1,1500) FROM catalog WHERE url=? AND url<>?").bind(pid,u,pr.url)).filter((_,i)=>domain(us[i])!==domain(pr.url));
  if(!stmts.length)return json({added:0});const res=await db.batch(stmts);return json({added:res.reduce((n,x)=>n+(x.meta?.changes||0),0)});
 }
-if(path==='/api/browser-test'){if(!env.BROWSER?.quickAction)throw Error('尚未绑定 Cloudflare Browser Run');const start=Date.now();const r=await env.BROWSER.quickAction('content',{html:'<!doctype html><title>Linkwork browser test</title><p id="result">loading</p><script>document.getElementById("result").textContent="LINKWORK_RENDER_OK"</script>'});if(!r.ok)throw Error('云浏览器 HTTP '+r.status);const content=await r.text();if(!/LINKWORK_RENDER_OK/.test(content)||!/id=\\?["']result\\?["'][^>]*>LINKWORK_RENDER_OK/.test(content))throw Error('浏览器返回内容未确认脚本执行');return json({ok:true,elapsed_ms:Date.now()-start,browser_ms:Number(r.headers.get('X-Browser-Ms-Used')||0),mode:'render-only',note:'独立测试页面已完成 JavaScript 渲染；未访问第三方平台或发布内容'})}
-if(path==='/api/browser-inspect'){if(!env.BROWSER?.quickAction)throw Error('云浏览器未配置');const pid=id(p.project_id),rid=id(p.id);if(p.confirm!==true)throw Error('请确认需要浏览器读取该页面');const entry=await one('SELECT id,url,entry_verified FROM resources WHERE project_id=? AND id=?',pid,rid);if(!entry||!entry.entry_verified)throw Error('请先核实发布入口和平台规则');if(officialGuides.get(siteKey(entry.url))?.noCheck)throw Error('请在官网核对，不自动读取');const dest=url(entry.url);const t=Date.now();const r=await env.BROWSER.quickAction('content',{url:dest,gotoOptions:{waitUntil:'domcontentloaded',timeout:12000},rejectResourceTypes:['image','font','media']});if(!r.ok)throw Error('云浏览器 HTTP '+r.status);let html=await r.text();if(html.length>2000000)throw Error('页面过大');if(/^\s*\{/.test(html)){const j=JSON.parse(html);html=typeof j.result==='string'?j.result:typeof j.html==='string'?j.html:''}if(!html||!/<[a-z]/i.test(html))throw Error('云浏览器未返回 HTML');let forms=0,title='',fields=[],formDetails=[],flags=new Set();const out=new HTMLRewriter().on('title',{text(x){title+=x.text}}).on('form',{element(e){forms++;if(formDetails.length<20){let action='';try{action=new URL(e.getAttribute('action')||dest,dest).href}catch{}formDetails.push({action,method:(e.getAttribute('method')||'get').toLowerCase()})}}}).on('form input, form textarea, form select',{element(e){const type=e.getAttribute('type')||e.tagName;const name=e.getAttribute('name')||e.getAttribute('id')||'';if(/password/i.test(type))flags.add('登录或密码字段');if(/captcha|recaptcha|turnstile/i.test(name))flags.add('可能需要验证码');if(fields.length<40&&!/hidden|password/i.test(type))fields.push({name:clip(name,100),type:clip(type,40),required:e.hasAttribute('required')})}}).transform(new Response(html,{headers:{'Content-Type':'text/html'}}));await out.arrayBuffer();return json({title:clip(title,180),url:dest,forms,formDetails,fields,flags:[...flags],elapsed_ms:Date.now()-t,browser_ms:Number(r.headers.get('X-Browser-Ms-Used')||0),note:'仅渲染并读取表单结构，没有填写、登录、提交或创建外链。'})}
+if(path==='/api/browser-test'){if(!env.BROWSER?.quickAction)throw Error('尚未绑定 Cloudflare Browser Run');const start=Date.now();if(await browserGate(db))throw Error('云浏览器正在限流，请稍后再试');const r=await env.BROWSER.quickAction('content',{html:'<!doctype html><title>Linkwork browser test</title><p id="result">loading</p><script>document.getElementById("result").textContent="LINKWORK_RENDER_OK"</script>'});if(r.status===429)await deferBrowser(db,r);if(!r.ok)throw Error('云浏览器 HTTP '+r.status);const content=await r.text();if(!/LINKWORK_RENDER_OK/.test(content)||!/id=\\?["']result\\?["'][^>]*>LINKWORK_RENDER_OK/.test(content))throw Error('浏览器返回内容未确认脚本执行');return json({ok:true,elapsed_ms:Date.now()-start,browser_ms:Number(r.headers.get('X-Browser-Ms-Used')||0),mode:'render-only',note:'独立测试页面已完成 JavaScript 渲染；未访问第三方平台或发布内容'})}
+if(path==='/api/browser-inspect'){if(!env.BROWSER?.quickAction)throw Error('云浏览器未配置');const pid=id(p.project_id),rid=id(p.id);if(p.confirm!==true)throw Error('请确认需要浏览器读取该页面');const entry=await one('SELECT id,url,entry_verified FROM resources WHERE project_id=? AND id=?',pid,rid);if(!entry||!entry.entry_verified)throw Error('请先核实发布入口和平台规则');if(officialGuides.get(siteKey(entry.url))?.noCheck)throw Error('请在官网核对，不自动读取');const dest=url(entry.url);const t=Date.now();if(await browserGate(db))throw Error('云浏览器正在限流，请稍后再试');const r=await env.BROWSER.quickAction('content',{url:dest,gotoOptions:{waitUntil:'domcontentloaded',timeout:12000},rejectResourceTypes:['image','font','media']});if(r.status===429)await deferBrowser(db,r);if(!r.ok)throw Error('云浏览器 HTTP '+r.status);let html=await r.text();if(html.length>2000000)throw Error('页面过大');if(/^\s*\{/.test(html)){const j=JSON.parse(html);html=typeof j.result==='string'?j.result:typeof j.html==='string'?j.html:''}if(!html||!/<[a-z]/i.test(html))throw Error('云浏览器未返回 HTML');let forms=0,title='',fields=[],formDetails=[],flags=new Set();const out=new HTMLRewriter().on('title',{text(x){title+=x.text}}).on('form',{element(e){forms++;if(formDetails.length<20){let action='';try{action=new URL(e.getAttribute('action')||dest,dest).href}catch{}formDetails.push({action,method:(e.getAttribute('method')||'get').toLowerCase()})}}}).on('form input, form textarea, form select',{element(e){const type=e.getAttribute('type')||e.tagName;const name=e.getAttribute('name')||e.getAttribute('id')||'';if(/password/i.test(type))flags.add('登录或密码字段');if(/captcha|recaptcha|turnstile/i.test(name))flags.add('可能需要验证码');if(fields.length<40&&!/hidden|password/i.test(type))fields.push({name:clip(name,100),type:clip(type,40),required:e.hasAttribute('required')})}}).transform(new Response(html,{headers:{'Content-Type':'text/html'}}));await out.arrayBuffer();return json({title:clip(title,180),url:dest,forms,formDetails,fields,flags:[...flags],elapsed_ms:Date.now()-t,browser_ms:Number(r.headers.get('X-Browser-Ms-Used')||0),note:'仅渲染并读取表单结构，没有填写、登录、提交或创建外链。'})}
 if(path==='/api/analyze-ai'){
   const pr=await one('SELECT * FROM projects WHERE id=?',id(p.project_id));
   if(!pr)throw Error('项目不存在');

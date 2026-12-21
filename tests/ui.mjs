@@ -691,7 +691,13 @@ async function walkthrough(){
   expect(visible(ui('promoConfigure'))&&visible(ui('promoSeoQuick'))&&ui('promotionControls').contains(ui('promotionPanel')),'promotion visible via overview');
   const linked=frame.contentWindow.location.hash;
   expect(linked==='#promotion/'+ui('projects').value,'shareable project route');
+  frame.contentWindow.drawFactory(ui('promotionPanel'),{enabled:true,seo:true,daily:1,checked:'2026-12-21 06:00:00',
+    profile:{description:'Packaging'},image:'https://example.org/photo.webp',snapshot:{scanned:2,processed:0,query:'business directory',
+      rows:[{state:'waiting',entry:'https://seolisting.io/add-listing',key:'seolisting.io',sources:[]}]}},'2026-12-22 00:05:00');
+  expect(visible(ui('factoryRun'))&&ui('factoryWatch').textContent.includes('08:05'),'automatic search and Beijing cooldown');
+  ui('factoryWatch').querySelectorAll('details').forEach(d=>d.open=true);
   await widthCheck('dedicated promotion page');
+  ui('factoryWatch').remove();
   all('[data-tab=overview]')[0].click();
   expect(visible(ui('promoConfigure'))&&ui('overviewPromotion').contains(ui('promotionPanel')),'inline panel retained');
   ui('menu').click();promoNav.click();

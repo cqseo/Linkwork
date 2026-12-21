@@ -61,6 +61,10 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 }
 #promotionPanel{margin:16px 0 0;padding:16px;border-radius:10px;border:1px solid #c9ded2;overflow-wrap:anywhere}
 #promotionPanel h3{margin:0}
+#factoryWatch{padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid #c7e3d5;overflow-wrap:anywhere}
+#factoryWatch details{margin-top:10px}
+#factoryWatch .row{flex-wrap:wrap;margin:7px 0}
+#factoryWatch summary{font-weight:600;cursor:pointer}
 #promotionPanel progress{accent-color:var(--green);width:110px;max-width:100%;margin:12px 8px 0 0}
 #promotionPanel :is(p,small,label){line-height:1.65}
 #promoEditor,#promoReport{margin-top:14px;border-top:1px solid #d5e8dc;padding-top:14px}
@@ -518,7 +522,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1 id="loginTitle">进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
 <div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="promotion"><svg><use href="#i-arrow"/></svg>全自动推广</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="industry"><svg><use href="#i-globe"/></svg>行业推广</button><button data-tab="competitors"><svg><use href="#i-search"/></svg>竞品外链</button><button data-tab="exchanges"><svg><use href="#i-logo"/></svg>友链交换<span class="spacer"></span><small id="navExchanges" style="color:inherit"></small></button><button data-tab="quality"><svg><use href="#i-check"/></svg>资源检查</button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
-<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.43.1 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.44.0 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
 <div id="researchNotice" hidden><strong>仅研究</strong>可筛选渠道、整理草稿和核验公开页面。已停用发布、试填、定时运行和付费扩展。</div>
 <div id="view-promotion" hidden>
   <div class="page-intro"><div><div class="eyebrow">Automation</div><h1>全自动推广</h1></div>
@@ -1013,7 +1017,7 @@ function placePromotion(){
   const page=activeTab==='promotion',holder=$(page?'promotionControls':'overviewPromotion');
   if($('promotionPanel').parentNode!==holder)holder.append($('promotionPanel'));
   const heading=$('promotionPanel').querySelector('h3');
-  if(heading)heading.textContent=page?'投递计划':'全自动推广';
+  if(heading)heading.textContent=$('factoryWatch')?'独立批次':page?'投递计划':'全自动推广';
   syncPromotionUrl();
 }
 function updatePromotionPage(){
@@ -2586,7 +2590,7 @@ function seoFields(form,target,project_id){
     }catch(err){detail.textContent='检查没有完成，未提交。'+err.message}
     finally{
       seoReadyAfter=Date.now()+60000;
-      detail.textContent+=' 云浏览器有频率限制，一分钟后可立即执行，定时授权不受影响。';
+      detail.textContent+=' 云浏览器有频率限制，冷却结束后自动恢复已授权任务。';
       syncSeoCheck();
     }
   });check.id='promoSeoCheck';
@@ -2636,6 +2640,7 @@ function promoEditor(box){
   const held=[];
   for(const site of list){
     const {id,name,entry,note}=site,pr=state.project;
+    if(id==='seo'&&state.promotion.factory?.seo)continue;
     const r=state.resources.find(v=>v.url===entry);
     const reason=id==='seo'&&!capabilities?.browser_scripts?'未配置云浏览器':['azn8','tech'].includes(id)&&pr.manufacturer?'不适用制造商官网':id==='azn8'&&!pr.azn_ready?'未绑定账号':pr.held_directories?.includes(entry)||r?.quality?.paused||r?.quality?.dismissed?'入口暂停':
       r?.task_id||r?.already_attempted||state.assets.some(a=>a.state==='live'&&domainLabel(a.live_url)===domainLabel(entry))?'已有任务或记录':
@@ -2720,6 +2725,56 @@ function promoEditor(box){
     review.hidden=false;review.scrollIntoView({block:'nearest'});
   };
 }
+function drawFactory(box,f,wait){
+  const scope={target:state.project.url,project_id:pid,confirm:true,permission:true};
+  const clock=t=>new Date(t.replace(' ','T')+'Z').toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
+  const panel=el('section'),s=f.snapshot,nav=el('div',undefined,'row');
+  panel.id='factoryWatch';
+  nav.append(el('strong','GitHub 制造业自动推广'),pill(f.enabled?'运行中':'已暂停',f.enabled?'good':''),el('span',undefined,'spacer'));
+  panel.append(nav,el('p','每 6 小时搜索包装和制造业目录，核对免费图文入口、样例直链并查重。符合条件后自动投递，每站一次，每天最多 '+f.daily+' 家，计入项目当天用量。','hint'));
+  const run=async(op,extra={})=>{
+    if(pid!==scope.project_id||state.project.url!==scope.target)return;
+    const r=await api('promotion/factory-'+op,{...scope,...extra});
+    await load();
+    if(op==='run')message('本轮候选 '+r.candidates+' 家，处理 '+r.processed+' 家。收录结果看推广日报。');
+  };
+  if(f.enabled){
+    const go=btn('立即搜索并执行',()=>run('run'));go.className='primary';go.id='factoryRun';
+    nav.append(go,btn('暂停自动推广',()=>run('stop')));
+    panel.append(el('small','暂停会撤销本计划的 SEO Listing 授权。已发出的请求无法撤回，独立批次另行管理。'));
+  }else{
+    const terms=el('input'),label=el('label');terms.type='checkbox';
+    if(!f.seoState){
+      label.append(terms,'同时同意 SEO Listing 的 ',link('https://seolisting.io/terms','条款'),' 和 ',link('https://seolisting.io/privacy','隐私政策'),'，以 Mewepak Team 和 sales@mewepak.com 免费提交一次，平台可能展示官网地址和电话。');
+      panel.append(label);
+    }
+    panel.append(btn('恢复自动筛选和投递',()=>run('start',{terms:terms.checked?'2026-12-12':null})));
+  }
+  const results={waiting:'等待限流恢复',queued:'等待轮询',known:'已有记录或入口受限',terms:'需单独同意条款',account:'未确认免注册图文入口',review:'未通过图文或自动提交核验',quota:'当日额度已用完',held:'查重或授权拦截',unavailable:'暂时无法核验',browser:'云浏览器不可用',pending:'已获回执，待核验',needs_human:'需核对，不重发'};
+  if(f.seo||f.seoState){
+    const seo=f.seoState?status(f.seoState):wait?'云浏览器限流，最早 '+clock(wait)+'（北京时间）恢复查重':results[s.rows?.find(r=>r.kind==='seo')?.state]||'已授权，待查重';
+    panel.append(el('p','SEO Listing · '+seo+'。免费单次提交，封面由平台抓取。',wait&&!f.seoState?'planIssue':'hint'));
+  }
+  const copy=el('details');
+  copy.append(el('summary','查看英文介绍和产品图'),el('p',f.profile.description),link(f.image,'查看咖啡包装袋原图 ↗'));
+  panel.append(copy);
+  if(f.checked){
+    panel.append(el('p','北京时间 · 上次筛选 '+clock(f.checked)+(f.enabled&&f.next_scan?' · 下次计划 '+clock(f.next_scan):''),'hint'));
+    if(s.failed?.length)panel.append(el('p','本轮未读取 '+s.failed.join('、')+'，下轮重试。','planIssue'));
+    const details=el('details');
+    details.append(el('summary','扫描 '+s.scanned+' 行 · 候选 '+s.rows.length+' 家 · 本轮处理 '+s.processed+' 家'));
+    details.append(el('p','名单中的 Dofollow 仅供初筛，实际属性以收录页面核验为准。搜索词 '+s.query,'hint'));
+    for(const r of s.rows){
+      const line=el('div',undefined,'row');
+      line.append(link(r.entry,r.key),el('small',results[r.state]||status(r.state)));
+      if(r.sources[0])line.append(link(r.sources[0],'GitHub 来源 ↗'));
+      if(r.sample)line.append(link(r.sample,'样例 ↗'));
+      details.append(line);
+    }
+    panel.append(details);
+  }else if(f.enabled)panel.append(el('p','等待后台首次搜索，关闭网页后继续运行。','hint'));
+  box.append(panel);
+}
 function drawPromotion(){
   const box=$('promotionPanel'),p=state?.promotion,pr=state?.project;
   updatePromotionPage();
@@ -2727,7 +2782,8 @@ function drawPromotion(){
   if(box.hidden)return;
   const target=pr.url,project_id=pid;
   const top=el('div',undefined,'row');
-  top.append(el('h3',activeTab==='promotion'?'投递计划':'全自动推广'),pill(!p.enabled?'未开启':p.remaining?'已开启':'本批已处理',p.enabled?'good':''),el('span',undefined,'spacer'));
+  top.append(el('h3',p.factory?'独立批次':activeTab==='promotion'?'投递计划':'全自动推广'),pill(!p.enabled?'未开启':p.remaining?'已开启':'本批已处理',p.enabled?'good':''),el('span',undefined,'spacer'));
+  if(p.factory)drawFactory(box,p.factory,p.browserWait);
   box.append(top);
   box.append(el('p',state.automation.enabled?'Cloudflare 后台运行 · 每 6 小时检查 · 关闭网页后继续':'授权后由 Cloudflare 后台执行，可关闭网页。','hint'));
   if(p.enabled){
@@ -2765,7 +2821,7 @@ function drawPromotion(){
     const configure=el('button',title);configure.className='primary';configure.id='promoConfigure';
     top.append(configure);
     const seo=promoSites.find(s=>s.id==='seo');
-    if(capabilities?.browser_scripts&&!pr.held_directories?.includes(seo.entry)&&!state.resources.some(r=>r.url===seo.entry&&r.task_id)&&
+    if(!p.factory?.seo&&capabilities?.browser_scripts&&!pr.held_directories?.includes(seo.entry)&&!state.resources.some(r=>r.url===seo.entry&&r.task_id)&&
         !state.assets.some(a=>a.state==='live'&&domainLabel(a.live_url)==='seolisting.io')){
       const quick=el('button','配置 SEO Listing 自动投递');quick.id='promoSeoQuick';
       quick.onclick=()=>{

@@ -19,7 +19,23 @@ const badge='<a href="https://robodebut.com"><img src="https://robodebut.com/bad
 let home='',roboPosts=0,statusChecks=0,roboState='pending_review';
 const articleText='A detailed comparison of pouch sizes, closures and filling options to consider when choosing flexible packaging for freshly roasted beans. Ask for a test sample before production.';
 let rssPayload;
+let factoryBody,factoryPosts=0,factoryMode;
 const outboundService=async req=>{
+  if(req.url.startsWith('https://api.github.com/search/repositories?'))return Response.json({items:[{full_name:'vendor/catalog',default_branch:'main'}]});
+  if(req.url==='https://raw.githubusercontent.com/vendor/catalog/main/README.md')return new Response('Free DoFollow packaging directory with photo https://suppliers-demo.org/submit');
+  if(req.url.startsWith('https://mewepak.com/assets/')&&req.method==='HEAD')return new Response(null,{headers:{'content-type':'image/webp'}});
+  if(req.url==='https://suppliers-demo.org/submit'){
+    if(req.method==='POST'){
+      factoryPosts++;factoryBody=await req.text();
+      return Response.json({success:true,url:'/listing/mewepak'});
+    }
+    return mockHtml('<p>Free business listing for manufacturers. Dofollow. '+(factoryMode==='blocked'?'No automation':'Automated submissions welcome')+'.</p>'+
+      '<a href="/listing/peer">Example</a><form method="get" action="/search"><input name="q"></form>'+
+      '<form method="post"><input name="name"><input name="website"><textarea name="description"></textarea><input name="image_url"><button>Submit</button></form>');
+  }
+  if(req.url==='https://suppliers-demo.org/listing/peer')return mockHtml('<article><img src="/photo.jpg"><p>'+articleText.repeat(2)+'</p><a href="https://peer.org/" rel="'+(factoryMode==='nofollow'?'nofollow':'noopener')+'">Website</a></article>');
+  if(req.url.startsWith('https://suppliers-demo.org/search?q='))return mockHtml('<p>'+(factoryMode==='duplicate'?'Found':'No results')+' for '+new URL(req.url).searchParams.get('q')+'</p>');
+
   if(req.url==='https://rss-demo.org/long/')return mockHtml('<div class="mw-article-intro"><h1>Printed pouches</h1><p>Short teaser.</p></div>'+
     '<img class="mw-article-cover" src="/cover.webp"><div class="entry-content"><p>'+articleText.repeat(5).replaceAll('production.A','production. A')+'</p></div>');
   if(req.url==='https://rss-demo.org/guide/')return mockHtml('<div class="mw-article-intro"><h1>Coffee beans &amp; valves</h1><p>'+articleText+
@@ -452,6 +468,27 @@ try{
   console.log('workerd + D1: three reviewed products, two pending receipts, one verified Listed Startups link passed');
   console.log('workerd + D1: authorized scheduled delivery survived restart and ran once');
   console.log('workerd + D1: upgrade from schema 0007, preserved tasks, HTML scan, approval, matching, checked project leads, project scheduling, cron, restart passed');
+  const clean=migrations();
+  clean.push({file:'factory-test',statements:[
+    "INSERT INTO projects(id,url,title) VALUES(515,'https://mewepak.com/','Mewepak')",
+    "INSERT INTO project_automation(project_id,enabled) VALUES(515,1)",
+    "INSERT INTO factory_watch(project_id,target,enabled,revision) VALUES(515,'https://mewepak.com/',1,'free')"
+  ]});
+  await instance.close();
+  instance=await start({...options,files:clean});
+  const watch=()=>api('promotion/factory-run',{target:'https://mewepak.com/',project_id:515,confirm:true,permission:true});
+  for(const mode of ['nofollow','duplicate','blocked','ok','ok']){
+    factoryMode=mode;
+    const report=await watch();
+    if(mode==='ok'&&!factoryBody)throw Error(JSON.stringify((await api('projects/515')).promotion.factory.snapshot));
+    if(mode!=='ok')assert.equal(report.processed,0);
+  }
+  assert.equal(factoryPosts,1);
+  const fields=new URLSearchParams(factoryBody);
+  assert.equal(fields.get('website'),'https://mewepak.com/');
+  assert(fields.get('description').length>500&&fields.get('image_url').endsWith('.webp'));
+  assert.equal((await api('projects/515')).promotion.today.pending,1);
+  console.log('workerd: discovery, rejection, two lookups, product photo, same-site POST and no replay passed');
 }finally{
   await instance?.close();
   rmSync(dir,{recursive:true,force:true,maxRetries:5});
