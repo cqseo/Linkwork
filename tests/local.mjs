@@ -22,7 +22,7 @@ let rssPayload;
 let factoryBody,factoryPosts=0,factoryMode;
 const outboundService=async req=>{
   if(req.url.startsWith('https://api.github.com/search/repositories?'))return Response.json({items:[{full_name:'vendor/catalog',default_branch:'main'}]});
-  if(req.url==='https://raw.githubusercontent.com/vendor/catalog/main/README.md')return new Response('Free DoFollow packaging directory with photo https://suppliers-demo.org/submit');
+  if(req.url==='https://raw.githubusercontent.com/vendor/catalog/main/README.md')return new Response('Free DoFollow packaging directory with photo https://suppliers-demo.org/submit\nFree DoFollow packaging directory with photo https://second-demo.org/submit');
   if(req.url.startsWith('https://mewepak.com/assets/')&&req.method==='HEAD')return new Response(null,{headers:{'content-type':'image/webp'}});
   if(req.url==='https://suppliers-demo.org/submit'){
     if(req.method==='POST'){
@@ -472,7 +472,8 @@ try{
   clean.push({file:'factory-test',statements:[
     "INSERT INTO projects(id,url,title) VALUES(515,'https://mewepak.com/','Mewepak')",
     "INSERT INTO project_automation(project_id,enabled) VALUES(515,1)",
-    "INSERT INTO factory_watch(project_id,target,enabled,revision) VALUES(515,'https://mewepak.com/',1,'free')"
+    "INSERT INTO factory_watch(project_id,target,enabled,revision,daily_override) VALUES(515,'https://mewepak.com/',1,'free',8)",
+    ...Array.from({length:7},(_,i)=>"INSERT INTO promotion_log(reservation,project_id,revision,entry,kind) VALUES('old-"+i+"',515,'batch','https://earlier"+i+".org/','attempt')")
   ]});
   await instance.close();
   instance=await start({...options,files:clean});
@@ -487,7 +488,10 @@ try{
   const fields=new URLSearchParams(factoryBody);
   assert.equal(fields.get('website'),'https://mewepak.com/');
   assert(fields.get('description').length>500&&fields.get('image_url').endsWith('.webp'));
-  assert.equal((await api('projects/515')).promotion.today.pending,1);
+  const finish=(await api('projects/515')).promotion;
+  assert.equal(finish.today.pending,1);
+  assert.equal(finish.today.used,8);
+  assert.equal(finish.factory.snapshot.rows.find(r=>r.key==='second-demo.org').state,'quota');
   console.log('workerd: discovery, rejection, two lookups, product photo, same-site POST and no replay passed');
 }finally{
   await instance?.close();

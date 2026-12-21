@@ -15,7 +15,7 @@ const clip=(v,n=1500)=>String(v??'').trim().slice(0,n);
 function url(v){const s=clip(v,2048); if(!s)throw Error('请输入网址');const u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(u.hostname)||/\.(local|internal|localhost|test|invalid|example|onion)$/i.test(u.hostname))throw Error('只允许公开域名');u.hash='';return u.href}
 const domain=u=>new URL(u).hostname.replace(/^www\./,'').toLowerCase();
 const id=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw Error('无效 ID');return n};
-async function fetchHTML(value,redirects=true){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(domain(u)==='turinglinks.com'?30000:12000),headers:{'User-Agent':'Linkwork/0.35 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();if(!redirects)throw Error('目录查询发生跳转');u=url(new URL(r.headers.get('location'),u).href);continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,robots:r.headers.get('X-Robots-Tag'),r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
+async function fetchHTML(value,redirects=true,onlyHost=null){let u=url(value);for(let i=0;i<4;i++){const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(domain(u)==='turinglinks.com'?30000:12000),headers:{'User-Agent':'Linkwork/0.35 public page check'}});if(r.status>=300&&r.status<400&&r.headers.has('location')){await r.body?.cancel();if(!redirects)throw Error('目录查询发生跳转');u=url(new URL(r.headers.get('location'),u).href);if(onlyHost&&(!u.startsWith('https://')||domain(u)!==onlyHost))throw Error('跨站跳转');continue}if(!r.ok){await r.body?.cancel();throw Error('远程页面 HTTP '+r.status)}if(!/html/i.test(r.headers.get('content-type')||'')){await r.body?.cancel();throw Error('非 HTML 页面')}if(Number(r.headers.get('content-length'))>2000000){await r.body?.cancel();throw Error('页面过大')}const reader=r.body.getReader(),chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>2000000)throw Error('页面过大');chunks.push(value)}}finally{await reader.cancel()}const blob=new Blob(chunks);return {u,robots:r.headers.get('X-Robots-Tag'),r:new Response(blob,{headers:{'content-type':'text/html'}})}}throw Error('重定向过多')}
 async function scan(value,withInvite=false,redirects=true,rss=null){const {u,r,robots:headerRobots}=await fetchHTML(value,redirects);let title='',description='',lang='',topics='',robots=headerRobots||'',links=[],forms=0;let active=null,base='',invitation='';
   // A public Schema.org context is evidence of machine-readable markup only.
   // Never store script contents or infer platform approval from them.
@@ -86,7 +86,7 @@ async function readFactory(db,pr){
   try{
     const row=await db.prepare("SELECT *,next_scan>CURRENT_TIMESTAMP fresh FROM factory_watch WHERE project_id=? AND target=?").bind(pr.id,pr.url).first();
     if(!row)return null;
-    return {...row,snapshot:JSON.parse(row.snapshot)};
+    return {...row,daily:row.daily_override??row.daily,snapshot:JSON.parse(row.snapshot)};
   }catch(e){if(missingWatch(e))return null;throw e}
 }
 async function factoryInfo(db,pr){
@@ -208,6 +208,42 @@ async function postBusiness(db,tid,row,recipe){
   return {state};
 }
 
+// Inspect directory homepages without starting a browser. Only www/canonical
+// redirects over HTTPS are allowed. Never treat a login link as a submission.
+async function inspectFactoryDirectory(row){
+  const key=row.key;
+  try{
+    if(!/^https:\/\/[a-z0-9.-]+\/?$/i.test(row.entry)||domain(row.entry)!==key||siteKey(row.entry)!==key||
+        ['mewepak.com','mewepackaging.com','github.com'].includes(key))throw Error('入口域名不符');
+    const {u,r,robots}=await fetchHTML(row.entry,true,key);
+    let entry,registration=false,restricted=/noindex|nofollow/i.test(robots||''),links=0;
+    const parser=new HTMLRewriter().on('meta[name=robots],meta[name=googlebot]',{element(e){
+      if(/noindex|nofollow/i.test(e.getAttribute('content')||''))restricted=true;
+    }}).on('a[href]',{element(e){
+      const raw=e.getAttribute('href')||'';
+      if(!raw||raw.length>1024)return;
+      links++;
+      if(!/submit|listing|business|register|join|sign[-_]?up|log[-_]?in|member/i.test(raw))return;
+      try{
+        const url=new URL(raw,u);
+        if(url.protocol!=='https:'||url.username||url.password||siteKey(url.href)!==key)return;
+        if(/register|join|sign[-_]?up|log[-_]?in|membership/i.test(url.pathname))registration=true;
+        if(url.origin===new URL(u).origin&&!url.search&&!url.hash&&
+          /^\/(?:submit(?:-listing|-business|-website)?|add-listing|add-business|list-your-business)\/?$/i.test(url.pathname))entry=url.href;
+      }catch{}
+    }});
+    await parser.transform(r).arrayBuffer();
+    row.links=links;
+    if(restricted){row.state='restricted';return}
+    if(!links){row.state='unreadable';return}
+    if(!entry){row.state=registration?'registration':'noentry';return}
+    row.entry=entry;row.kind='form';
+  }catch(e){
+    row.state='unavailable';
+    row.issue=String(e.message||'').match(/HTTP \d{3}|跨站跳转|页面过大|非 HTML 页面|重定向过多|入口域名不符/)?.[0]||'请求未完成';
+  }finally{row.probed=true}
+}
+
 async function factoryCycle(env,force=false){
   const db=env.DB;
   const pr=await db.prepare('SELECT * FROM projects WHERE url=?').bind(factoryTarget).first();
@@ -222,7 +258,9 @@ async function factoryCycle(env,force=false){
     .bind(claim,pr.id,pr.id,pr.url,watch.revision,+force).first();
   if(!job)return;
   try{
-    const snapshot=await factoryFeeds(watch.snapshot.turn||0);
+    const drain=watch.snapshot.drain===true&&Array.isArray(watch.snapshot.rows);
+    const snapshot=drain?watch.snapshot:await factoryFeeds(watch.snapshot.turn||0);
+    delete snapshot.drain;
     const prior=await factoryExisting(db,pr.id);
     const promotion=await promotionStatus(db,pr);
     const planned=new Set((promotion?.todo||[]).map(siteKey));
@@ -235,25 +273,28 @@ async function factoryCycle(env,force=false){
     // Rotate the inspection budget rather than checking the same few domains.
     const candidates=kind=>rows.filter(r=>r.kind===kind&&!prior.has(r.key)&&!planned.has(r.key)&&!manualHosts.includes(r.key));
     const forms=candidates('form'),directories=candidates('b2b');
-    const discovery=directories.length?directories[(watch.snapshot.directory||0)%directories.length]:null;
-    snapshot.directory=(watch.snapshot.directory||0)+1;
+    const queued=new Set((watch.snapshot.rows||[]).filter(r=>r.state==='queued').map(r=>r.key));
+    const begin=directories.length?(watch.snapshot.directory||0)%directories.length:0;
+    const rotated=[...directories.slice(begin),...directories.slice(0,begin)];
+    const batch=rotated.filter(r=>queued.has(r.key));
+    if(!drain)batch.push(...rotated.filter(r=>!queued.has(r.key)));
+    const probes=batch.slice(0,8);
+    snapshot.directory=begin+probes.length;
+    snapshot.probed=probes.length;
+    for(let i=0;i<probes.length;i+=2)await Promise.all(probes.slice(i,i+2).map(inspectFactoryDirectory));
     const start=forms.length?((watch.snapshot.offset||0)%forms.length):0;
     snapshot.offset=start+2;
     const inspect=new Set([...forms.slice(start),...forms.slice(0,start)].slice(0,2));
     for(const row of rows){
+      if(drain&&!probes.includes(row))continue;
       const seo=row.kind==='seo';
+      if(row.kind==='form'&&probes.includes(row))inspect.add(row);
+      if(row.kind==='b2b'&&probes.includes(row))continue;
       row.state='review';
       if(prior.has(row.key)||planned.has(row.key)){row.state='known';continue}
       if(row.kind==='b2b'){
         if(manualHosts.includes(row.key)){row.state='account';continue}
-        if(row!==discovery){row.state='queued';continue}
-        try{
-          const home=await scan(row.entry,false,false);
-          const entry=home.links.map(a=>{try{return new URL(a.href,home.u)}catch{return null}}).find(u=>u&&u.origin===new URL(home.u).origin&&
-            /^\/(?:submit(?:-listing|-business|-website)?|add-listing|add-business|list-your-business)\/?$/.test(u.pathname)&&!u.search&&!u.hash&&!u.username&&!u.password);
-          if(!entry||/noindex|nofollow/i.test(home.robots)){row.state='account';continue}
-          row.entry=entry.href;row.kind='form';inspect.add(row);
-        }catch{row.state='unavailable';continue}
+        row.state='queued';continue;
       }
       if(seo){
         if(row.entry!==seoPromotion.entry||watch.seo_terms!==factoryContact.terms){row.state='terms';continue}
@@ -289,7 +330,7 @@ async function factoryCycle(env,force=false){
     }
     snapshot.inspected=checked;
     snapshot.processed=count;
-    const gate=waiting?await browserGate(db):null;
+    const gate=(waiting||rows.some(r=>r.state==='waiting'))?await browserGate(db):null;
     await db.prepare(`UPDATE factory_watch SET snapshot=?,checked=CURRENT_TIMESTAMP,
       next_scan=MIN(datetime('now',?),COALESCE(?,datetime('now','+6 hours')))
       WHERE project_id=? AND revision=? AND enabled=1`)
@@ -3791,7 +3832,8 @@ async function promotionAction(env,op,p){
 
 async function reservePromotion(db,job,pr,plan,site,kind,draft,limit,factory=false){
   // Recheck any temporary allowance atomically at reservation, after the lookup.
-  const cap=limit>plan.daily
+  const daily=factory&&plan.daily_override!=null?'COALESCE(a.daily_override,a.daily)':'a.daily';
+  const cap=factory?daily:limit>plan.daily
     ? "COALESCE((SELECT MIN(daily,8) FROM promotion_day_limits WHERE revision=a.revision AND day=date('now','+8 hours')),a.daily)"
     : 'a.daily';
   const nonce=crypto.randomUUID(),pid=pr.id;
@@ -3801,7 +3843,7 @@ async function reservePromotion(db,job,pr,plan,site,kind,draft,limit,factory=fal
     SELECT ?,a.project_id,a.revision,?,? FROM ${factory?'factory_watch':'promotion_plans'} a JOIN projects p ON a.project_id=p.id
     JOIN project_automation j ON j.project_id=p.id WHERE p.id=? AND p.url=a.target AND a.target=?
     AND p.title IS ? AND p.description IS ? AND p.topics IS ?
-    AND a.revision=? AND a.daily=? AND ${factory?"a.enabled=1 AND COALESCE(a.seo_terms,'')=?":"a.payload=?"} AND j.enabled=1 AND j.claim=? AND j.lease>CURRENT_TIMESTAMP
+    AND a.revision=? AND ${daily}=? AND ${factory?"a.enabled=1 AND COALESCE(a.seo_terms,'')=?":"a.payload=?"} AND j.enabled=1 AND j.claim=? AND j.lease>CURRENT_TIMESTAMP
     AND (?!='attempt' OR (SELECT count(*) FROM promotion_log WHERE project_id=p.id AND day=date('now','+8 hours') AND kind='attempt')<${cap})
     AND NOT EXISTS(SELECT 1 FROM platform_attempts WHERE platform=? AND host=?)
     AND NOT EXISTS(SELECT 1 FROM resources r LEFT JOIN tasks t ON t.resource_id=r.id WHERE r.project_id=p.id AND r.url=?
@@ -4074,7 +4116,7 @@ if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.44.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.44.1',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);

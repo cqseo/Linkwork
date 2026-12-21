@@ -45,3 +45,29 @@ assert(!(await state()).factory.seo);
 db.exec('UPDATE project_automation SET enabled=0');
 assert(!(await state()).factory.enabled);
 console.log('Factory: persistent 429, no charge, cron recovery during GitHub outage, one-shot, stop and revoke passed');
+
+{
+  const {db,urls,api,app,env,requests}=await fixture();
+  urls.set(target,()=>page('Mewepak','Manufacturer',''));
+  await api('projects',{url:target});
+  db.exec("INSERT OR REPLACE INTO project_automation(project_id,enabled) VALUES(1,1)");
+  const rows=Array.from({length:9},(_,i)=>({key:'supplier'+i+'.org',entry:'https://supplier'+i+'.org/',kind:'b2b',state:i?'queued':'account',sources:[]}));
+  db.prepare("INSERT INTO factory_watch(project_id,target,enabled,revision,daily_override,snapshot) VALUES(1,?,1,'eight',8,?)")
+    .run(target,JSON.stringify({rows,drain:true,sources:['catalog']}));
+  assert.throws(()=>db.exec("UPDATE factory_watch SET daily_override=9"));
+  for(const row of rows)urls.set(row.entry,()=>page('Supplier','','<a href="/register">Join</a>'));
+  urls.set(rows[1].entry,()=>new Response('',{status:403}));
+  urls.set(rows[2].entry,()=>new Response('',{status:302,headers:{location:'https://other.org/'}}));
+  const jobs=[];
+  await app.scheduled({cron:'*/5 * * * *'},env,{waitUntil:t=>jobs.push(t)});
+  await Promise.all(jobs);
+  const result=(await api('projects/1')).promotion.factory;
+  assert.equal(result.daily,8);
+  assert.equal(result.snapshot.probed,8);
+  assert.equal(result.snapshot.rows[1].issue,'HTTP 403');
+  assert.equal(result.snapshot.rows[2].issue,'跨站跳转');
+  assert.equal(result.snapshot.rows.filter(r=>r.state==='registration').length,6);
+  assert.equal(result.snapshot.drain,undefined);
+  assert(!requests.some(r=>r.u==='https://other.org/'||r.u===rows[0].entry));
+  console.log('Factory: queued eight only, permanent cap, per-site isolation and redirect scope passed');
+}
