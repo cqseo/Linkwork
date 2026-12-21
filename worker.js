@@ -1,6 +1,6 @@
 import {changeBook,readBook} from './data/account-book.mjs';
 import {industryAction,publicRequirement} from './data/industry.mjs';
-import {classify,describe,matchForm,helperArchive,helperRule} from './data/form-tools.mjs';
+import {classify,describe,matchForm,helperArchive,helperRule,sellerFiles} from './data/form-tools.mjs';
 import {communitySources,appendCommunity} from './data/community.mjs';
 import HTML from './index.html';
 import {applyGuide,officialGuides,requestQuickList} from './data/github-guides.mjs';
@@ -89,12 +89,131 @@ async function readFactory(db,pr){
     return {...row,daily:row.daily_override??row.daily,snapshot:JSON.parse(row.snapshot)};
   }catch(e){if(missingWatch(e))return null;throw e}
 }
+const supplierSites={
+  ec21:{name:'EC21',host:'ec21.com',register:'https://www.ec21.com/global/member/MyRegist.jsp',login:'https://login.ec21.com/global/login/Login.jsp',
+    product:'https://www.ec21.com/global/basic/MyProductEdit.jsp',terms:'https://www.ec21.com/html/ec/TC/TC_01.html',privacy:'https://www.ec21.com/html/ec/TC/TC_02.html'},
+  exporthub:{name:'ExportHub',host:'exporthub.com',register:'https://www.exporthub.com/signup.html',login:'https://www.exporthub.com/member/login',
+    product:'https://www.exporthub.com/member/products/add',terms:'https://www.exporthub.com/ot/terms-and-conditions',privacy:'https://www.exporthub.com/ot/privacy-policy'}
+};
+const supplierCopy={
+  title:'Custom Printed Stand-Up Coffee Pouches for Roasted Beans',
+  website:factoryTarget,image:coffeePhoto,
+  description:'Mewepak makes custom printed stand-up pouches for coffee roasters and private-label brands. The bottom gusset gives the bag a base for shelf display. A zipper lets customers reseal the pouch between brews. For freshly roasted beans, discuss a one-way degassing valve and where it should sit relative to the zipper and artwork.\n\nStart with the weight of coffee in each bag and the space your filling equipment needs for the top seal. Mewepak can help compare stand-up and flat-bottom formats. For a sample or quote, share the bag dimensions, quantity per design, artwork and delivery destination.'
+};
+async function supplierInfo(db,pid){
+  try{
+    const runs=(await db.prepare(`SELECT s.site,s.mode,s.phase,s.updated,s.expires<=CURRENT_TIMESTAMP expired,
+      s.task_id,t.state FROM supplier_runs s LEFT JOIN tasks t ON s.task_id=t.id WHERE s.project_id=?`).bind(pid).all()).results;
+    return {sites:supplierSites,copy:supplierCopy,runs};
+  }catch(e){if(/no such table: (?:main\.)?supplier_runs/i.test(String(e)))return null;throw e}
+}
+function supplierURL(site,raw){
+  if(typeof raw!=='string'||raw.length>450)return;
+  try{
+    const u=new URL(raw);
+    if(u.protocol!=='https:'||u.port||u.search||u.hash||u.username||u.password||u.pathname.includes('%'))return;
+    if(site==='ec21'&&/^[a-z0-9-]+\.en\.ec21\.com$/.test(u.hostname)&&/^\/[a-z0-9_.\/-]*$/i.test(u.pathname))return u.href;
+    if(site==='exporthub'&&u.hostname==='www.exporthub.com'&&/^\/(?:product|company|supplier|[a-z0-9-]+)\/[a-z0-9_.\/-]*$/i.test(u.pathname)&&
+      !/^\/(?:member|admin|api|ot|login|signup|logout|account|user|auth|cart|payment)\//i.test(u.pathname))return u.href;
+  }catch{}
+}
+async function supplierAction(env,pr,op,p){
+  const db=env.DB,pid=pr.id,site=p.site;
+  if(pr.url!==factoryTarget||researchOnly(env,pr.url)||!Object.hasOwn(supplierSites,site)||p.permission!==true||
+    Object.keys(p).some(k=>!['site','mode','project_id','target','confirm','permission','revision','phase','url','policy','unique'].includes(k)))
+    throw Error('仅支持正式站已授权的卖家任务，请勿发送密码或验证码');
+  const cfg=supplierSites[site],watch=await readFactory(db,pr);
+  const run=await db.prepare('SELECT *,expires>CURRENT_TIMESTAMP active FROM supplier_runs WHERE project_id=? AND site=?').bind(pid,site).first();
+  if(op==='seller-proof'){
+    const page=supplierURL(site,p.url);
+    if(!page||!run?.task_id||(p.revision&&p.revision!==run.revision))throw Error('请提供与本次投递对应的公开企业或产品详情页');
+    const proofId=crypto.randomUUID();
+    const [lock]=await db.batch([
+      db.prepare("UPDATE supplier_runs SET phase=?,updated=CURRENT_TIMESTAMP WHERE project_id=? AND site=? AND task_id=? AND phase IN ('reserved','review')")
+        .bind(proofId,pid,site,run.task_id),
+      db.prepare("UPDATE execution_plans SET outcome_json=?,updated=datetime('now','-2 hours') WHERE task_id=? AND EXISTS (SELECT 1 FROM supplier_runs WHERE task_id=? AND phase=?)").bind(JSON.stringify({receipt:page}),run.task_id,run.task_id,proofId),
+      db.prepare("UPDATE tasks SET state='pending',detail='已登记公开页，待核验' WHERE id=? AND state='needs_human' AND EXISTS (SELECT 1 FROM supplier_runs WHERE task_id=? AND phase=?)").bind(run.task_id,run.task_id,proofId),
+      db.prepare("UPDATE supplier_runs SET phase='proof' WHERE task_id=? AND phase=?").bind(run.task_id,proofId)
+    ]);
+    if(!lock.meta.changes)throw Error('已有回执，请查看核验结果');
+    const state=await followReceipt(db,pr,'supplier:'+site,{entry:cfg.product,label:cfg.name,page:()=>page});
+    return {state:state||'pending'};
+  }
+  if(!watch?.enabled||run?.task_id)throw Error('推广已暂停或已有投递记录，请在日报中核对');
+  if(op==='seller-open'){
+    if(run?.mode==='register'&&run.active&&run.phase==='opened'&&p.mode==='register')throw Error('注册页已请求打开，请先核对当前页');
+    if(!['register','login','product'].includes(p.mode)||p.policy!==true||p.unique!==true)throw Error('请核对企业身份、账号和平台规则');
+    if(p.mode==='register'&&run&&!(run.mode==='register'&&['stopped','layout','missing'].includes(run.phase)))
+      throw Error('已有卖家流程，请先查收验证邮件或使用已有账号登录，避免重复开户');
+    if((await factoryExisting(db,pid)).has(cfg.host))throw Error('已有平台记录或入口已暂停，请先核对');
+    const revision=crypto.randomUUID();
+    const ok=await db.prepare(`INSERT INTO supplier_runs(project_id,site,revision,watch,mode,phase,expires)
+      SELECT project_id,?,?,revision,?,'opened',datetime('now','+30 minutes') FROM factory_watch
+      WHERE project_id=? AND target=? AND enabled=1 AND revision=?
+      AND EXISTS(SELECT 1 FROM project_automation WHERE project_id=? AND enabled=1)
+      ON CONFLICT(project_id,site) DO UPDATE SET revision=excluded.revision,watch=excluded.watch,mode=excluded.mode,
+      phase='opened',expires=excluded.expires,updated=CURRENT_TIMESTAMP
+      WHERE supplier_runs.task_id IS NULL AND supplier_runs.revision=? AND (supplier_runs.phase!='claiming' OR supplier_runs.expires<=CURRENT_TIMESTAMP)`)
+      .bind(site,revision,p.mode,pid,pr.url,watch.revision,pid,run?.revision||'').run();
+    if(!ok.meta.changes)throw Error('任务已经变化，请刷新');
+    return {revision};
+  }
+  if(!run?.active||run.watch!==watch.revision||run.revision!==p.revision||run.phase==='stopped')throw Error('任务已过期或已停止');
+  if(op==='seller-event'){
+    const phases=['missing','register','verification','login','signed','layout','fields','challenge','existing','fee','identity','stopped'];
+    if(!phases.includes(p.phase)||run.mode==='register'&&['signed','login','fields'].includes(p.phase))throw Error('无效的卖家进度');
+    const result=await db.prepare("UPDATE supplier_runs SET phase=?,updated=CURRENT_TIMESTAMP WHERE revision=? AND task_id IS NULL AND phase!='claiming' AND expires>CURRENT_TIMESTAMP")
+      .bind(p.phase,run.revision).run();
+    if(!result.meta.changes)throw Error('任务已变更');
+    return {ok:true};
+  }
+  if(op!=='seller-claim'||!['login','product'].includes(run.mode)||run.phase!=='signed')throw Error('需要先确认登录和产品发布授权');
+  await guardChannel(db,cfg.product,pid);
+  if((await factoryExisting(db,pid)).has(cfg.host))throw Error('已有任务、收录或入口限制');
+  const claim=crypto.randomUUID();
+  const job=await db.prepare(`UPDATE project_automation SET claim=?,lease=datetime('now','+2 minutes')
+    WHERE project_id=? AND enabled=1 AND (lease IS NULL OR lease<=CURRENT_TIMESTAMP)
+    AND EXISTS(SELECT 1 FROM supplier_runs WHERE revision=? AND watch=? AND task_id IS NULL AND phase=? AND expires>CURRENT_TIMESTAMP)
+    RETURNING project_id,claim`).bind(claim,pid,run.revision,watch.revision,run.phase).first();
+  if(!job)throw Error('工作台有其他任务运行，请稍后再试');
+  try{
+    const locked=await db.prepare("UPDATE supplier_runs SET phase='claiming' WHERE revision=? AND phase=? AND task_id IS NULL AND expires>CURRENT_TIMESTAMP")
+      .bind(run.revision,run.phase).run();
+    if(!locked.meta.changes)throw Error('授权已变化');
+    const spec={key:'supplier:'+site,name:cfg.name,entry:cfg.product,attr:'unknown'};
+    const tid=await reservePromotion(db,job,pr,watch,spec,'attempt',{profile:supplierCopy},watch.daily,true);
+    if(!tid){
+      await db.prepare("UPDATE supplier_runs SET phase='held' WHERE revision=? AND phase='claiming'").bind(run.revision).run();
+      throw Error('今日额度已满，或已有平台记录');
+    }
+    const [saved]=await db.batch([
+      db.prepare("UPDATE supplier_runs SET phase='reserved',task_id=?,updated=CURRENT_TIMESTAMP WHERE revision=? AND phase='claiming' AND expires>CURRENT_TIMESTAMP").bind(tid,run.revision),
+      db.prepare("UPDATE tasks SET state='needs_human',detail='已锁定一次卖家投递，待核对回执，禁止重发' WHERE id=?").bind(tid),
+      db.prepare("UPDATE execution_plans SET draft_json=? WHERE task_id=?").bind(JSON.stringify({name:'Mewepak',website:pr.url}),tid),
+      db.prepare("UPDATE platform_attempts SET state='needs_human' WHERE task_id=?").bind(tid)
+    ]);
+    if(!saved.meta.changes)throw Error('授权已撤销，未发送');
+    return {ok:true};
+  }finally{
+    await db.prepare('UPDATE project_automation SET lease=NULL,claim=NULL WHERE project_id=? AND claim=?').bind(pid,claim).run();
+  }
+}
+async function followSuppliers(db,pr){
+  if(pr.url!==factoryTarget)return;
+  const jobs=await db.prepare(`SELECT s.site,e.outcome_json FROM supplier_runs s JOIN execution_plans e ON s.task_id=e.task_id
+    JOIN tasks t ON t.id=s.task_id WHERE s.project_id=? AND s.phase='proof' AND t.state='pending'`).bind(pr.id).all();
+  for(const job of jobs.results){
+    const cfg=supplierSites[job.site],page=supplierURL(job.site,JSON.parse(job.outcome_json).receipt);
+    if(page)await followReceipt(db,pr,'supplier:'+job.site,{entry:cfg.product,label:cfg.name,page:()=>page});
+  }
+}
+
 async function factoryInfo(db,pr){
   const watch=await readFactory(db,pr);
   if(!watch)return null;
   const {enabled,checked,next_scan,daily,seo_terms,snapshot}=watch;
   const task=await db.prepare('SELECT t.state FROM tasks t JOIN resources r ON r.id=t.resource_id WHERE r.project_id=? AND r.url=?').bind(pr.id,seoPromotion.entry).first();
-  return {enabled:!!enabled,checked,next_scan,daily,seo:seo_terms===factoryContact.terms,seoState:task?.state,profile:factoryProfile,image:coffeePhoto,snapshot};
+  return {sellers:await supplierInfo(db,pr.id),enabled:!!enabled,checked,next_scan,daily,seo:seo_terms===factoryContact.terms,seoState:task?.state,profile:factoryProfile,image:coffeePhoto,snapshot};
 }
 async function factoryExisting(db,pid){
   const rows=(await db.prepare(`SELECT r.url FROM resources r LEFT JOIN tasks t ON t.resource_id=r.id
@@ -3739,6 +3858,7 @@ async function promotionAction(env,op,p){
   const db=env.DB,pid=id(p.project_id);
   const pr=await db.prepare('SELECT * FROM projects WHERE id=?').bind(pid).first();
   if(!pr||pr.url!==p.target||p.confirm!==true)throw Error('请重新核对当前项目和授权');
+  if(op.startsWith('seller-'))return supplierAction(env,pr,op,p);
   if(op.startsWith('factory-')){
     if(pr.url!==factoryTarget||researchOnly(env,pr.url)||!['factory-run','factory-stop','factory-start'].includes(op)||p.permission!==true)throw Error('请核对正式站和授权');
     if(op==='factory-stop'){
@@ -4013,6 +4133,7 @@ async function runAutomation(env,pid=null){
         if(promoted.length)summary.submissions=[...sent,...promoted];
       }catch{summary.errors.push('全自动推广未完成，请检查授权或先停止再配置。')}
     }
+    try{await followSuppliers(db,pr)}catch(e){if(!String(e).includes('no such table: supplier_runs'))summary.errors.push('卖家公开页回访暂未完成')}
     try{await followBusinesses(db,pr)}catch{summary.errors.push('企业图文回访暂未完成')}
     for(const [key,site] of Object.entries(assistedSites)){
       try{
@@ -4116,12 +4237,13 @@ if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.44.1',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.45.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
 const db=env.DB;const all=async(q,...v)=>(await db.prepare(q).bind(...v).all()).results;const one=(q,...v)=>db.prepare(q).bind(...v).first();const run=(q,...v)=>db.prepare(q).bind(...v).run();
 if(req.method==='GET'){
+if(path==='/api/seller/helper.zip')return new Response(helperArchive(sellerFiles()),{headers:{...headers,'Content-Type':'application/zip','Content-Disposition':'attachment; filename="Linkwork-Seller-0.45.zip"'}});
 if(path==='/api/form/helper.zip')return new Response(helperArchive(),{headers:{...headers,'Content-Type':'application/zip','Content-Disposition':'attachment; filename="Linkwork-Helper-0.34.zip"'}});
 if(path==='/api/catalog/list'){
  const q=new URL(req.url).searchParams,cat=q.get('category'),reg=q.get('region'),lang=q.get('language'),after=clip(q.get('after'),2048);

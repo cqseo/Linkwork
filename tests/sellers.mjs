@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {fixture,page} from './harness.mjs';
+import {sellerFiles,helperArchive} from '../data/form-tools.mjs';
+const files=sellerFiles(),manifest=JSON.parse(files['manifest.json']);
+assert.deepEqual(manifest.permissions,['storage']);
+for(const [k,v] of Object.entries(files))if(k.endsWith('.js'))new vm.Script(v,{filename:k});
+assert(helperArchive(files).length>5000);
+const {db,api,urls,requests}=await fixture();
+const target='https://mewepak.com/',scope={project_id:1,target,confirm:true,permission:true,site:'ec21'};
+urls.set(target,()=>page('Mewepak','Manufacturing',''));
+await api('projects',{url:target});
+db.exec("INSERT OR REPLACE INTO project_automation(project_id,enabled) VALUES(1,1);INSERT INTO factory_watch(project_id,target,revision,enabled,daily_override) VALUES(1,'https://mewepak.com/','seller',1,8)");
+const call=(op,data={},code=200)=>api('promotion/seller-'+op,{...scope,...data},code);
+const grant={mode:'register',policy:true,unique:true};
+await call('open',{...grant,site:'fake'},400);
+await call('open',{...grant,password:'must-not-be-accepted'},400);
+await call('open',{...grant,policy:false},400);
+const first=await call('open',grant);
+await call('event',{...first,phase:'register'});
+await call('claim',first,400);
+await call('open',grant,400);
+await call('event',{...first,phase:'verification'});
+const second=await call('open',{...grant,mode:'login'});
+await call('event',{...first,phase:'verification'},400);
+await call('claim',second,400);
+await call('event',{...second,phase:'signed'});
+const result=await Promise.allSettled([call('claim',second),call('claim',second)]);
+assert.equal(result.filter(x=>x.status==='fulfilled').length,1,JSON.stringify(result));
+await call('open',{...grant,mode:'product'},400);
+assert.equal(db.prepare('SELECT COUNT(*) n FROM promotion_log').get().n,1);
+await call('proof',{url:'https://www.exporthub.com/products/other'},400);
+const url='https://mewepak.en.ec21.com/';
+urls.set(url,()=>page('Mewepak','', '<a href="'+target+'" rel="nofollow">Website</a>'));
+assert.equal((await call('proof',{url})).state,'verified');
+assert.equal(db.prepare('SELECT attr FROM assets').get().attr,'nofollow');
+await call('proof',{url},400);
+const x=await call('open',{site:'exporthub',...grant,mode:'product'});
+await call('event',{...x,site:'exporthub',phase:'signed'});
+db.exec('UPDATE factory_watch SET enabled=0');
+await call('claim',{...x,site:'exporthub'},400);
+const info=(await api('projects/1')).promotion.factory.sellers;
+assert.equal(info.runs.find(s=>s.site==='exporthub').phase,'stopped');
+assert(!JSON.stringify(info).includes(second.revision));
+assert(!requests.some(r=>r.method==='POST'));
+console.log('Suppliers: consent, isolation, no credential transport, claim race, revocation, real link rel and no repeat passed');
+
+// Simulate extension message routing with session-scoped, isolated tabs.
+{
+  const mem={},tabs=[],reports=[];
+  let receive;
+  const chrome={runtime:{id:'lw',onMessage:{addListener:f=>{receive=f}}},
+    storage:{session:{set:async v=>Object.assign(mem,structuredClone(v)),get:async k=>({[k]:structuredClone(mem[k])}),remove:async k=>delete mem[k]}},
+    tabs:{onRemoved:{addListener(){}},create:async()=>({id:22}),update:async(id,{url})=>tabs.push(url),
+      sendMessage:async(id,m)=>{assert.equal(id,11);reports.push(m);return {ok:true}}}};
+  vm.runInNewContext(files['worker.js'],{chrome,URL});
+  const send=(m,url,id=22)=>new Promise(resolve=>receive(m,{id:'lw',frameId:0,tab:{id},url},resolve));
+  const app='https://linkwork.cqseo.workers.dev/#promotion/3';
+  const start={type:'start',job:{site:'exporthub',mode:'register',fields:{company:'Sample'},revision:'one'}};
+  await send(start,'https://elsewhere.org/',11);assert.equal(tabs.length,0);
+  await send(start,app,11);
+  assert.equal(tabs[0],'https://www.exporthub.com/signup.html');
+  assert.equal(await send({type:'load'},tabs[0],23),null);
+  assert.equal((await send({type:'load'},tabs[0])).fields.company,'Sample');
+  assert.equal(await send({type:'load'},tabs[0]),null);
+  assert(!JSON.stringify(mem).includes('Sample'));
+  await send({type:'start',job:{site:'ec21',mode:'login',revision:'second'}},app,11);
+  const login=tabs.at(-1);
+  assert.equal((await send({type:'load'},login)).page,'login');
+  assert.equal(await send({type:'claim'},login),null);
+  await send({type:'signed'},'https://www.ec21.com/');
+  const product=tabs.at(-1);
+  assert.equal((await send({type:'load'},product)).page,'product');
+  assert.equal(await send({type:'claim'},product+'?edit=1'),null);
+  assert((await send({type:'claim'},product)).ok);
+  assert.equal(await send({type:'claim'},product),null);
+  assert.equal(reports.filter(x=>x.phase==='claim').length,1);
+  assert.equal((await send({type:'load'},product)).page,'receipt');
+  console.log('Seller extension: exact origins, owner tab, single fill and claim passed');
+}

@@ -7,6 +7,7 @@ import {setTimeout as pause} from 'node:timers/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
+import {sellerFiles} from '../data/form-tools.mjs';
 import {preview} from './preview.mjs';
 
 async function walkthrough(){
@@ -692,10 +693,14 @@ async function walkthrough(){
   const linked=frame.contentWindow.location.hash;
   expect(linked==='#promotion/'+ui('projects').value,'shareable project route');
   frame.contentWindow.drawFactory(ui('promotionPanel'),{enabled:true,seo:true,daily:1,checked:'2026-12-21 06:00:00',
+    sellers:{runs:[],sites:{ec21:{name:'EC21'},exporthub:{name:'ExportHub'}},copy:{title:'Coffee bags',description:'Roasted coffee',website:'https://mewepak.com/',image:'https://example.org/product.webp'}},
     profile:{description:'Packaging'},image:'https://example.org/photo.webp',snapshot:{scanned:2,processed:0,query:'business directory',
       rows:[{state:'waiting',entry:'https://seolisting.io/add-listing',key:'seolisting.io',sources:[]}]}},'2026-12-22 00:05:00');
   expect(visible(ui('factoryRun'))&&ui('factoryWatch').textContent.includes('08:05'),'automatic search and Beijing cooldown');
   ui('factoryWatch').querySelectorAll('details').forEach(d=>d.open=true);
+  expect(visible(ui('sellerFlow'))&&all('#sellerFlow .sellerCard').length===2,'two dedicated seller panels');
+  for(const mode of all('#sellerFlow select')){mode.value='register';mode.dispatchEvent(new Event('change'))}
+  expect(!all('#sellerFlow input[type=password]').length&&all('#sellerFlow .sellerInputs:not([hidden])').length===2,'registration fields, no workbench password');
   await widthCheck('dedicated promotion page');
   ui('factoryWatch').remove();
   all('[data-tab=overview]')[0].click();
@@ -939,6 +944,38 @@ async function walkthrough(){
   await until(()=>!ui('projects').disabled&&!all('[data-book-link="linked"]').length,'detach current site only');
   selectFilter('bookScope','all');
   expect(ui('bookRows').textContent.includes('mewepackaging.com')&&!ui('bookRows').textContent.includes('supplier.example.org'),'other website retained');
+  {
+  // Exercise the shipped seller content script offline in a disposable DOM.
+  const fixture=document.createElement('iframe');
+  fixture.src='/test/seller';document.body.append(fixture);
+  await until(()=>fixture.contentWindow.runSeller,'seller harness');
+  const seller=fixture.contentWindow,sDoc=fixture.contentDocument;
+  const fields={email:'sales@mewepak.com',company:'Example Packaging',name:'Test Contact',mobile:'13900000000',phone:'12345678',area:'23',member:'ExampleSeller'};
+  const copy={title:'Coffee pouch',description:'Detailed description for a packaging product',website:'https://mewepak.com/'};
+  for(const site of ['ec21','exporthub']){
+    const ec=site==='ec21',name=ec?'comp_nm':'company_name';
+    sDoc.body.innerHTML='<form method="post"><select id="'+(ec?'changeCountry':'fs_country')+'" name="country"><option>China</option></select>'+
+      (ec?'<input type="checkbox" id="gubunsS"><input name="contact_nm"><input name="tel2_no"><input name="tel3_no"><input name="member_id"><input type="submit" id="bigBT2">':
+      '<input type="radio" id="iamseller"><input name="name"><input name="mobile"><input name="selling_buying_products"><button id="spform_btn">Create Account</button>')+
+      '<input name="'+name+'"><input name="email"><input type="password"><input type="checkbox" name="captcha_check"></form>';
+    await seller.runSeller({site,page:'register',fields});
+    expect(sDoc.querySelector('[name='+name+']').value===fields.company&&!sDoc.querySelector('[name=captcha_check]').checked,'registration only fills allowed fields');
+    expect(!seller.posted,'no unverified registration');
+    sDoc.body.innerHTML='<form method="post" id="normal_login_form"><input id="'+(ec?'user_id':'email')+'"><input type="password" id="user_pw"><button type="submit">Sign in</button></form>';
+    await seller.runSeller({site,page:'login',email:fields.email});
+    expect(sDoc.querySelector('input').value===fields.email&&!seller.posted,'no password extraction or empty login');
+    for(const mode of ['wrong','noWebsite','paid','duplicate','ok']){
+      sDoc.body.innerHTML='<a href="/log-out">Sign out</a> <span>'+(mode==='wrong'?'Unknown company':'Mewepak')+'</span>'+
+        '<form method="post"><input name="product_name"><textarea name="description"></textarea>'+
+        (mode==='noWebsite'?'':'<input name="website">')+(mode==='paid'?'Paid plan':'')+
+        '<input type="file" name="image" accept="image/*"><button type="submit">Post product</button></form>';
+      await seller.runSeller({site,page:'product',copy},mode!=='duplicate');
+      expect(seller.posted===(mode==='ok'?1:0),'protected seller publish '+mode+' '+sDoc.body.innerText.slice(0,150));
+      if(mode==='ok')expect(sDoc.querySelector('[name=website]').value===copy.website&&sDoc.querySelector('input[type=file]').files.length===1,'website and product image');
+    }
+  }
+  fixture.remove();
+  }
   frame.contentWindow.confirm=originalConfirm;
 
 }
@@ -951,6 +988,11 @@ const server=await preview(true,(req,res)=>{
     res.setHeader('Content-Type','text/html; charset=utf-8');
     res.end('<!doctype html><iframe width="1440" height="980" src="/test/app#promotion/1"></iframe><script>'+
       '('+walkthrough.toString()+')().then(()=>fetch("/test/ok"),e=>fetch("/test/error?"+encodeURIComponent(e.stack||e.message)));</script>');
+  }else if(req.url==='/test/seller'){
+    res.setHeader('Content-Type','text/html; charset=utf-8');
+    res.end('<!doctype html><body><script>'+
+      'window.runSeller=async(job,allowed=true)=>{window.posted=0;const chrome={runtime:{sendMessage:async m=>m.type==="load"?job:m.type==="photo"?{data:"V0VCUA=="}:{ok:allowed}}};'+
+      'document.forms[0].onsubmit=e=>{e.preventDefault();window.posted++};await '+sellerFiles()['seller.js']+'};</script>');
   }else if(req.url==='/test/app'){
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const hooks='<script>window.onerror=(msg,url,line)=>{parent.appError=msg+" at "+line};window.onunhandledrejection=e=>{parent.appError=String(e.reason)};</script>';
