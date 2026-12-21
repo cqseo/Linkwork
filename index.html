@@ -527,7 +527,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1 id="loginTitle">进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
 <div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="promotion"><svg><use href="#i-arrow"/></svg>全自动推广</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="industry"><svg><use href="#i-globe"/></svg>行业推广</button><button data-tab="competitors"><svg><use href="#i-search"/></svg>竞品外链</button><button data-tab="exchanges"><svg><use href="#i-logo"/></svg>友链交换<span class="spacer"></span><small id="navExchanges" style="color:inherit"></small></button><button data-tab="quality"><svg><use href="#i-check"/></svg>资源检查</button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
-<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.46.0 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.47.0 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
 <div id="researchNotice" hidden><strong>仅研究</strong>可筛选渠道、整理草稿和核验公开页面。已停用发布、试填、定时运行和付费扩展。</div>
 <div id="view-promotion" hidden>
   <div class="page-intro"><div><div class="eyebrow">Automation</div><h1>全自动推广</h1></div>
@@ -2754,7 +2754,7 @@ async function checkCloud(){
   try{
     const data=await api('promotion/cloud-status',{project_id,target,confirm:true,permission:true});
     if(!data||pid!==project_id||state?.promotion?.factory!==current||busy)return;
-    if(JSON.stringify(data.runs)===JSON.stringify(current.sellers.runs))return;
+    if(JSON.stringify(data.runs)===JSON.stringify(current.sellers.runs)&&JSON.stringify(data.info)===JSON.stringify(current.sellers.info))return;
     const waiting=data.runs.find(r=>r.phase==='verify'&&r.live);
     if(waiting)message(data.sites[waiting.site].name+' 需要你验证，请打开「全自动推广」中的云浏览器。');
     if($('sellerFlow')&&Array.from($('sellerFlow').querySelectorAll('input')).some(v=>v.type!=='checkbox'&&v.value)){
@@ -2768,7 +2768,7 @@ navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='cloud-check
 function drawSellers(panel,f,scope){
   clearInterval(cloudPoll);
   if(!f.sellers)return;
-  const {sites,runs,copy,push}=f.sellers;
+  const {sites,runs,copy,push,info,accounts=[]}=f.sellers;
   const box=el('section'),top=el('div',undefined,'row');
   const invoke=(op,options={})=>api('promotion/'+op,{...scope,...options});
   box.id='sellerFlow';
@@ -2792,15 +2792,34 @@ function drawSellers(panel,f,scope){
   top.append(el('strong','云浏览器 · 卖家账号推广'),pill('免安装','good'),el('span',undefined,'spacer'),notify);
   box.append(top,el('p','后台自动注册或登录，核对产品图、介绍和独立官网字段，满足条件后免费提交一次。邮箱和真人验证在原平台完成。','hint'));
   box.append(el('p',push?'已设置一台设备接收推送。通知不含验证链接或账号信息。':'未开推送时，请保持工作台打开查看验证提醒。验证窗口约 3 分钟，超时即停止。','hint'));
+  const origin=el('div',undefined,'row');
+  origin.append(link('https://mewepak.com/contact/','官网销售资料 ↗'),el('span',info?.checked?
+    info.brand+' · '+info.email+' · +86 '+info.mobile+' · 核验于 '+cloudTime(info.checked):'等待官网核验'));
+  if(f.enabled)origin.append(btn('同步官网资料',async()=>{
+    const result=await invoke('cloud-sync');await load();
+    if(!result.info?.checked)message('官网资料暂未匹配，后台会重试。');
+  }));
+  box.append(origin,el('p','新账号由工作台自动生成独立密码并加密保存，登录时自动调用。不会修改已有账号的密码。','hint'));
+  const shared=el('div',undefined,'sellerInputs');
+  function sharedField(label,placeholder){
+    const wrap=el('label',label),input=el('input');input.autocomplete='off';input.placeholder=placeholder;
+    input.maxLength=100;wrap.append(input);shared.append(wrap);return input;
+  }
+  const contact=sharedField('授权联系人英文名','真实姓名'),title=sharedField('EC21 称谓','Mr 或 Ms'),
+    company=sharedField('企业英文名（默认取官网品牌）',info?.brand||'Mewepak');
+  if(f.enabled&&Object.keys(sites).some(site=>!runs.some(r=>r.site===site&&!['cancelled','unstarted'].includes(r.phase))))box.append(shared);
+  if(info?.pending)box.append(el('p','两家平台已授权，等待官网核验后自动排队。','hint'));
   if(state.promotion.browserWait)box.append(el('p','云浏览器限流中。现在可以排队，最早北京时间 '+cloudTime(state.promotion.browserWait)+' 自动启动。','planIssue'));
   const material=el('details');material.append(el('summary','本次产品图文和官网链接'),el('strong',copy.title),el('p',copy.description),link(copy.website,'官网 ↗'),' · ',link(copy.image,'咖啡袋原图 ↗'));
   box.append(material);
-  if(runs.some(r=>['queued','running','signed','claiming'].includes(r.phase)||r.phase==='verify'&&r.live))
+  if(info?.pending||runs.some(r=>['queued','running','signed','claiming'].includes(r.phase)||r.phase==='verify'&&r.live))
     cloudPoll=setInterval(checkCloud,runs.some(r=>r.phase==='queued')?30000:15000);
   for(const [site,cfg] of Object.entries(sites)){
     const row=runs.find(v=>v.site===site),ec=site==='ec21';
     const card=el('details',undefined,'sellerCard'),head=el('summary'),line=el('span',sellerTitle(row),'hint');
     line.id='sellerState-'+site;head.append(el('strong',cfg.name),'　',line);card.append(head);
+    const account=accounts.find(a=>a.site===site);
+    if(account)card.append(el('p',account.status==='verified'?'账号已核验 · 已保存登录密码':account.status==='conflict'?'平台已有记录，已停用生成的密码':'独立密码已加密保存 · 尚未确认开户','hint'));
     const payload={...scope,site};
     if(row?.task_id){
       if(row.phase!=='proof'){
@@ -2840,42 +2859,37 @@ function drawSellers(panel,f,scope){
       box.append(card);continue;
     }
     const mode=el('select');mode.setAttribute('aria-label',cfg.name+' 账号操作');
-    mode.append(new Option('已有账号 · 自动登录并发布','login'));
-    if(!row||['cancelled','unstarted'].includes(row.phase))mode.append(new Option('没有账号 · 注册、登录并发布','register'));
-    const form=el('div',undefined,'sellerInputs'),inputs={};
-    function field(name,label,sample){
-      const wrap=el('label',label),input=el('input');input.autocomplete='off';input.placeholder=sample;
-      input.maxLength=100;wrap.append(input);form.append(wrap);inputs[name]=input;
-    }
-    field('company','中国企业英文全称','与营业执照对应的英文名');field('name','获授权联系人英文名','真实姓名');
-    if(ec){
-      field('title','联系人称谓','Mr 或 Ms');field('area','中国电话区号','不含 +86');field('phone','企业电话号码','不含区号');
-      field('member','会员 ID · 会影响展示页网址','Mewepak');
-    }else field('mobile','中国业务手机号','不含 +86');
-    const password=el('input'),passLabel=el('label','平台专用密码');password.type='password';password.maxLength=128;
-    passLabel.append(password);
+    if(account?.status==='verified')mode.append(new Option('使用工作台保存的账号','saved'));
+    if((!row||['cancelled','unstarted'].includes(row.phase))&&(!account||account.status==='prepared'))
+      mode.append(new Option('自动注册、登录并发布','register'));
+    mode.append(new Option('已有其他登录密码 · 仅本次使用','login'));
+    const password=el('input'),passLabel=el('label','已有平台专用密码');password.type='password';password.maxLength=128;
+    password.autocomplete='off';passLabel.append(password);
     const consent=el('label'),check=el('input'),caption=el('span');check.type='checkbox';consent.append(check,caption);
     const launch=btn('启动',async()=>{
       if(!check.checked||pid!==scope.project_id||state.project.url!==scope.target)throw Error('请核对企业身份和本次授权');
-      const reg=mode.value==='register',fields={password:password.value};
-      if(!fields.password||reg&&fields.password.length<10)throw Error('请填写平台独立密码，注册新密码至少 10 位。');
-      if(reg)for(const [key,input] of Object.entries(inputs))fields[key]=input.value.trim();
+      const reg=mode.value==='register',fields={};
+      if(reg){
+        fields.name=contact.value.trim();
+        if(ec)fields.title=title.value.trim();
+        if(company.value.trim())fields.company=company.value.trim();
+      }else if(mode.value==='login')fields.password=password.value;
       password.value='';check.checked=false;
-      const result=await invoke('cloud-start',{site,mode:mode.value,fields,policy:true,terms:reg,unique:true,publish:true});
+      const result=await invoke('cloud-start',{site,mode:reg?'register':'login',fields,policy:true,terms:reg,unique:true,publish:true});
       await load();
       if(result.phase==='verify')message('云浏览器在等你验证，请点击「打开云浏览器验证」。');
       else if(result.phase==='queued'||result.phase==='busy')message('云任务已排队，后台将自动运行。');
     });
     launch.className='primary';
     mode.onchange=()=>{
-      const reg=mode.value==='register';check.checked=false;form.hidden=!reg;password.value='';
-      password.autocomplete=reg?'new-password':'off';password.placeholder=reg?'设置新密码，至少 10 位':'该平台已有独立密码';
+      const reg=mode.value==='register';check.checked=false;password.value='';
+      if(mode.value==='login')mode.after(passLabel);else passLabel.remove();
       launch.textContent=reg?'云端注册并发布一次':'云端登录并发布一次';
       caption.textContent=(reg?'我有权代表企业，已确认没有账号，资料真实，同意以上条款、隐私政策'+(ec?'和 EC21 及合作伙伴推广邮件，允许发验证邮件。':'、营销和知识产权政策，允许发验证邮件。'):'我有权使用该企业账号。')+
         '已核对平台允许自动发布和用图，确认未重复，授权云浏览器免费公开提交本产品一次。';
     };
+    card.append(mode,el('p','仅使用 sales@mewepak.com。云浏览器处理本次资料。临时会话到期即清除。请勿输入邮箱或工作台密码。','hint'),consent,launch);
     mode.onchange();
-    card.append(mode,form,el('p','账号固定为 sales@mewepak.com。密码和资料将交给 Cloudflare 云浏览器完成本次操作。排队时加密保存，任务结束或过期即清理，最长 24 小时。不要使用邮箱或工作台密码。','hint'),passLabel,consent,launch);
     box.append(card);
   }
   panel.append(box);

@@ -5,13 +5,14 @@ export async function sellerBrowser({page,context},job){
   const allowed=new Set([cfg.register,cfg.login,cfg.product].map(u=>new URL(u).origin));
   const exact=url=>page.url()===url;
   const own=()=>{try{return allowed.has(new URL(page.url()).origin)}catch{return false}};
-  const finish=state=>({state});
+  let authenticated=false;
+  const finish=state=>authenticated?{state,authenticated}:{state};
   const wait=async(kind,next)=>{
     if(!own())return finish('origin');
     const cdp=await context.newCDPSession(page);
     try{
       const {devtoolsFrontendUrl}=await cdp.send('Cloudflare.getLiveView',{mode:'tab',expiresInMs:240000});
-      return {state:'verify',kind,next,view:devtoolsFrontendUrl};
+      return {state:'verify',kind,next,authenticated,view:devtoolsFrontendUrl};
     }finally{await cdp.detach()}
   };
   const go=async url=>{
@@ -42,7 +43,7 @@ export async function sellerBrowser({page,context},job){
     const user=q(ec?'#user_id':'#normal_login_form #email'),pass=q(ec?'#user_pw':'#normal_login_form #password');
     if(await user.count()!==1||await pass.count()!==1||!await safe(pass)||
       !await pass.evaluate(n=>n.type==='password'&&n.form===document.querySelector('#user_id,#normal_login_form #email')?.form))return finish('layout');
-    await user.fill(profile.email);
+    await user.fill(ec&&profile.member?profile.member:profile.email);
     if(!exact(cfg.login)||!await safe(pass))return finish('origin');
     await pass.fill(profile.password);
     if(await challenge())return wait('captcha','afterLogin');
@@ -88,6 +89,7 @@ export async function sellerBrowser({page,context},job){
       const field=get('input[type=password][name="'+name+'"]');
       if(!exact(cfg.register)||!await safe(field))return finish('origin');
       await field.fill(profile.password);
+      if(await field.inputValue()!==profile.password||!await field.evaluate(n=>n.checkValidity()))return finish('layout');
     }
     if(await page.getByText(/already registered|email already exists|account already exists/i).first().isVisible())return finish('existing');
     if(ec){
@@ -112,6 +114,7 @@ export async function sellerBrowser({page,context},job){
     if(await gate())return wait('gate','product');
     if(!exact(cfg.product)||!await signed())return wait('identity','afterLogin');
     if(!await page.evaluate(()=>/\bmewepak\b|sales@mewepak\.com/i.test(document.body.innerText)))return finish('identity');
+    authenticated=true;
     if(await challenge())return wait('captcha','product');
     const title=q('input[name=product_name],input[name=prod_nm],input[name=product_nm],input[name=product_title]');
     if(await title.count()!==1||!await safe(title))return finish('fields');

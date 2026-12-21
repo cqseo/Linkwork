@@ -3,7 +3,7 @@ import {pushURL,sellerBrowser} from '../data/seller-cloud.mjs';
 import assert from 'node:assert/strict';
 const target='https://mewepak.com/',scope={project_id:1,target,confirm:true,permission:true},site='exporthub';
 const login={site,mode:'login',policy:true,unique:true,publish:true,fields:{password:'demo-Only-Pass!123'}};
-const registration={...login,mode:'register',terms:true,fields:{...login.fields,company:'Example Name',name:'Demo Person',mobile:'13800000000'}};
+const registration={...login,mode:'register',terms:true,fields:{company:'Example Name',name:'Demo Person'}};
 const id='test-session',targetId='test-tab';
 const view='https://live.browser.run/ui/view?mode=tab&wss=live.browser.run/api/devtools/browser/session/page/target?jwt=fixture-only';
 const verify={state:'verify',view,next:'afterRegister',kind:'email'};
@@ -23,6 +23,9 @@ async function setup(){
     },closeSession:async value=>closed.push(value)
   };
   const call=(op,p={},status=200)=>api('promotion/'+op,{...scope,...p},status);
+  const home=()=>page('Mewepak','','<a href="tel:+8613800000001">Phone</a><a href="https://wa.me/8613800000001">Chat</a><a href="mailto:sales@mewepak.com">Mail</a>');
+  urls.set(target,home);urls.set(target+'contact/',home);
+  await call('cloud-sync');
   const row=()=>db.prepare("SELECT * FROM supplier_runs WHERE site='exporthub'").get();
   const tick=async()=>{
     const jobs=[];await app.scheduled({cron:'*/5 * * * *'},env,{waitUntil:x=>jobs.push(x)});await Promise.all(jobs);
@@ -70,6 +73,7 @@ async function setup(){
   assert.equal(calls[1].options.keepAlive,undefined);
   assert(!calls[2].code.includes('Only-Pass'));
   assert.equal(row().vault,null);
+  assert.equal(db.prepare("SELECT status FROM supplier_accounts WHERE site='exporthub'").get().status,'verified');
   assert.equal(db.prepare('SELECT count(*) n FROM promotion_log').get().n,1);
   assert.equal(db.prepare('SELECT attr FROM assets').get().attr,'follow');
   assert.deepEqual(closed,[id]);await tick();assert.equal(calls.length,3);
@@ -107,6 +111,51 @@ async function setup(){
   await call('cloud-start',registration);
   db.exec('UPDATE project_automation SET enabled=0');
   await tick();assert.equal(row().vault,null);assert.equal(calls.length,0);
+}
+{
+  const {call,db,tick,calls,answers,row,urls}=await setup();
+  const getAccounts=()=>db.prepare('SELECT site,box,revision FROM supplier_accounts ORDER BY site').all();
+  const accounts=getAccounts();
+  assert.equal(accounts.length,2);
+  assert.equal((await call('cloud-status')).info.mobile,'13800000001');
+  await call('cloud-sync');
+  await tick();assert.deepEqual(getAccounts(),accounts);assert.equal(calls.length,0);
+  await call('cloud-start',{...registration,fields:{...registration.fields,password:'manual-test-123'}},400);
+  await call('cloud-start',{...login,fields:{}},400);
+  db.exec(`UPDATE browser_gate SET until_at=datetime('now','+2 hours');
+    UPDATE supplier_setup SET contact='Test Rep',title='Ms',permission='both-v1',approved_at=CURRENT_TIMESTAMP,next_check=CURRENT_TIMESTAMP`);
+  await tick();await tick();
+  assert.equal(calls.length,0);
+  assert.equal(db.prepare("SELECT count(*) n FROM supplier_runs WHERE phase='queued'").get().n,2);
+  assert.equal(db.prepare('SELECT permission FROM supplier_setup').get().permission,null);
+  db.exec("UPDATE browser_gate SET until_at='2000-01-01'");
+  answers.push({state:'fields',authenticated:true},{state:'fields',authenticated:true});
+  await tick();await tick();
+  const readJob=({code})=>JSON.parse(code.slice(code.lastIndexOf('({page,context},')+16,-1));
+  const jobs=calls.map(readJob);
+  const ec=jobs.find(j=>j.site==='ec21').profile,ex=jobs.find(j=>j.site===site).profile;
+  assert.equal(ec.area+ec.phone,ex.mobile);assert.equal(ec.member,'mewepak');
+  assert.equal(ec.name,ex.name);assert.equal(ex.email,'sales@mewepak.com');
+  assert.notEqual(ec.password,ex.password);assert.equal(ec.password.length,12);assert.equal(ex.password.length,16);
+  for(const pass of [ec.password,ex.password]){
+    assert(!JSON.stringify([getAccounts(),await call('cloud-status'),row()]).includes(pass));
+  }
+  answers.push({state:'loginFailed'});
+  await call('cloud-start',{...login,fields:{}});
+  assert.equal(readJob(calls.at(-1)).profile.password,ex.password);
+  await tick();assert.equal(calls.length,3);
+  db.exec("UPDATE supplier_accounts SET box=(SELECT box FROM supplier_accounts WHERE site='ec21') WHERE site='exporthub'");
+  await call('cloud-start',{...login,fields:{}},400);
+  assert.equal(calls.length,3);
+}
+{
+  const {db,tick,urls,calls}=await setup();
+  urls.set(target+'contact/',()=>page('Mewepak','','<script>sales@mewepak.com</script>'));
+  db.exec("UPDATE supplier_setup SET permission='both-v1',contact='Test Rep',title='Mr',approved_at=CURRENT_TIMESTAMP,next_check=CURRENT_TIMESTAMP");
+  await tick();assert.equal(calls.length,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM supplier_runs').get().n,0);
+  db.exec('UPDATE project_automation SET enabled=0');
+  assert.equal(db.prepare('SELECT permission FROM supplier_setup').get().permission,null);
 }
 {
   let cdp=false;

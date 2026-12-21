@@ -108,7 +108,7 @@ async function supplierInfo(db,pid){
       CASE WHEN s.channel='cloud' AND s.task_id IS NULL THEN s.revision END job,
       s.task_id,t.state FROM supplier_runs s LEFT JOIN tasks t ON s.task_id=t.id WHERE s.project_id=?`).bind(pid).all()).results;
     const push=await db.prepare('SELECT endpoint_box IS NOT NULL enabled FROM supplier_push WHERE project_id=?').bind(pid).first();
-    return {sites:supplierSites,copy:supplierCopy,runs,push:!!push?.enabled};
+    return {sites:supplierSites,copy:supplierCopy,runs,push:!!push?.enabled,...await sellerSummary(db,pid)};
   }catch(e){if(/no such table: (?:main\.)?supplier_runs/i.test(String(e)))return null;throw e}
 }
 function supplierURL(site,raw){
@@ -173,24 +173,118 @@ async function pushControl(env,pid,op,endpoint){
   const dest=await cipher.open(JSON.parse(row.endpoint_box)),key=await cipher.open(JSON.parse(row.private_box));
   return {ok:dest.id==='device'&&key.id==='vapid'&&await sendNotice(dest.token,key.token,row.public_key)};
 }
-function cloudProfile(p){
-  const f=p.fields,ec=p.site==='ec21',reg=p.mode==='register';
-  if(!['register','login'].includes(p.mode)||!f||typeof f!=='object'||p.unique!==true||p.policy!==true||p.publish!==true||
-    typeof f.password!=='string'||f.password.length<(reg?10:1)||f.password.length>128||/[\r\n\0]/.test(f.password))
-    throw Error('请核对账号、云端处理授权和本次发布许可');
-  const fields=['password',...(!reg?[]:ec?['company','name','title','area','phone','member']:['company','name','mobile'])];
-  if(Object.keys(f).some(k=>!fields.includes(k))||fields.some(k=>typeof f[k]!=='string'||!f[k].trim()||
-    k!=='password'&&(f[k].length>100||/[<>\x00-\x1f]/.test(f[k]))))throw Error('请填写必要的企业资料，不填写验证码');
-  if(reg&&(!/[a-z]/i.test(f.name)||!/[a-z]/i.test(f.company)||!p.terms||p.terms!==true||
-    (ec?(!['Mr','Ms'].includes(f.title)||!/^\d{2,5}$/.test(f.area)||!/^\d{5,12}$/.test(f.phone)||!/^[a-z][a-z0-9]{3,19}$/i.test(f.member)):!/^1\d{10}$/.test(f.mobile))))
-    throw Error('请核对英文资料、注册条款、称谓及电话');
-  return {...f,email:factoryContact.email};
+// Only use matching public sales links on the official home and contact pages.
+async function sellerSource(path){
+  const {r}=await fetchHTML(factoryTarget+path,false);
+  const html=(await r.text()).replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
+  const links=[...html.matchAll(/<a\b[^>]*?\shref\s*=\s*["']([^"'<>]+)["']/gi)].map(m=>m[1].toLowerCase());
+  const phones=new Set(links.map(v=>v.replace(/[ ()-]/g,'').match(/^tel:\+86(1[3-9]\d{9})$/)?.[1]).filter(Boolean));
+  const mobile=[...phones][0];
+  if(!/\bmewepak\b/i.test(html.replace(/<[^>]*>/g,' '))||!links.includes('mailto:'+factoryContact.email)||
+    phones.size!==1||!links.some(v=>v.split('?')[0]==='https://wa.me/86'+mobile))throw Error('请核对官网销售资料');
+  return {brand:'Mewepak',email:factoryContact.email,mobile};
 }
-async function cloudControl(env,pr,op,p){
+function sellerPassword(site){
+  const alphabet='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',length=site==='ec21'?12:16;
+  for(;;){
+    let value='';
+    for(const byte of crypto.getRandomValues(new Uint8Array(32))){
+      if(byte<248)value+=alphabet[byte%62];
+      if(value.length===length)break;
+    }
+    if(value.length===length&&/[a-z]/.test(value)&&/[A-Z]/.test(value)&&/\d/.test(value))return value;
+  }
+}
+async function savedSeller(env,pid,site,create=false){
+  const db=env.DB;
+  const load=()=>db.prepare('SELECT * FROM supplier_accounts WHERE project_id=? AND site=?').bind(pid,site).first();
+  let row=await load();
+  const key=rev=>receiptCipher(env.ADMIN_TOKEN,pid,rev,site,'seller-account');
+  if(!row&&create){
+    const revision=crypto.randomUUID();
+    const box=await (await key(revision)).seal(factoryContact.email,sellerPassword(site));
+    await db.prepare('INSERT OR IGNORE INTO supplier_accounts(project_id,site,revision,box) VALUES(?,?,?,?)')
+      .bind(pid,site,revision,JSON.stringify(box)).run();
+    row=await load();
+  }
+  if(!row||row.status==='conflict'||!create&&row.status!=='verified'||create&&row.status!=='prepared')
+    throw Error('没有可用的已验证账号，禁止覆盖旧密码');
+  try{
+    const result=await (await key(row.revision)).open(JSON.parse(row.box));
+    if(result.id===factoryContact.email)return {password:result.token,revision:row.revision};
+  }catch{}
+  throw Error('无法读取平台凭据，已停止，未覆盖原记录');
+}
+async function sellerSummary(db,pid){
+  const info=await db.prepare(`SELECT brand,email,mobile,checked,permission IS NOT NULL pending FROM supplier_setup WHERE project_id=?`).bind(pid).first();
+  const accounts=(await db.prepare('SELECT site,status FROM supplier_accounts WHERE project_id=?').bind(pid).all()).results;
+  return {info,accounts};
+}
+async function sellerSetup(env){
+  const db=env.DB;
+  const pr=await db.prepare(`SELECT p.id,p.url,c.watch,c.permission,c.company,c.contact,c.title,c.approved_at
+    FROM supplier_setup c JOIN projects p ON p.id=c.project_id JOIN factory_watch w ON w.project_id=c.project_id
+    JOIN project_automation a ON a.project_id=p.id WHERE p.url=? AND w.target=p.url AND w.enabled=1 AND a.enabled=1
+    AND w.revision=c.watch AND c.next_check<=CURRENT_TIMESTAMP LIMIT 1`).bind(factoryTarget).first();
+  if(!pr||researchOnly(env,pr.url))return;
+  const pid=pr.id;
+  const lease=await db.prepare("UPDATE supplier_setup SET next_check=datetime('now','+30 minutes') WHERE project_id=? AND watch=? AND next_check<=CURRENT_TIMESTAMP").bind(pid,pr.watch).run();
+  if(!lease.meta.changes)return;
+  for(const site of Object.keys(supplierSites)){
+    if(!await cloudEntry(db,pid,site))await savedSeller(env,pid,site,true);
+  }
+  const [a,b]=await Promise.all([sellerSource(''),sellerSource('contact/')]);
+  if(a.mobile!==b.mobile)return;
+  const saved=await db.prepare(`UPDATE supplier_setup SET checked=CURRENT_TIMESTAMP,brand=?,email=?,mobile=?,next_check=datetime('now','+1 day')
+    WHERE project_id=? AND watch=? AND (mobile IS NULL OR mobile=?)`).bind(a.brand,a.email,a.mobile,pid,pr.watch,a.mobile).run();
+  if(!saved.meta.changes||pr.permission!=='both-v1'||!pr.approved_at||!pr.contact||!['Mr','Ms'].includes(pr.title))return;
+  // Consume the one-time grant before handing either site to the regular queue.
+  const taken=await db.prepare(`UPDATE supplier_setup SET permission=NULL,company=NULL,contact=NULL,title=NULL
+    WHERE project_id=? AND watch=? AND permission='both-v1' AND approved_at=? AND approved_at BETWEEN datetime('now','-24 hours') AND CURRENT_TIMESTAMP`)
+    .bind(pid,pr.watch,pr.approved_at).run();
+  if(!taken.meta.changes)return;
+  for(const site of Object.keys(supplierSites)){
+    if(await cloudEntry(db,pid,site))continue;
+    try{
+      await cloudControl(env,pr,'cloud-start',{site,permission:true,confirm:true,unique:true,policy:true,terms:true,publish:true,
+        mode:'register',fields:{name:pr.contact,...(site==='ec21'?{title:pr.title}:{}),company:pr.company||a.brand},watch:pr.watch},true);
+    }catch{console.warn('Seller queue not started',site)}
+  }
+}
+
+async function cloudProfile(env,pid,p){
+  const f=p.fields,ec=p.site==='ec21',reg=p.mode==='register';
+  if(!['register','login'].includes(p.mode)||!f||typeof f!=='object'||Array.isArray(f)||p.unique!==true||p.policy!==true||p.publish!==true||p.confirm!==true)
+    throw Error('请核对账号、云端处理授权和本次发布许可');
+  const fields=reg?(ec?['name','title','company']:['name','company']):['password'];
+  if(Object.keys(f).some(k=>!fields.includes(k)))throw Error('请勿提交额外字段或验证码');
+  const email=factoryContact.email;
+  if(!reg){
+    if(!Object.hasOwn(f,'password'))return {email,...await savedSeller(env,pid,p.site)};
+    if(typeof f.password!=='string'||!f.password.length||f.password.length>128||/[\r\n\0]/.test(f.password))throw Error('请填写已有平台的独立密码');
+    return {email,password:f.password};
+  }
+  if(p.terms!==true||ec&&!['Mr','Ms'].includes(f.title)||[f.name,f.company??'Mewepak'].some(v=>
+    typeof v!=='string'||v.length>100||!/[a-z]/i.test(v)||/[<>\x00-\x1f]/.test(v)))throw Error('请核对英文资料、注册条款和称谓');
+  const info=await env.DB.prepare(`SELECT c.* FROM supplier_setup c JOIN factory_watch w ON w.project_id=c.project_id AND w.revision=c.watch
+    WHERE c.project_id=? AND c.checked>datetime('now','-25 hours') AND c.email=? AND c.brand='Mewepak'`).bind(pid,email).first();
+  if(!info||!/^1[3-9]\d{9}$/.test(info.mobile))throw Error('官网资料待核对，请先同步官网');
+  const account=await savedSeller(env,pid,p.site,true);
+  const phone=ec?{area:info.mobile.slice(0,3),phone:info.mobile.slice(3),member:info.brand.toLowerCase()}:{mobile:info.mobile};
+  return {...f,company:f.company??info.brand,...phone,email,...account};
+}
+async function cloudControl(env,pr,op,p,queueOnly=false){
   const db=env.DB,pid=pr.id,site=p.site;
   if(pr.url!==factoryTarget||researchOnly(env,pr.url)||p.permission!==true)throw Error('仅限已授权的 Mewepak 正式站');
   if(['push-key','push-on','push-off'].includes(op))return pushControl(env,pid,op,p.endpoint);
   if(op==='cloud-status')return supplierInfo(db,pid);
+  if(op==='cloud-sync'){
+    await db.prepare(`INSERT INTO supplier_setup(project_id,watch) SELECT project_id,revision FROM factory_watch
+      WHERE project_id=? AND enabled=1 AND target=? ON CONFLICT(project_id) DO UPDATE SET watch=excluded.watch,next_check=CURRENT_TIMESTAMP`)
+      .bind(pid,pr.url).run();
+    await sellerSetup(env);
+    return sellerSummary(db,pid);
+  }
   if(!Object.hasOwn(supplierSites,site))throw Error('平台不匹配');
   const run=await cloudEntry(db,pid,site),watch=await readFactory(db,pr);
   if(op==='cloud-cancel'){
@@ -217,7 +311,8 @@ async function cloudControl(env,pr,op,p){
   if(run&&run.active&&cloudAlive.includes(run.phase)&&(run.phase!=='verify'||run.live))throw Error('已有任务，请勿重复启动');
   if(p.mode==='register'&&run&&!['cancelled','unstarted'].includes(run.phase))throw Error('请先核实是否已有账户，避免重复注册');
   if((await factoryExisting(db,pid)).has(supplierSites[site].host))throw Error('已有记录或该渠道已停用');
-  const profile=cloudProfile(p);
+  if(queueOnly&&p.watch!==watch.revision)throw Error('推广设置已变化');
+  const profile=await cloudProfile(env,pid,p);
   if(profile.password===env.ADMIN_TOKEN)throw Error('请使用该平台独立密码');
   const rev=crypto.randomUUID(),box=await cloudSeal(env,{site,project_id:pid,revision:rev},{profile,step:p.mode});
   const ok=await db.prepare(`INSERT INTO supplier_runs(project_id,site,revision,watch,mode,phase,expires,channel,vault)
@@ -230,7 +325,7 @@ async function cloudControl(env,pr,op,p){
     WHERE supplier_runs.task_id IS NULL AND supplier_runs.revision=? AND supplier_runs.phase=?`)
     .bind(site,rev,p.mode,box,pr.url,pid,watch.revision,pid,run?.revision||'',run?.phase||'').run();
   if(!ok.meta.changes)throw Error('授权或任务已变化，请刷新');
-  if(await browserGate(db))return {phase:'queued'};
+  if(queueOnly||await browserGate(db))return {phase:'queued'};
   return cloudRun(env,pr,await cloudEntry(db,pid,site));
 }
 async function cloudRun(env,pr,row){
@@ -275,6 +370,11 @@ async function cloudRun(env,pr,row){
     if((await factoryExisting(db,pid)).has(cfg.host))return end('existing');
     if(!await db.prepare("SELECT 1 FROM supplier_runs WHERE revision=? AND phase='running' AND expires>CURRENT_TIMESTAMP").bind(rev).first())return end('stopped');
     const out=await call(data.step);
+    if(data.account||data.profile?.revision){
+      const status=out.state==='ready'||out.authenticated===true?'verified':out.state==='existing'&&data.step==='register'?'conflict':null;
+      if(status)await db.prepare("UPDATE supplier_accounts SET status=? WHERE revision=? AND project_id=? AND site=? AND status='prepared'")
+        .bind(status,data.account||data.profile.revision,pid,site).run();
+    }
     if(out.state==='defer'){
       await db.prepare("UPDATE supplier_runs SET phase='queued' WHERE revision=? AND phase='running'").bind(rev).run();
       return {phase:'queued'};
@@ -282,7 +382,7 @@ async function cloudRun(env,pr,row){
     if(out.state==='verify'){
       if(!validLiveView(out.view)||!['gate','captcha','identity','email'].includes(out.kind)||
          !['register','login','afterRegister','afterLogin','product'].includes(out.next))return end('layout');
-      const vault=await cloudSeal(env,row,{profile:['afterLogin','product'].includes(out.next)?null:data.profile,step:out.next,view:out.view,session});
+      const vault=await cloudSeal(env,row,{account:data.account||data.profile?.revision,profile:['afterLogin','product'].includes(out.next)?null:data.profile,step:out.next,view:out.view,session});
       const saved=await db.prepare(`UPDATE supplier_runs SET phase='verify',vault=?,notice=?,handoff_until=datetime('now','+220 seconds'),updated=CURRENT_TIMESTAMP
         WHERE revision=? AND phase='running' AND expires>CURRENT_TIMESTAMP`).bind(vault,out.kind,rev).run();
       if(!saved.meta.changes)return end('stopped');
@@ -322,6 +422,7 @@ async function cloudDue(env){
     vault=NULL,handoff_until=NULL,updated=CURRENT_TIMESTAMP WHERE channel='cloud' AND task_id IS NULL AND
     ((phase='verify' AND handoff_until<=CURRENT_TIMESTAMP) OR (phase IN ('queued','verify') AND expires<=CURRENT_TIMESTAMP)
     OR (phase IN ('running','signed','claiming') AND updated<=datetime('now','-3 minutes')))`).run();
+  try{await sellerSetup(env)}catch{console.warn('Official seller profile sync deferred')}
   const next=await db.prepare("SELECT * FROM supplier_runs WHERE channel='cloud' AND phase='queued' AND expires>CURRENT_TIMESTAMP ORDER BY updated LIMIT 1").first();
   if(!next||await browserGate(db))return;
   const pr=await db.prepare("SELECT * FROM projects WHERE id=? AND url=?").bind(next.project_id,factoryTarget).first();
@@ -4451,7 +4552,7 @@ if(req.method==='GET'&&path==='/seller-alerts.js')return new Response('('+pushWo
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.46.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.47.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
