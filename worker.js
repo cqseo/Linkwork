@@ -2154,6 +2154,7 @@ function aznReady(env,target){
   return !!env.AZN8_API_KEY&&env.AZN8_TARGET===target&&siteKey(target)===domain(target);
 }
 function bindListing(cfg,env){
+  if(cfg.key==='seolisting'&&typeof env.BROWSER?.script!=='function')throw Error('SEO Listing 需要 Cloudflare 云浏览器');
   if(cfg.key==='rssamp')cfg.origin=rssOrigin(env);
   if(cfg.key==='azn8'){
     if(!aznReady(env,cfg.target))throw Error('请先绑定 AZN8 账号和对应的项目首页');
@@ -3099,7 +3100,9 @@ async function followReceipt(db,pr,key){
   const {entry,label,page:publicPage}=assistedSites[key];
   const task=await db.prepare(deliveryQuery+"AND r.url=? AND t.state='pending' AND e.attempt_at IS NOT NULL "+
     "AND e.updated<=datetime('now','-1 hour') LIMIT 1").bind(pr.id,entry).first();
-  if(!task||JSON.parse(task.recipe_json).adapter!==key+'-manual')return;
+  if(!task)return;
+  const adapter=JSON.parse(task.recipe_json).adapter;
+  if(adapter!==key+'-manual'&&!(key==='seolisting'&&adapter==='seolisting-free'))return;
   const draft=JSON.parse(task.draft_json);
   if(draft.website!==pr.url)return;
   const slug=String(draft.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -3123,6 +3126,7 @@ async function followReceipt(db,pr,key){
           db.prepare("INSERT OR IGNORE INTO asset_checks(asset_id,status,last_attempt,next_check,detail) "+
             "SELECT id,'live',CURRENT_TIMESTAMP,datetime('now','+7 days'),'已确认公开直链' FROM assets WHERE project_id=? AND live_url=? AND target_url=?")
             .bind(pr.id,listing,pr.url),
+          db.prepare("UPDATE platform_attempts SET state='verified',updated=CURRENT_TIMESTAMP WHERE task_id=?").bind(task.id),
           db.prepare("UPDATE tasks SET state='verified',detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state='pending'").bind(label+' 公开页面已核验',task.id),
           db.prepare("UPDATE execution_plans SET outcome_json=? WHERE task_id=?").bind(JSON.stringify({state:'verified',public_url:listing}),task.id)
         ]);
@@ -3131,6 +3135,7 @@ async function followReceipt(db,pr,key){
     }catch(e){if(!/HTTP 404/.test(e.message))reason='暂时无法核验 '+label+' 展示页，未重发'}
   }
   await db.prepare("UPDATE tasks SET state=?,detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state='pending'").bind(state,reason,task.id).run();
+  if(state==='needs_human'&&adapter==='seolisting-free')await db.prepare("UPDATE platform_attempts SET state='needs_human',updated=CURRENT_TIMESTAMP WHERE task_id=?").bind(task.id).run();
   return state;
 }
 
@@ -3240,21 +3245,147 @@ async function followPendingListing(db,pr,job){
   return (await verifyNhs(db,task,cfg)).state;
 }
 
-// A standing grant covers only the explicitly reviewed API destinations and
+// Runs inside Cloudflare Browser Run. Only the fixed public directory and free form are allowed.
+async function seoListingForm({page},data){
+  const origin='https://seolisting.io',entry=origin+'/add-listing';
+  let armed=false,sent=false,phase='lookup',accepted=false;
+  const stop=()=>({state:sent?'uncertain':phase});
+  try{
+    page.setDefaultTimeout(3200);
+    await page.route('**/*',async route=>{
+      const req=route.request(),dest=new URL(req.url());
+      if(dest.origin!==origin||['image','media','font'].includes(req.resourceType()))return route.abort();
+      if(req.method()==='GET'){
+        if(req.isNavigationRequest()&&(!['/listings','/add-listing','/terms','/privacy'].includes(dest.pathname)||req.frame()!==page.mainFrame()))return route.abort();
+        return route.continue();
+      }
+      if(req.method()!=='POST'||!armed||sent||page.url()!==entry||!['fetch','xhr','document'].includes(req.resourceType()))return route.abort();
+      const payload=req.postData()||'';
+      if(!payload.includes(data.email)&&!payload.toLowerCase().includes(encodeURIComponent(data.email).toLowerCase()))return route.abort();
+      if(!payload.includes(data.host)||/checkout|billing|payment|subscribe|express/i.test(dest.pathname))return route.abort();
+      sent=true;
+      try{
+        const response=await route.fetch({maxRetries:0,maxRedirects:0,timeout:6500});
+        accepted=response.status()>=200&&response.status()<300;
+        if(!accepted)return route.abort();
+        return route.fulfill({response});
+      }catch{return route.abort()}
+    });
+    async function visit(path){
+      const res=await page.goto(origin+path,{waitUntil:'domcontentloaded',timeout:5500});
+      if(res?.status()!==200||page.url()!==origin+path)throw Error('entry');
+    }
+    await visit('/listings');
+    const input=page.getByPlaceholder('Search by name, website or keyword',{exact:true});
+    await page.getByText(/[\d,]+ listings · page 1/i).first().waitFor();
+    for(const query of [data.host,data.name]){
+      await input.fill(query);
+      const empty=page.getByText('No matches for “'+query+'”',{exact:true});
+      await empty.waitFor();
+      if(await input.inputValue()!==query||!/\b0 listings match\b/.test(await page.locator('body').innerText()))return stop();
+    }
+    phase='policy';
+    for(const path of ['/terms','/privacy']){
+      await visit(path);
+      if(!/Effective\s+12 December 2026/i.test(await page.locator('body').innerText()))return stop();
+    }
+    phase='layout';
+    await visit('/add-listing');
+    const form=page.locator('form').filter({has:page.locator('#website')});
+    const field=id=>form.locator('#'+id);
+    const button=form.getByRole('button',{name:'Submit listing',exact:true});
+    await button.waitFor();
+    const intact=()=>form.evaluate(f=>f.action===location.href&&!f.target&&
+      !f.querySelector('[formaction],[formtarget],input[type=password],input[type=file]')&&
+      !document.querySelector('iframe,[data-sitekey],.cf-turnstile,.g-recaptcha,.h-captcha,[name*="captcha" i],[name*="turnstile" i]')&&
+      f.querySelectorAll('input[type=checkbox]').length===1&&
+      f.querySelector('#agree[type=checkbox]')&&
+      ['website','businessName','category','description','ownerName','email'].every(k=>f.querySelector('#'+k)?.required)&&
+      Array.from(f.querySelectorAll('a'),a=>a.href).join('|')==='https://seolisting.io/terms|https://seolisting.io/privacy'&&
+      /This is a real business with a working website, the description is accurate, and I agree to the terms and privacy policy\./i.test(f.innerText.replace(/\s+/g,' '))&&
+      Array.from(f.querySelector('#category').options,x=>x.text).includes('Other Businesses'));
+    if(!await intact()||!await page.getByText('Free listing',{exact:true}).first().isVisible())return stop();
+    if(!data.submit)return {state:'ready'};
+    await field('website').fill(data.website);
+    await field('website').blur();
+    await page.waitForLoadState('networkidle',{timeout:3200});
+    for(const id of ['street','city','region','postalCode','country','phone','hoursNote']){
+      if(await field(id).inputValue())await field(id).fill('');
+    }
+    const values={businessName:data.name,description:data.description,ownerName:data.contact,email:data.email};
+    for(const [id,value] of Object.entries(values))await field(id).fill(value);
+    await field('category').selectOption({label:'Other Businesses'});
+    if(!await intact()||page.url()!==entry||await field('agree').isChecked())return stop();
+    await field('agree').check();
+    if(!await form.evaluate((f,expected)=>f.checkValidity()&&Object.entries(expected).every(([id,v])=>f.querySelector('#'+id).value===v)&&
+        f.querySelector('#category').selectedOptions[0]?.text==='Other Businesses'&&
+        ['street','city','region','postalCode','country','phone','hoursNote'].every(id=>!f.querySelector('#'+id).value)&&
+        f.querySelector('#hours')?.innerText.trim()==='Add opening hours',{...values,website:data.website}))return stop();
+    if(!await intact()||!await button.isEnabled()||page.url()!==entry)return stop();
+    armed=true;
+    await button.click();
+    await form.waitFor({state:'hidden',timeout:5500});
+    const text=await page.locator('body').innerText();
+    if(sent&&accepted&&page.url().startsWith(origin+'/')&&/submitted|submission received|received your|awaiting review|in the queue|under review|pending review|we.ll review|sent for review/i.test(text))return {state:'pending'};
+  }catch{}
+  return stop();
+}
+const seoPromotion={key:'seolisting',name:'SEO Listing',entry:assistedSites.seolisting.entry,attr:'unknown'};
+function seoDraft(cfg,item){
+  const {profile,contact,email,terms}=item;
+  if(terms!=='2026-12-12'||typeof contact!=='string'||!/^[A-Za-z][A-Za-z .'-]{1,59}$/.test(contact)||contact.trim()!==contact||
+    !profile||typeof profile.name!=='string'||!/^[A-Za-z0-9][A-Za-z0-9 -]{1,89}$/.test(profile.name)||profile.name.trim()!==profile.name||
+    typeof profile.description!=='string'||profile.description.trim()!==profile.description||profile.description.length<40||
+    profile.description.length>800||/[<>\x00-\x1f\x7f]/.test(profile.description)||
+    Object.keys(profile).some(k=>!['name','description'].includes(k)))throw Error('请核对 SEO Listing 的英文资料、联系人和条款');
+  return {website:cfg.target,profile,contact,email:managementEmail(email),terms};
+}
+function seoCode(host,name,draft){
+  const data=draft?{host,name,submit:true,website:draft.website,description:draft.profile.description,contact:draft.contact,email:draft.email}:{host,name,submit:false};
+  return 'async ({page})=>('+seoListingForm.toString()+')({page},'+JSON.stringify(data)+')';
+}
+const seoMessages={
+  ready:'查重通过，条款版本和免费表单已核对。未提交。',
+  lookup:'查重没有明确返回零条记录，已停止。请检查同名企业或已有申请。',
+  policy:'未确认平台条款和隐私政策版本，已停止。',
+  layout:'免费表单、验证要求或公开资料有变化，已停止。',
+  pending:'SEO Listing 已收到申请，等待审核。自动回访公开页，不会重投。',
+  uncertain:'未确认提交结果，请核对回执。不会重投。'
+};
+async function sendSeoListing(env,task,cfg,draft){
+  let outcome='uncertain';
+  try{
+    const r=await browserScript(env,seoCode(cfg.host,draft.profile.name,draft));
+    if(['lookup','policy','layout','pending'].includes(r.state))outcome=r.state;
+  }catch{}
+  const state=outcome==='pending'?'pending':'needs_human',reason=seoMessages[outcome];
+  const clear=['lookup','policy','layout'].includes(outcome);
+  const report=JSON.stringify({state,mode:'promotion',reason});
+  await env.DB.batch([
+    env.DB.prepare("UPDATE tasks SET state=?,detail=?,updated=CURRENT_TIMESTAMP WHERE id=? AND state='scheduled'").bind(state,reason,task.id),
+    env.DB.prepare('UPDATE execution_plans SET draft_json=?,outcome_json=?,updated=CURRENT_TIMESTAMP WHERE task_id=?')
+      .bind(JSON.stringify({website:cfg.target,name:draft.profile.name}),report,task.id),
+    env.DB.prepare('UPDATE platform_attempts SET state=?,updated=CURRENT_TIMESTAMP WHERE task_id=?').bind(state,task.id),
+    ...(clear?[env.DB.prepare("UPDATE promotion_log SET kind='blocked',detail=? WHERE task_id=?").bind(reason,task.id)]:[])
+  ]);
+  return {state,source:state==='pending'?'created':undefined};
+}
+// A standing grant covers only the explicitly reviewed destinations and
 // exact public fields. Catalog discoveries never expand it. LaunchSignal has
 // a separate two-step preflight and remains on the one-shot flow.
 const promotionSites=[
+  seoPromotion,
   {key:'nothumansearch',name:'Not Human Search',entry:NHS_ORIGIN+'/',attr:'unknown'},
   ...listingSites.filter(s=>s.key!=='launchsignal')
 ];
 const noPromotion=e=>/no such table: (?:main\.)?promotion_(plans|log)/i.test(String(e));
 function promotionItem(pr,item){
   const site=promotionSites.find(s=>s.entry===item?.entry);
-  if(!site)throw Error('只能选择已接入且支持查重的免费接口');
+  if(!site)throw Error('只能选择已接入且支持查重的免费渠道');
   if(toolDirectories.includes(site.key)&&manufacturingSite(pr)||site.key==='neuronfeed'&&!neuronEligible(pr)||site.key==='seventhfeed'&&!seventhEligible(pr))
     throw Error(site.name+' 的行业要求与当前项目不符');
   const cfg=listingConfig(site,pr.url);
-  const draft=site.key==='nothumansearch'?{website:pr.url}:listingDraft(cfg,item);
+  const draft=site.key==='seolisting'?seoDraft(cfg,item):site.key==='nothumansearch'?{website:pr.url}:listingDraft(cfg,item);
   const allowed=['entry',...Object.keys(draft).filter(k=>k!=='website')];
   if(Object.keys(item).some(k=>!allowed.includes(k)))throw Error('存在未经核对的投递字段');
   return {site,cfg,draft};
@@ -3298,6 +3429,17 @@ async function promotionAction(env,op,p){
   const db=env.DB,pid=id(p.project_id);
   const pr=await db.prepare('SELECT * FROM projects WHERE id=?').bind(pid).first();
   if(!pr||pr.url!==p.target||p.confirm!==true)throw Error('请重新核对当前项目和授权');
+  if(op==='check-seo'){
+    if(researchOnly(env,pr.url)||typeof p.name!=='string'||!/^[A-Za-z0-9][A-Za-z0-9 -]{1,89}$/.test(p.name)||
+      Object.keys(p).some(k=>!['target','project_id','confirm','name'].includes(k)))throw Error('请核对公开项目名');
+    const cfg=listingConfig(seoPromotion,pr.url);
+    await guardChannel(db,cfg.entry,pid);
+    let check;
+    try{check=await browserScript(env,seoCode(cfg.host,p.name))}
+    catch{throw Error('云浏览器暂不可用，请稍后检查。没有发出申请。')}
+    const step=['ready','lookup','policy','layout'].includes(check.state)?check.state:'uncertain';
+    return {ready:step==='ready',detail:step==='uncertain'?'检查未完成，未提交。':seoMessages[step]};
+  }
   if(op==='run'){
     if(typeof p.revision!=='string'||!p.revision||p.permission!==true||researchOnly(env,pr.url)||
       Object.keys(p).some(k=>!['target','project_id','confirm','permission','revision'].includes(k)))throw Error('请重新确认本批授权');
@@ -3320,8 +3462,9 @@ async function promotionAction(env,op,p){
   }
   if(op!=='start'||p.permission!==true||!Number.isInteger(p.daily)||p.daily<1||p.daily>5||
     !Array.isArray(p.items)||!p.items.length||p.items.length>promotionSites.length||
-    Object.keys(p).some(k=>!['target','project_id','confirm','permission','daily','items'].includes(k)))
+    Object.keys(p).some(k=>!['target','project_id','confirm','permission','daily','items','previous'].includes(k)))
     throw Error('请选定平台、每日限额并确认长期授权');
+  if(p.previous!==undefined&&(typeof p.previous!=='string'||!p.previous))throw Error('请刷新后核对上一批');
   const seen=new Set(),items=[];
   for(const item of p.items){
     const {site,cfg,draft}=promotionItem(pr,item);
@@ -3343,14 +3486,18 @@ async function promotionAction(env,op,p){
   const cipher=await receiptCipher(env.ADMIN_TOKEN,pid,revision,pr.url,'promotion');
   const payload=JSON.stringify(await cipher.seal(p.daily,JSON.stringify(items)));
   const result=await db.batch([
-    db.prepare(`INSERT OR IGNORE INTO promotion_plans(project_id,revision,target,daily,entries,payload)
-      SELECT id,?,url,?,?,? FROM projects WHERE id=? AND url=?`).bind(revision,p.daily,entries,payload,pid,pr.url),
+    db.prepare(`INSERT OR REPLACE INTO promotion_plans(project_id,revision,target,daily,entries,payload)
+      SELECT id,?,url,?,?,? FROM projects WHERE id=? AND url=? AND
+      ((? IS NULL AND NOT EXISTS(SELECT 1 FROM promotion_plans WHERE project_id=?)) OR
+       EXISTS(SELECT 1 FROM promotion_plans a WHERE a.project_id=? AND a.target=? AND a.revision=? AND a.payload=''
+        AND json_array_length(a.entries)=(SELECT COUNT(*) FROM promotion_log WHERE project_id=a.project_id AND revision=a.revision)))`)
+      .bind(revision,p.daily,entries,payload,pid,pr.url,p.previous??null,pid,pid,pr.url,p.previous??null),
     db.prepare(`INSERT INTO project_automation(project_id,enabled)
       SELECT project_id,1 FROM promotion_plans WHERE project_id=? AND revision=?
       ON CONFLICT(project_id) DO UPDATE SET enabled=1,next_run=MIN(next_run,CURRENT_TIMESTAMP)`).bind(pid,revision)
   ]);
-  if(!result[0].meta.changes)throw Error('已有推广计划，请先停止原计划再重新授权');
-  return {enabled:true,count:items.length};
+  if(!result[0].meta.changes)throw Error('计划已变化或仍在执行，请刷新后核对');
+  return {enabled:true,count:items.length,revision};
 }
 
 async function reservePromotion(db,job,pr,plan,site,kind,draft,limit){
@@ -3380,7 +3527,7 @@ async function reservePromotion(db,job,pr,plan,site,kind,draft,limit){
   const result=await db.batch([
     insert,
     db.prepare(`INSERT INTO resources(project_id,name,url,category,fee,attr,reason,entry_verified,checked)
-      SELECT project_id,?,entry,'directory','free',?,'全自动推广 · 已授权的免费接口',1,CURRENT_TIMESTAMP
+      SELECT project_id,?,entry,'directory','free',?,'全自动推广 · 已授权的免费渠道',1,CURRENT_TIMESTAMP
       FROM promotion_log WHERE reservation=? ON CONFLICT(project_id,url) DO UPDATE SET entry_verified=1`)
       .bind(site.name,site.attr,nonce),
     db.prepare("INSERT INTO tasks(resource_id,state,detail) SELECT r.id,'scheduled','全自动推广执行中，禁止重复提交'"+jobRow+
@@ -3421,9 +3568,11 @@ async function runPromotion(env,job,pr,slots,revision=null){
       reason='渠道已暂停、不可用或已忽略，请查看资源检查。';
       await guardChannel(db,site.entry,pid);
       reason='无法确认平台是否已有同名或同域记录，请人工查重。';
-      const nhs=site.key==='nothumansearch';
+      const nhs=site.key==='nothumansearch',seo=site.key==='seolisting';
       let existing;
-      if(nhs){
+      // The form performs lookup and submission in one session after reserving a slot.
+      if(seo)existing=false;
+      else if(nhs){
         const preview=await nhsApi(nhsTarget(pr.url),false);
         if(!['existing','previewed'].includes(preview.state))throw Error('查重未完成');
         existing=preview.state==='existing';
@@ -3438,7 +3587,8 @@ async function runPromotion(env,job,pr,slots,revision=null){
       if(!tid)throw Error('任务、上限或渠道状态变化');
       const task={id:tid,project_id:pid,claim:job.claim};
       let result;
-      if(nhs){
+      if(seo)result=await sendSeoListing(env,task,cfg,draft);
+      else if(nhs){
         if(existing){
           const c=nhsTarget(pr.url);
           result=await verifyNhs(db,task,c);
@@ -3628,7 +3778,7 @@ if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.42.1',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.43.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -3668,13 +3818,13 @@ if(m){
   const project=await one('SELECT * FROM projects WHERE id=?',pid);
   const resources=await all('SELECT r.*,t.id task_id,t.state task_state,t.detail task_detail,t.updated task_updated,e.draft_json,e.recipe_json,e.preview_json,e.preview_at,e.attempt_at,e.outcome_json FROM resources r LEFT JOIN tasks t ON r.id=t.resource_id LEFT JOIN execution_plans e ON t.id=e.task_id WHERE r.project_id=? ORDER BY category,id',pid);
   if(project){
-    const checks=await qualityMap(db,[...resources,...listingSites.map(s=>({url:s.entry}))],pid);
+    const checks=await qualityMap(db,[...resources,...listingSites.concat(seoPromotion).map(s=>({url:s.entry}))],pid);
     project.research_only=researchOnly(env,project.url);
     project.seventh_eligible=seventhEligible(project);
     project.neuron_eligible=neuronEligible(project);
     project.manufacturer=manufacturingSite(project);
     project.azn_ready=aznReady(env,project.url);
-    project.held_directories=listingSites.map(s=>s.entry).filter(entry=>hold(checks.get(entry))||checks.get(entry)?.dismissed);
+    project.held_directories=listingSites.concat(seoPromotion).map(s=>s.entry).filter(entry=>hold(checks.get(entry))||checks.get(entry)?.dismissed);
     for(const r of resources){
       refreshListedGuide(r);
       if(listingSite(r.url)){

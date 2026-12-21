@@ -63,7 +63,8 @@ urls.set('https://nothumansearch.ai/api/v1/submit',options=>{
 urls.set(published,()=>page('Demo Directory','',links()));
 env.BROWSER={quickAction:async()=>new Response('<p id="result">LINKWORK_RENDER_OK</p>'),script:async code=>{
   let result;
-  if(code.includes('requestQuickList'))result={state:'requested'};
+  if(code.includes('seoListingForm'))result={state:code.includes('"submit":true')?'pending':'ready'};
+  else if(code.includes('requestQuickList'))result={state:'requested'};
   else if(code.includes('inspectDirectory')){
     result={forms:[{action:entry,method:'post',fields:[{type:'url',name:'website',required:true}]}]};
   }else if(code.includes('"submit":false')){

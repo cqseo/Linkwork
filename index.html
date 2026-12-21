@@ -500,7 +500,7 @@ input[type=checkbox]{accent-color:var(--green);min-width:15px;height:15px;margin
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-logo" viewBox="0 0 24 24"><path d="M9 15l6-6M8 17l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 0 1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 1) scale(.9)"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-task" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4M9 17h6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a16 16 0 0 1 0 18M12 3a16 16 0 0 0 0 18"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.1M10 6.5h.1m-1 6 3 3-3 3m5 0h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-6-4h10"/></symbol></defs></svg>
 <div id="auth" class="login-layout"><div class="login-art"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="pitch"><div class="eyebrow" style="color:#b9d2bb;margin-bottom:15px">Your backlink workspace</div><h1>每一条外链，<br>都有迹可循。</h1><p>从网站分析、资源发现，到实际发布结果。让外链建设成为可管理的工作流程。</p></div><small style="color:#a6bbae">PRIVATE WORKSPACE / 自用版</small></div><div class="login-main"><div class="login-form"><div class="eyebrow">Secure access</div><h1>进入工作台</h1><p>使用管理员访问密钥登录，管理你的网站和外链资产。</p><label class="field-label" for="token">访问密钥</label><input id="token" type="password" placeholder="输入管理员访问密钥" autocomplete="off"><button class="primary" id="login">登录 <svg><use href="#i-arrow"/></svg></button><div id="authNotice" class="notice" role="status"></div><div class="hint">密钥只存储在当前浏览器会话，不写入数据库。</div></div></div></div>
 <div id="app" hidden><aside class="sidebar" id="sidebar"><div class="brand" translate="no"><span class="mark"><svg><use href="#i-logo"/></svg></span><span>Linkwork.</span></div><div class="project-box"><label for="projects">当前网站项目</label><select id="projects"><option value="">选择网站</option></select></div><div class="eyebrow">WORKSPACE · 工作区</div><nav class="nav"><button data-tab="overview" class="active"><svg><use href="#i-home"/></svg>工作台</button><button data-tab="opportunities"><svg><use href="#i-search"/></svg>外链机会<span class="spacer"></span><small id="navResources" style="color:inherit"></small></button><button data-tab="industry"><svg><use href="#i-globe"/></svg>行业推广</button><button data-tab="competitors"><svg><use href="#i-search"/></svg>竞品外链</button><button data-tab="exchanges"><svg><use href="#i-logo"/></svg>友链交换<span class="spacer"></span><small id="navExchanges" style="color:inherit"></small></button><button data-tab="quality"><svg><use href="#i-check"/></svg>资源检查</button><button data-tab="catalog"><svg><use href="#i-globe"/></svg>全球资源库</button><button data-tab="tasks"><svg><use href="#i-task"/></svg>发布任务<span class="spacer"></span><small id="navTasks" style="color:inherit"></small></button><button data-tab="assets"><svg><use href="#i-logo"/></svg>已发布外链</button><div class="eyebrow">AUTOMATION · 自动化</div><button data-tab="browser" class="future"><svg><use href="#i-browser"/></svg>云浏览器</button></nav><div class="sidebar-bottom"><div class="row"><span class="avatar">L</span><div class="wide"><strong>个人工作区</strong><div style="font-size:11px;color:#a3b9ae">Self-hosted · Cloudflare</div></div><button id="logout" aria-label="退出"><svg><use href="#i-out"/></svg></button></div></div></aside>
-<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.42.1 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
+<div class="shell"><header class="topbar"><button class="ghost mobile-menu" id="menu" aria-label="菜单"><svg><use href="#i-menu"/></svg></button><div class="crumb"><span>工作区</span><span>/</span><strong id="crumb">工作台</strong></div><span class="right version">v0.43.0 · Private</span><button id="newSite"><svg><use href="#i-plus"/></svg>添加网站</button></header><main class="page"><div id="notice" class="notice" role="status"></div><div id="serviceStatus" class="hint" style="margin:0 0 12px"></div>
 <div id="researchNotice" hidden><strong>仅研究</strong>可筛选渠道、整理草稿和核验公开页面。已停用发布、试填、定时运行和付费扩展。</div>
 <div id="view-overview"><div class="page-intro"><div><div class="eyebrow">Overview</div><h1 style="margin-top:5px">外链工作台</h1><p>发现适合你的网站的推广机会，管理每一条发布成果。</p></div><button id="refresh" class="secondary">刷新数据</button></div>
 <section class="panel welcome" id="addPanel"><div><div class="eyebrow">01 / Website analysis</div><h2>输入网址，生成外链计划</h2><p>分析网站并匹配渠道。选定平台、核对资料并授权后才会对外提交。</p><div class="urlbar"><input id="website" placeholder="https://your-website.com" aria-label="网站网址" inputmode="url"><button id="addProject" class="primary">查找外链 <svg><use href="#i-arrow"/></svg></button></div><div class="discoveryOptions">
@@ -2436,7 +2436,11 @@ function drawListing(box,aut,target,site){
 // Reuse the single-directory validators, with distinct control IDs. The only
 // request that saves consent is the final, explicitly enabled Start button.
 const noMail=new Set([...pictureIDs,'sot','nhs','indie','listed','listicle','seventh']);
+const seoCopy='Mewepak makes custom printed bags, pouches and rollstock film for coffee roasters and food and beverage brands. For roasted coffee, buyers can compare stand-up pouches with flat-bottom bags and plan space for a degassing valve, zipper and top seal. Juice brands can check the spout opening and cap position against their filling equipment. For dried fruit and snacks, film width, print repeat and unwind direction need to match the packing line. Mewepak’s website shows packaging design examples and lets buyers request samples or a quote. A useful brief includes the product, fill weight, pack dimensions, quantity per design and delivery destination.';
 const promoSites=[
+  {id:'seo',key:'seolisting',name:'SEO Listing',entry:'https://seolisting.io/add-listing',docs:'/terms',
+    quality:'企业目录 · 800 字符 · 自动抓取封面 · 审核后核验 Dofollow',
+    note:'云浏览器申请免费收录，分类 Other Businesses。网站、名称、介绍将公开，可能展示官网的地址、电话及营业时间。联系人和邮箱不公开，平台可能发送推广邮件。'},
   {id:'nhs',key:'nothumansearch',name:'Not Human Search',entry:'https://nothumansearch.ai/',docs:'/',
     note:'只发送首页网址，申请加入面向 AI 的公开搜索索引。'},
   ...freeDirectories.filter(s=>s.id!=='signal')
@@ -2465,7 +2469,58 @@ function englishCopy(site){
   }
   return copy;
 }
+let seoReadyAfter=0;
+function seoFields(form,target,project_id){
+  const official=target==='https://mewepak.com/';
+  const make=(key,label,value,max,min=2)=>{
+    const wrap=el('label',label),input=el(key==='description'?'textarea':'input');
+    input.id='promo-seo-'+key;input.required=true;input.minLength=min;input.maxLength=max;
+    input.value=value;input.autocomplete='off';input.style.width='100%';
+    if(key==='description')input.rows=7;
+    if(key==='email')input.type='email';
+    wrap.style.display='block';wrap.append(input);form.append(wrap);return input;
+  };
+  form.append(link('https://seolisting.io/privacy','隐私政策 ↗'));
+  const name=make('name','公开企业名',official?'Mewepak':'',90);
+  name.pattern='[a-zA-Z0-9][a-zA-Z0-9 \\-]{1,89}';
+  const description=make('description','英文介绍 · 40–800 字符',official?seoCopy:(state.project.description||'').slice(0,800),800,40);
+  const contact=make('contact','联系人或团队名',official?'Mewepak Team':'',60);
+  const email=make('email','仅供 SEO Listing 联系',official?'sales@mewepak.com':'',254);
+  const detail=el('p','检查只使用企业名和域名。自动执行时会再次查重，遇到验证或结果不明时停止。','hint');
+  detail.setAttribute('role','status');
+  const check=btn('只查重并检查表单',async()=>{
+    if(!name.reportValidity()||project_id!==pid||state.project.url!==target)return;
+    const query=name.value.trim();
+    if($('promoConsent')){$('promoConsent').hidden=true;$('promoConsent').replaceChildren()}
+    if(Date.now()<seoReadyAfter){detail.textContent='云浏览器正在冷却，请稍后再检查。';return}
+    detail.textContent='Cloudflare 正在检查目录和条款…';
+    try{
+      const result=await api('promotion/check-seo',{project_id,target,confirm:true,name:query});
+      detail.textContent=name.value.trim()===query?result.detail:'企业名已变化，请重新检查。';
+    }catch(err){detail.textContent='检查没有完成，未提交。'+err.message}
+    finally{
+      seoReadyAfter=Date.now()+60000;
+      detail.textContent+=' 云浏览器有频率限制，一分钟后可立即执行，定时授权不受影响。';
+      syncSeoCheck();
+    }
+  });check.id='promoSeoCheck';
+  function syncSeoCheck(){
+    if(!check.isConnected)return;
+    check.disabled=Date.now()<seoReadyAfter;
+    if(check.disabled)setTimeout(syncSeoCheck,1000);
+  }
+  name.oninput=()=>{detail.textContent='企业名已变化，执行时重新查重。'};
+  form.append(check,detail);queueMicrotask(syncSeoCheck);
+  return (_,item)=>{
+    if(![name,description,contact,email].every(control=>control.reportValidity())||description.value.trim().length<40){
+      message('请补全企业资料，介绍至少 40 个字符。',true);return null;
+    }
+    item.contact=contact.value.trim();item.email=email.value.trim();item.terms='2026-12-12';
+    return {name:name.value.trim(),description:description.value.trim()};
+  };
+}
 function promoEditor(box){
+  const previous=state.promotion?.revision;
   const siteProject=pid,target=state.project.url;
   const editor=el('div');editor.id='promoEditor';box.append(editor);
   const options=el('div',undefined,'row'),daily=el('select');
@@ -2490,31 +2545,33 @@ function promoEditor(box){
   if(/包装与印刷|制造与供应/.test(state.report?.profile?.industry||''))ranked.set('https://develif.com/',-1);
   ranked.set('https://azn8.com/submit',-4);ranked.set('https://listicle.fulinlabs.com/submit',-3);ranked.set('https://promoteindex.com/agents',-2);
   if(state.project.manufacturer)ranked.set('https://rssamp.com/submit',-5);
+  ranked.set('https://seolisting.io/add-listing',-6);
   const list=[...promoSites].sort((a,b)=>(ranked.get(a.entry)??100)-(ranked.get(b.entry)??100));
   const held=[];
   for(const site of list){
     const {id,name,entry,note}=site,pr=state.project;
     const r=state.resources.find(v=>v.url===entry);
-    const reason=['azn8','tech'].includes(id)&&pr.manufacturer?'不适用制造商官网':id==='azn8'&&!pr.azn_ready?'未绑定账号':pr.held_directories?.includes(entry)||r?.quality?.paused||r?.quality?.dismissed?'入口暂停':
+    const reason=id==='seo'&&!capabilities?.browser_scripts?'未配置云浏览器':['azn8','tech'].includes(id)&&pr.manufacturer?'不适用制造商官网':id==='azn8'&&!pr.azn_ready?'未绑定账号':pr.held_directories?.includes(entry)||r?.quality?.paused||r?.quality?.dismissed?'入口暂停':
       r?.task_id||r?.already_attempted||state.assets.some(a=>a.state==='live'&&domainLabel(a.live_url)===domainLabel(entry))?'已有任务或记录':
       r&&(r.fee!=='free'||r.category!=='directory')?'费用或类型待核':
       id==='seventh'&&!pr.seventh_eligible?'仅营销工具':id==='neuron'&&!pr.neuron_eligible?'仅 AI 创业产品':'';
     if(reason){held.push(name+' · '+reason);continue}
     const pick=el('input'),card=el('div',undefined,'promoChoice'),label=el('label'),form=el('div');
     pick.type='checkbox';pick.id='promo-'+id;
-    const needsEmail=!noMail.has(id);
+    const needsEmail=id!=='seo'&&!noMail.has(id);
     const needsProfile=!!profileFields[id];
-    label.append(pick,el('strong',name),el('small',id==='rss'?'图文订阅源和通知邮箱':needsProfile?'需公开文案'+(needsEmail?'及邮箱':''):needsEmail?'首页和邮箱':'仅首页'));
+    label.append(pick,el('strong',name),el('small',id==='seo'?'自动填表 · 需同意条款':id==='rss'?'图文订阅源和通知邮箱':needsProfile?'需公开文案'+(needsEmail?'及邮箱':''):needsEmail?'首页和邮箱':'仅首页'));
     card.append(label);
     if(site.quality)card.append(el('small',site.quality));
     card.append(form);form.hidden=true;
     form.append(el('p',note,'hint'),link(new URL(site.docs,entry).href,'核对平台规则 ↗'));
-    const read=needsProfile?directoryFields(form,site,englishCopy(site),'promo-'):null;
+    const read=id==='seo'?seoFields(form,target,siteProject):needsProfile?directoryFields(form,site,englishCopy(site),'promo-'):null;
     pick.onchange=()=>{form.hidden=!pick.checked;sync()};
     choices.push({pick,site,read,needsEmail});
     editor.append(card);
   }
   if(held.length)editor.append(el('p','已略过 '+held.join('，'),'hint'));
+  if(!choices.length)editor.append(el('p','本项目暂无新的自动提交渠道，已申请的平台不会重复投递。'));
   editor.append(emailRow,preview,review);
   preview.onclick=()=>{
     const picked=selected();
@@ -2534,16 +2591,46 @@ function promoEditor(box){
       review.append(el('strong',(i+1)+' · '+site.name+' · '+domainLabel(site.entry)));
       for(const line of directoryInfo(site,item))review.append(el('p',line,'hint'));
     }
+    const terms=el('input');terms.type='checkbox';terms.id='promoSeoTerms';
+    const seo=items.find(item=>item.terms);
+    if(seo){
+      const ack=el('label');
+      ack.append(terms,document.createTextNode('确认 '+seo.contact+' 可代表该真实企业，描述准确，授权工作台代勾并同意 SEO Listing 的 '),
+        link('https://seolisting.io/terms','服务条款'),document.createTextNode(' 和 '),link('https://seolisting.io/privacy','隐私政策'),document.createTextNode('（2026-12-12 版）。'));
+      review.append(ack);
+    }
     const allow=el('input'),label=el('label');allow.id='promoAllow';allow.type='checkbox';
     label.append(allow,document.createTextNode('我有权代表本站，已核对以上平台规则及资料，同意开启定时检查，并在停止前按此计划向每家免费申请一次。'));
-    const start=btn('授权并开启全自动推广',async()=>{
-      if(!allow.checked||review.hidden||siteProject!==pid||state.project.url!==target)return;
-      await api('promotion/start',{project_id:siteProject,target,permission:true,confirm:true,daily:cap,items});
+    const permitted=()=>allow.checked&&(!seo||terms.checked);
+    const launch=now=>btn(now?'授权并立即执行首轮':'授权并等待定时执行',async()=>{
+      if(!permitted()||review.hidden||siteProject!==pid||state.project.url!==target)return;
+      const saved=await api('promotion/start',{project_id:siteProject,target,permission:true,confirm:true,daily:cap,items,previous});
+      let result,info='';
+      if(now){
+        try{result=await api('promotion/run',{project_id:siteProject,target,permission:true,confirm:true,revision:saved.revision})}
+        catch{info='计划已保存，请查看推广日报和定时任务，无需再次授权。'}
+      }
       await load();
-    },()=>{start.disabled=!allow.checked});
-    start.id='promoStart';start.className='primary';start.disabled=true;
-    allow.onchange=()=>{start.disabled=!allow.checked};
-    review.append(el('p','定时任务将查重并公开申请。邮箱仅发送给上方列出邮箱的平台。新渠道需另行授权。停止后不会新发申请，已开始的请求无法撤回。','hint'),label,start);
+      if(now&&$('promoReport'))$('promoReport').open=true;
+      message(info||(now?'本轮处理 '+result.processed+' 家，结果见推广日报。':'计划已保存，Cloudflare 将定时执行。'));
+    },syncApproval);
+    function syncApproval(){
+      const wait=seo?Math.ceil((seoReadyAfter-Date.now())/1000):0;
+      start.disabled=!permitted();
+      instant.disabled=start.disabled||wait>0;
+      instant.textContent=wait>0?'可立即执行还需 '+wait+' 秒':'授权并立即执行首轮';
+    }
+    function clock(){
+      if(!instant.isConnected)return;
+      syncApproval();
+      if(seoReadyAfter>Date.now())setTimeout(clock,1000);
+    }
+    if(seo)queueMicrotask(clock);
+    const start=launch(false),instant=launch(true);
+    start.id='promoStart';instant.id='promoInstant';instant.className='primary';
+    allow.onchange=terms.onchange=syncApproval;syncApproval();
+    const buttons=el('div',undefined,'row');buttons.append(instant,start);
+    review.append(el('p','每轮最多处理 2 家，余下自动排队。新平台不自动加入。停止后不会新发申请，已开始的请求无法撤回。','hint'),label,buttons);
     review.hidden=false;review.scrollIntoView({block:'nearest'});
   };
 }
@@ -2555,6 +2642,7 @@ function drawPromotion(){
   const top=el('div',undefined,'row');
   top.append(el('h3','全自动推广'),pill(!p.enabled?'未开启':p.remaining?'已开启':'本批已处理',p.enabled?'good':''),el('span',undefined,'spacer'));
   box.append(top);
+  box.append(el('p',state.automation.enabled?'Cloudflare 后台运行 · 每 6 小时检查 · 关闭网页后继续':'授权后由 Cloudflare 后台执行，可关闭网页。','hint'));
   if(p.enabled){
     const stop=btn('停止推广',async()=>{
       if(project_id!==pid||target!==state.project.url)return;
@@ -2575,19 +2663,34 @@ function drawPromotion(){
     const progress=el('progress');progress.max=p.entries.length;progress.value=p.entries.length-p.remaining;
     progress.setAttribute('aria-label','本批已处理平台');
     box.append(progress,el('strong',' 今日已用 '+p.today.used+' / '+p.daily+' 次 · 本批剩余 '+p.remaining+' 家'));
-    box.append(el('p',p.remaining?'待处理 · '+p.todo.map(promoName).join('、')+'。每 6 小时检查一次，下一轮到期时间见运行看板。':'本批处理结束，检查和回访继续。需要新增平台时，先停止原计划再配置。','hint'));
+    box.append(el('p',p.remaining?'待处理 · '+p.todo.map(promoName).join('、')+'。每 6 小时检查一次，下一轮到期时间见运行看板。':'本批已结束，回访继续。可直接配置下一批，保留历史和今日用量。','hint'));
     if(p.daily>p.baseDaily)box.append(el('p','今天临时上限 '+p.daily+' 次，北京时间零点恢复每天 '+p.baseDaily+' 次。','hint'));
     if(p.remaining&&p.today.used>=p.daily)box.append(el('p','已达今日上限，北京时间次日零点后等下一次定时任务。','hint'));
     box.append(el('small','只处理授权平台。停止推广会删除保存的授权资料，保留检查、历史和独立授权的单次任务。进行中的请求无法撤回。'));
-  }else if(target==='https://'+new URL(target).hostname+'/'){
-    const configure=el('button','配置全自动推广');configure.className='primary';configure.id='promoConfigure';
+  }
+  if((!p.enabled||!p.remaining)&&target==='https://'+new URL(target).hostname+'/'){
+    const title=p.enabled?'配置下一批':'配置全自动推广';
+    const configure=el('button',title);configure.className='primary';configure.id='promoConfigure';
     top.append(configure);
-    box.append(el('p','一次选择允许的平台，定时查重、申请和回访。只走免费接口，每个平台最多一次。账号验证和新渠道留给你处理。','hint'));
+    const seo=promoSites.find(s=>s.id==='seo');
+    if(capabilities?.browser_scripts&&!pr.held_directories?.includes(seo.entry)&&!state.resources.some(r=>r.url===seo.entry&&r.task_id)&&
+        !state.assets.some(a=>a.state==='live'&&domainLabel(a.live_url)==='seolisting.io')){
+      const quick=el('button','配置 SEO Listing 自动投递');quick.id='promoSeoQuick';
+      quick.onclick=()=>{
+        if(!$('promoEditor'))configure.click();
+        const pick=$('promo-seo');
+        if(!pick){message('当前渠道不可用，请查看略过原因。',true);return}
+        if(!pick.checked)pick.click();
+        pick.scrollIntoView({block:'center'});
+      };
+      top.append(quick);
+    }
+    box.append(el('p','只向选定的免费渠道各申请一次，自动查重、提交和核验。需账号或人工验证的渠道单独办理。','hint'));
     configure.onclick=()=>{
-      if($('promoEditor')){$('promoEditor').remove();configure.textContent='配置全自动推广';return}
+      if($('promoEditor')){$('promoEditor').remove();configure.textContent=title;return}
       promoEditor(box);configure.textContent='收起并清空';
     };
-  }else box.append(el('p','请用 HTTPS 网站首页配置自动推广。','hint'));
+  }else if(!p.enabled)box.append(el('p','请用 HTTPS 网站首页配置自动推广。','hint'));
   if(p.today.blocked||p.today.attention){
     box.append(el('p','今天有 '+(p.today.blocked+p.today.attention)+' 个渠道需要核对，请展开推广日报查看原因。','planIssue'));
   }
@@ -2610,12 +2713,17 @@ function receiptPanel(box,target,aut,key){
   const task=state.resources.find(r=>r.url===entry&&r.task_id);
   const asset=state.assets.find(a=>a.live_url.startsWith(origin+'/listings/')&&a.target_url===target&&a.state==='live');
   const panel=el('details',undefined,'listingPanel');panel.id=seo?'seoListingPanel':'launchFreePanel';
-  const result=asset?(asset.attr==='follow'?'已核验 Dofollow':asset.attr):task?status(task.task_state):seo?'自动提取封面 · 800 字符':'3 张大图 · 1,200 字符';
+  const result=asset?(asset.attr==='follow'?'已核验 Dofollow':asset.attr):task?status(task.task_state):seo?'全自动推广可选 · 手动回执登记':'3 张大图 · 1,200 字符';
   const note=seo?'免费单站投稿。封面来自官网，无法指定产品大图。可选 Other Businesses。平台可能展示官网地址、电话和营业时间。查重并确认条款后再投稿。':'免费图文投稿，支持制造业。查重后填写官方表单，审核后自动核验直链。';
   panel.append(el('summary',brand+' · '+result),el('p',note+'链接属性以实际收录页为准。','hint'));
   const nav=el('div',undefined,'row');
   const source=seo?'https://github.com/itsryanarmani/skills/blob/main/website-directory-submission/directories.csv':'https://github.com/alexdolbun/um-atl-launch-tracker/blob/main/data/directories.csv';
   nav.append(link(source,'GitHub 来源 ↗'),link(origin+(seo?'/listings':'/'),'站内查重 ↗'),link(origin+(seo?'/terms':'/terms.html'),seo?'平台条款 ↗':'展示许可 ↗'),link(origin+(seo?'/privacy':'/privacy.html'),'隐私政策 ↗'));
+  if(seo&&!task&&!asset){
+    const go=el('button','前往全自动推广');
+    go.onclick=()=>{if($('promoSeoQuick'))$('promoSeoQuick').click();else $('promotionPanel').scrollIntoView({block:'center'})};
+    nav.append(go);
+  }
   if(seo)nav.append(link(origin+'/listings/jagannath-polymers','包装同行样例 ↗'));
   panel.append(nav);
   if(asset)panel.append(link(asset.live_url,'已核验 · '+result+' ↗'));
@@ -2625,7 +2733,7 @@ function receiptPanel(box,target,aut,key){
   if(mewe&&seo){
     const text=el('textarea');
     text.readOnly=true;text.rows=7;text.setAttribute('aria-label','SEO Listing 英文介绍');
-    text.value='Mewepak makes custom printed bags, pouches and rollstock film for coffee roasters and food and beverage brands. For roasted coffee, buyers can compare stand-up pouches with flat-bottom bags and plan space for a degassing valve, zipper and top seal. Juice brands can check the spout opening and cap position against their filling equipment. For dried fruit and snacks, film width, print repeat and unwind direction need to match the packing line. Mewepak’s website shows packaging design examples and lets buyers request samples or a quote. A useful brief includes the product, fill weight, pack dimensions, quantity per design and delivery destination.';
+    text.value=seoCopy;
     const copy=el('button','复制英文介绍');
     copy.type='button';copy.onclick=async()=>{
       try{await navigator.clipboard.writeText(text.value);copy.textContent='已复制'}
@@ -2675,6 +2783,7 @@ function receiptPanel(box,target,aut,key){
     sheet.append(el('summary','查看英文介绍及原图地址 · '+draft.description.length+' / 1200'),text,copy);panel.append(sheet);
   }
   if(!task&&!asset){
+    if(seo)panel.append(el('p','以下仅供已自行提交的用户补登记。自动投递会自行记录回执。','hint'));
     const row=el('div',undefined,'row'),name=el('input');
     name.placeholder='回执中的英文项目名';name.maxLength=90;name.setAttribute('aria-label',brand+' 已投稿名称');
     if(mewe)name.value='Mewepak';

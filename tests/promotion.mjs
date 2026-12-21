@@ -184,3 +184,72 @@ console.log('Promotion: grants, daily caps, duplicate lookups, cancellation race
   assert.equal((await read()).promotion.daily,1);assert.equal(posts().length,1);
 }
 console.log('Temporary allowance: 5 prior attempts, 3 distinct grants, scheduled deduplication, expiry, cancellation and pre-migration fallback passed');
+
+const seoEntry='https://seolisting.io/add-listing';
+const seoItem={entry:seoEntry,contact:'Example Team',email,terms:'2026-12-12',profile:{name:'Factory',description:'Custom packaging formats for coffee beans and juice.'}};
+{
+  const {start,read,api,db,env,tick,urls,posts}=await setup();
+  const checks=[];
+  await start({items:[seoItem]},400);
+  env.BROWSER={script:async code=>{
+    assert(code.includes('seoListingForm'));
+    const send=code.includes('"submit":true');
+    checks.push(send);
+    assert.equal(code.includes(email),send);
+    return Response.json({success:true,result:{state:send?'pending':'ready'}});
+  }};
+  for(const change of [{terms:''},{email:'bad'},{contact:' '},{profile:{...seoItem.profile,phone:'123'}},{profile:{...seoItem.profile,description:'x'.repeat(801)}}])
+    await start({items:[{...seoItem,...change}]},400);
+  const check={...project,name:'Factory',confirm:true};
+  await api('promotion/check-seo',{...check,email},400);
+  assert((await api('promotion/check-seo',check)).ready);
+  assert.deepEqual(checks,[false]);
+  const old=await start({items:[{entry:indie}]});
+  await start({items:[seoItem],previous:old.revision},400);
+  await tick();
+  assert.equal(posts().length,1);
+  await start({items:[seoItem],previous:'stale'},400);
+  const updated=await start({items:[seoItem],daily:2,previous:old.revision});
+  assert.notEqual(updated.revision,old.revision);
+  await start({items:[{entry:nhs}],previous:old.revision},400);
+  assert.equal((await read()).promotion.today.used,1);
+  assert(!JSON.stringify(db.prepare('select * from promotion_plans').all()).includes(email));
+  await Promise.all([tick(),tick()]);
+  await tick();
+  assert.deepEqual(checks,[false,true]);
+  const info=await read();
+  assert.equal(info.promotion.today.used,2);
+  assert.equal(info.promotion.remaining,0);
+  assert.equal(info.promotion.today.pending,1);
+  assert.equal(info.resources.find(r=>r.url===seoEntry).task_state,'pending');
+  assert(!JSON.stringify(info).includes(email));
+  assert(!JSON.stringify(info).includes('Example Team'));
+  assert.equal(db.prepare('SELECT payload FROM promotion_plans').get().payload,'');
+  await start({items:[seoItem],previous:updated.revision},400);
+  const published='https://seolisting.io/listings/factory';
+  urls.set(published,found);
+  db.exec("UPDATE execution_plans SET updated=datetime('now','-6 hours')");
+  await tick();
+  assert.equal((await read()).assets.find(a=>a.live_url===published)?.attr,'follow');
+  assert.equal(db.prepare("SELECT state FROM platform_attempts WHERE platform='seolisting'").get().state,'verified');
+  assert.deepEqual(checks,[false,true]);
+}
+for(const scenario of ['lookup','policy','layout','timeout']){
+  const {start,read,env,api,tick}=await setup();
+  let calls=0;
+  env.BROWSER={script:async()=>{
+    calls++;
+    if(scenario==='timeout')throw Error('connection lost');
+    return Response.json({success:true,result:{state:scenario}});
+  }};
+  const {revision}=await start({items:[seoItem]});
+  assert.equal(calls,0);
+  await api('promotion/run',{...project,permission:true,confirm:true,revision});
+  await tick();
+  const data=await read();
+  assert.equal(data.promotion.today.used,scenario==='timeout'?1:0);
+  assert.equal(data.promotion.remaining,0);
+  assert.equal(data.resources.find(r=>r.url===seoEntry).task_state,'needs_human');
+  assert.equal(calls,1);
+}
+console.log('SEO Listing: explicit consent, preflight, batch rollover, redaction, cron delivery, proof and no replay passed');

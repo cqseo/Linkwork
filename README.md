@@ -1,11 +1,17 @@
-# Linkwork v0.42.1 · 自用外链工作台
+# Linkwork v0.43.0 · 自用外链工作台
 
 输入目标网址，点击「查找外链」。Linkwork 读取网页标题、描述、标题层级、语言和公开的 Schema.org 标记，给出带依据的渠道列表。单人使用，沿用 Cloudflare Workers 和 D1。
 
+## v0.43.0 工作台自动投递
+
+在「全自动推广」点「配置 SEO Listing 自动投递」，核对企业名、英文简介、联系人与邮箱。预览后分别确认平台条款和本批授权，可立即执行或交给 Cloudflare 定时执行。网页关闭后仍能执行定时任务。上批完成后可直接「配置下一批」，保留当日用量与历史记录。待投计划不能被替换。
+
+工作台使用已有 Browser Run 绑定，消耗该账号浏览器额度。可选的只读检查只查询公开品牌名、域名和表单，完成后预留一分钟，避免立即执行触发限流。正式执行会重新查重、检查条款版本和免费表单，遇到同名结果、验证码或页面变更时停止。每家只申请一次。未确认收件时请核对邮箱，工作台不会重复发送。已确认收件后只读回访，最长七天。仅核验到目标直链后计入有效外链。GitHub 自动同步的其他候选不会扩展授权。
+
 ## v0.42.1 包装制造渠道
 
-- [SEO Listing](https://seolisting.io/add-listing) · [GitHub 来源](https://github.com/itsryanarmani/skills/blob/main/website-directory-submission/directories.csv)。限 800 字符，封面由平台提取。收到回执后登记名称，自动检查公开页。实际地址变化时可单独核验。
-- [TradersCity](https://www.traderscity.com/board/profile.php?mode=register) · [GitHub 来源](https://github.com/kuldeep088-hub/scotle-backlink-automation/blob/main/output/business_listing_sites.csv)。需企业代表注册并确认公开联系方式。平底袋样例图片宽 300 像素。支持核验已发布的产品页。两家均不自动注册或发送表单。
+- [SEO Listing](https://seolisting.io/add-listing) · [GitHub 来源](https://github.com/itsryanarmani/skills/blob/main/website-directory-submission/directories.csv)。限 800 字符，封面由平台提取。自动投递会登记回执并检查公开页，也可补录已有投稿。实际地址变化时可单独核验。
+- [TradersCity](https://www.traderscity.com/board/profile.php?mode=register) · [GitHub 来源](https://github.com/kuldeep088-hub/scotle-backlink-automation/blob/main/output/business_listing_sites.csv)。需企业代表注册并确认公开联系方式。平底袋样例图片宽 300 像素。支持核验已发布的产品页。TradersCity 不自动注册或发送表单。
 
 ## v0.42 制造业产品图文
 
@@ -50,7 +56,7 @@ Makeroo、PostLaunchKit、Listed Startups 可选填官网同域的公开品牌�
 1. 升级时先执行 [0021_promotion.sql](migrations/0021_promotion.sql)。两个新表初始为空，原定时开关和单次授权不会生成推广计划。
 2. 选择当前网站的 HTTPS 首页，在「全自动推广」点击「配置全自动推广」。每天最多尝试 1–5 次，默认 1 次。此限额只统计本项目全自动推广的尝试，单次申请另计。北京时间零点重置，修改计划不会清零已用次数。
 3. 勾选允许的平台。核对每家平台的规则、费用、适用范围和公开字段。系统使用英文首页标题及描述整理初稿。按需补充管理或联系邮箱。预览时会逐家列出接收方和资料，修改资料后需要重新预览。
-4. 勾选确认后点击「授权并开启全自动推广」。这会同时启用定时检查，等待下一轮到期任务。开启和手动检查均不直接发出申请。每轮最多处理 2 家，每轮连同原单次队列共处理最多 3 家，单次队列优先。
+4. 勾选确认后点击「授权并等待定时执行」，或「授权并立即执行首轮」。两种方式都会启用定时检查。每轮最多处理 2 家，每轮连同原单次队列共处理最多 3 家，单次队列优先。
    如需提前处理，点击「立即执行本批」。只执行当前已授权计划的前两家待处理平台，共用每日限额和查重记录，保留定时检查时间。不会触发其他项目、单次队列或付费搜索。查看「推广日报」确认结果。「仅检查一次」仍不提交。
 5. 工作台的「推广日报」按申请日汇总，平台收到申请和核验到公开链接分开统计。提交前锁定一次额度，结果不明不重试。查到已有记录只核验，查重失败、入口暂停或资料条件变化会跳过。每家处理一次，本批完成后继续发现候选和回访，不向未授权的新平台发布。
 6. 「停止推广」删除本项目计划，保留检查、历史和独立的单次授权。关闭定时运行会一并撤销推广计划。已经开始的请求无法撤回。已保存的投递字段加密存储，全部平台处理完后清空密文。更改管理员密钥前请先停止计划并妥善保存目录管理凭证。
