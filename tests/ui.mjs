@@ -30,8 +30,15 @@ async function walkthrough(){
     await until(()=>!ui('addProject').disabled&&ui('recTarget').textContent.includes(domain),'search '+domain);
   }
   await until(()=>ui('login')?.onclick&&frame.contentDocument.readyState==='complete','open');
+  expect(ui('loginTitle').textContent.includes('全自动推广'),'login destination');
   ui('token').value='test-only';ui('login').click();
   await until(()=>!ui('app').hidden&&!ui('login').disabled,'login');
+  const promoNav=all('[data-tab=promotion]')[0];
+  const visible=el=>el?.getClientRects().length>0;
+  expect(promoNav.textContent.trim()==='全自动推广'&&visible(promoNav)&&ui('openPromotion'),'two promotion entrances');
+  expect(visible(ui('view-promotion'))&&ui('promotionSite').value==='1'&&visible(ui('promoConfigure')),'login opens linked project');
+  all('[data-tab=overview]')[0].click();
+  expect(visible(ui('openPromotion'))&&frame.contentWindow.location.hash==='','overview shortcut');
   await search('supplier.example.org');
   expect(all('.recEntry').length===9,'manufacturer results');
   expect(ui('deliveryPlan')?.textContent.includes('尚未创建发布任务')&&!ui('planReview'),'explain manual-only plan');
@@ -680,6 +687,15 @@ async function walkthrough(){
   await search('factory.example.org');
   await widthCheck('packaging execution plan');
   expect(ui('planReview').textContent.includes('Not Human Search')&&ui('deliveryPlan').textContent.includes('人工办理 12'),'packaging split');
+  ui('openPromotion').click();
+  expect(visible(ui('promoConfigure'))&&visible(ui('promoSeoQuick'))&&ui('promotionControls').contains(ui('promotionPanel')),'promotion visible via overview');
+  const linked=frame.contentWindow.location.hash;
+  expect(linked==='#promotion/'+ui('projects').value,'shareable project route');
+  await widthCheck('dedicated promotion page');
+  all('[data-tab=overview]')[0].click();
+  expect(visible(ui('promoConfigure'))&&ui('overviewPromotion').contains(ui('promotionPanel')),'inline panel retained');
+  ui('menu').click();promoNav.click();
+  expect(!ui('sidebar').classList.contains('open')&&visible(ui('promoSeoQuick')),'mobile promotion shortcut');
   expect(ui('promoConfigure')&&!ui('promoStop'),'default off');
   ui('promoConfigure').click();
   expect(!all('#promoEditor input:checked').length&&ui('promoPreview').disabled,'no platform is opted in by default');
@@ -720,6 +736,7 @@ async function walkthrough(){
   expect(!ui('promo-seo')&&!ui('promoSeoQuick'),'no second attempt');
   ui('promoStop').click();
   await until(()=>!ui('projects').disabled&&!ui('promoStop'),'clear fixture plan');
+  all('[data-tab=overview]')[0].click();
   ui('planSuppliers').click();
   await until(()=>!ui('indWorkspace').hidden&&ui('indFilter').value==='suppliers'&&ui('indRows').textContent.includes('TradersCity'),'supplier shortcut');
   expect(!ui('indRows').textContent.includes('Packaging of the World'),'exclude press from suppliers');
@@ -728,6 +745,13 @@ async function walkthrough(){
   ui('indQuery').value='';ui('indQuery').dispatchEvent(new Event('input'));
   all('[data-tab=overview]')[0].click();
   await search('mewepackaging.com');
+  promoNav.click();
+  const restricted=ui('projects').value;
+  expect(visible(ui('promotionHint'))&&ui('promotionHint').textContent.includes('仅供研究')&&!visible(ui('promotionPanel')),'research-only explanation');
+  frame.contentWindow.location.hash=linked;
+  await until(()=>!ui('projects').disabled&&ui('promotionSite').value===linked.split('/')[1]&&visible(ui('promoConfigure')),'change project via link');
+  ui('promotionSite').value=restricted;ui('promotionSite').dispatchEvent(new Event('change'));
+  await until(()=>!ui('projects').disabled&&ui('projects').value===restricted&&!ui('promoConfigure')&&ui('promotionHint').textContent.includes('仅供研究'),'project selector remains scoped');
   all('[data-tab=industry]')[0].click();
   await until(()=>!ui('indWorkspace').hidden&&ui('indRows').textContent.includes('Daily Coffee News'),'industry plan');
   expect(ui('indAudience').textContent.includes('20 个选题'),'packaging topics');
@@ -919,7 +943,7 @@ const done=new Promise((resolve,reject)=>{accept=resolve;fail=reject});
 const server=await preview(true,(req,res)=>{
   if(req.url==='/test/run'){
     res.setHeader('Content-Type','text/html; charset=utf-8');
-    res.end('<!doctype html><iframe width="1440" height="980" src="/test/app"></iframe><script>'+
+    res.end('<!doctype html><iframe width="1440" height="980" src="/test/app#promotion/1"></iframe><script>'+
       '('+walkthrough.toString()+')().then(()=>fetch("/test/ok"),e=>fetch("/test/error?"+encodeURIComponent(e.stack||e.message)));</script>');
   }else if(req.url==='/test/app'){
     res.setHeader('Content-Type','text/html; charset=utf-8');
