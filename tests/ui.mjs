@@ -693,12 +693,12 @@ async function walkthrough(){
   const linked=frame.contentWindow.location.hash;
   expect(linked==='#promotion/'+ui('projects').value,'shareable project route');
   frame.contentWindow.drawFactory(ui('promotionPanel'),{enabled:true,seo:true,daily:1,checked:'2026-12-21 06:00:00',
-    sellers:{info:{checked:'2026-12-21 07:00:00',brand:'Mewepak',mobile:'13800000001',email:'sales@mewepak.com'},accounts:[{site:'ec21',status:'prepared'}],runs:[],sites:{ec21:{name:'EC21'},exporthub:{name:'ExportHub'}},copy:{title:'Coffee bags',description:'Roasted coffee',website:'https://mewepak.com/',image:'https://example.org/product.webp'}},
+    sellers:{info:{checked:'2026-12-21 07:00:00',brand:'Mewepak',mobile:'13800000001',email:'sales@mewepak.com'},accounts:[{site:'ec21',status:'prepared'},{site:'exporthub',status:'prepared'}],runs:[],sites:{ec21:{name:'EC21'},exporthub:{name:'ExportHub'}},copy:{title:'Coffee bags',description:'Roasted coffee',website:'https://mewepak.com/',image:'https://example.org/product.webp'}},
     profile:{description:'Packaging'},image:'https://example.org/photo.webp',snapshot:{scanned:2,processed:0,query:'business directory',
       rows:[{state:'waiting',entry:'https://seolisting.io/add-listing',key:'seolisting.io',sources:[]}]}},'2026-12-22 00:05:00');
   expect(visible(ui('factoryRun'))&&ui('factoryWatch').textContent.includes('08:05'),'automatic search and Beijing cooldown');
   ui('factoryWatch').querySelectorAll('details').forEach(d=>d.open=true);
-  expect(visible(ui('sellerFlow'))&&all('#sellerFlow .sellerCard').length===2,'two dedicated seller panels');
+  expect(visible(ui('sellerFlow'))&&visible(ui('startBothSellers'))&&all('#sellerFlow .sellerCard').length===2,'two dedicated seller panels');
   for(const mode of all('#sellerFlow select')){mode.value='register';mode.dispatchEvent(new Event('change'))}
   expect(all('#sellerFlow input[type=password]').length===0&&ui('sellerFlow').textContent.includes('13800000001')&&ui('sellerFlow').textContent.includes('已加密保存')&&all('#sellerFlow .sellerInputs:not([hidden])').length===1,'shared official profile and no registration password fields');
   await widthCheck('dedicated promotion page');

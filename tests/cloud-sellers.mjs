@@ -158,6 +158,19 @@ async function setup(){
   assert.equal(db.prepare('SELECT permission FROM supplier_setup').get().permission,null);
 }
 {
+  const {call,db,calls,tick}=await setup();
+  const batch={...registration,both:true,fields:{name:'Test Rep',title:'Ms'}};
+  await call('cloud-batch',{...batch,terms:false},400);
+  await call('cloud-batch',{...batch,fields:{...batch.fields,password:'fake'}},400);
+  await call('cloud-batch',{...batch,fields:{name:'Test Rep'}},400);
+  assert.equal(db.prepare('SELECT count(*) n FROM supplier_runs').get().n,0);
+  assert.equal((await call('cloud-batch',batch)).queued.length,2);
+  await call('cloud-batch',batch,400);
+  assert.equal(db.prepare("SELECT count(*) n FROM supplier_runs WHERE phase='queued'").get().n,2);
+  db.exec('UPDATE project_automation SET enabled=0');
+  await tick();assert.equal(calls.length,0);
+}
+{
   let cdp=false;
   const page={url:()=> 'https://www.exporthub.com/member/login',title:async()=> 'Just a moment...',setDefaultTimeout(){}};
   const context={newCDPSession:async p=>{assert.equal(p,page);return {send:async(name,opts)=>{assert.equal(name,'Cloudflare.getLiveView');assert.equal(opts.mode,'tab');cdp=true;return {devtoolsFrontendUrl:view}},detach:async()=>{}}}};
