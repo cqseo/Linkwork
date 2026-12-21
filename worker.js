@@ -165,7 +165,9 @@ async function marketInfo(db,pid){
   })};
 }
 
+const originalSellers=['ec21','exporthub'];
 const supplierSites={
+  ...markets,
   ec21:{name:'EC21',host:'ec21.com',register:'https://www.ec21.com/global/member/MyRegist.jsp',login:'https://login.ec21.com/global/login/Login.jsp',
     product:'https://www.ec21.com/global/basic/MyProductEdit.jsp',terms:'https://www.ec21.com/html/ec/TC/TC_01.html',privacy:'https://www.ec21.com/html/ec/TC/TC_02.html'},
   exporthub:{name:'ExportHub',host:'exporthub.com',register:'https://www.exporthub.com/signup.html',login:'https://www.exporthub.com/member/login',
@@ -191,10 +193,37 @@ function supplierURL(site,raw){
   try{
     const u=new URL(raw);
     if(u.protocol!=='https:'||u.port||u.search||u.hash||u.username||u.password||u.pathname.includes('%'))return;
+    if(site==='suppliergo'&&u.hostname==='www.suppliergo.com'&&/^\/provide\/p[0-9]+\.html$/.test(u.pathname))return u.href;
+    if(site==='tradewheel'&&u.hostname==='www.tradewheel.com'&&/^\/(?:p|co)\/[a-z0-9-]+-[0-9]+\/$/.test(u.pathname))return u.href;
     if(site==='ec21'&&/^[a-z0-9-]+\.en\.ec21\.com$/.test(u.hostname)&&/^\/[a-z0-9_.\/-]*$/i.test(u.pathname))return u.href;
     if(site==='exporthub'&&u.hostname==='www.exporthub.com'&&/^\/(?:product|company|supplier|[a-z0-9-]+)\/[a-z0-9_.\/-]*$/i.test(u.pathname)&&
       !/^\/(?:member|admin|api|ot|login|signup|logout|account|user|auth|cart|payment)\//i.test(u.pathname))return u.href;
   }catch{}
+}
+// A new marketplace never inherits the old two-site batch permission.
+// Grants are scoped to one watch revision. A crash after queueing cannot re-open a run.
+async function enqueueMarkets(env){
+  const db=env.DB;
+  if(researchOnly(env,factoryTarget))return;
+  const rows=await db.prepare(`SELECT g.project_id id,g.site,g.watch,g.expires,p.url
+    FROM market_grants g JOIN projects p ON p.id=g.project_id
+    JOIN factory_watch w ON w.project_id=p.id AND w.revision=g.watch AND w.target=p.url
+    JOIN project_automation a ON a.project_id=p.id JOIN supplier_setup c ON c.project_id=p.id AND c.watch=g.watch
+    WHERE p.url=? AND a.enabled=1 AND w.enabled=1 AND g.consumed IS NULL AND g.expires>CURRENT_TIMESTAMP
+      AND g.approved_at BETWEEN datetime('now','-24 hours') AND CURRENT_TIMESTAMP
+      AND c.checked>datetime('now','-25 hours') AND c.email=? AND c.brand='Mewepak'`).bind(factoryTarget,factoryContact.email).all();
+  for(const pr of rows.results){
+    if(!Object.hasOwn(markets,pr.site))continue;
+    try{
+      if(!await cloudEntry(db,pr.id,pr.site)){
+        await cloudControl(env,pr,'cloud-start',{site:pr.site,watch:pr.watch,mode:'register',
+          permission:true,confirm:true,policy:true,terms:true,unique:true,publish:true,marketTerms:pr.site,
+          fields:{name:factoryContact.contact}},true);
+      }
+      await db.prepare('UPDATE market_grants SET consumed=CURRENT_TIMESTAMP WHERE project_id=? AND site=? AND watch=? AND consumed IS NULL')
+        .bind(pr.id,pr.site,pr.watch).run();
+    }catch{console.warn('Market registration deferred',pr.site)}
+  }
 }
 const cloudAlive=['queued','running','verify','signed','claiming'];
 const cloudEntry=async(db,id,site)=>db.prepare(`SELECT *,expires>CURRENT_TIMESTAMP active,
@@ -309,7 +338,7 @@ async function sellerSetup(env){
   const pid=pr.id;
   const lease=await db.prepare("UPDATE supplier_setup SET next_check=datetime('now','+30 minutes') WHERE project_id=? AND watch=? AND next_check<=CURRENT_TIMESTAMP").bind(pid,pr.watch).run();
   if(!lease.meta.changes)return;
-  for(const site of Object.keys(supplierSites)){
+  for(const site of originalSellers){
     if(!await cloudEntry(db,pid,site))await savedSeller(env,pid,site,true);
   }
   const [a,b]=await Promise.all([sellerSource('').catch(()=>null),sellerSource('contact/').catch(()=>null)]);
@@ -329,7 +358,7 @@ async function sellerSetup(env){
     WHERE project_id=? AND watch=? AND permission='both-v1' AND approved_at=? AND approved_at BETWEEN datetime('now','-24 hours') AND CURRENT_TIMESTAMP`)
     .bind(pid,pr.watch,pr.approved_at).run();
   if(!taken.meta.changes)return;
-  for(const site of Object.keys(supplierSites)){
+  for(const site of originalSellers){
     if(await cloudEntry(db,pid,site))continue;
     try{
       await cloudControl(env,pr,'cloud-start',{site,permission:true,confirm:true,unique:true,policy:true,terms:true,publish:true,
@@ -355,6 +384,7 @@ async function cloudProfile(env,pid,p){
   const info=await env.DB.prepare(`SELECT c.* FROM supplier_setup c JOIN factory_watch w ON w.project_id=c.project_id AND w.revision=c.watch
     WHERE c.project_id=? AND c.checked>datetime('now','-25 hours') AND c.email=? AND c.brand='Mewepak'`).bind(pid,email).first();
   if(!info||!/^1[3-9]\d{9}$/.test(info.mobile))throw Error('官网资料待核对，请先同步官网');
+  if(p.site==='suppliergo')return {mobile:info.mobile};
   const account=await savedSeller(env,pid,p.site,true);
   const phone=ec?{area:info.mobile.slice(0,3),phone:info.mobile.slice(3),member:info.brand.toLowerCase()}:{mobile:info.mobile};
   return {...f,...(teamContact(f.name)?{name:factoryContact.contact,team:true}:{}),company:f.company??info.brand,...phone,email,...account};
@@ -375,7 +405,7 @@ async function cloudControl(env,pr,op,p,queueOnly=false){
     const watch=await readFactory(db,pr);
     if(!watch?.enabled||p.terms!==true||p.mode!=='register'||p.both!==true||p.confirm!==true||
       !p.fields||Object.keys(p.fields).some(k=>!['name','company','title'].includes(k)))throw Error('请核对两个平台的注册授权');
-    const jobs=Object.keys(supplierSites).map(site=>{
+    const jobs=originalSellers.map(site=>{
       const fields={...p.fields};
       if(site!=='ec21')delete fields.title;
       return {...p,fields,site,watch:watch.revision};
@@ -418,8 +448,13 @@ async function cloudControl(env,pr,op,p,queueOnly=false){
   if(p.mode==='register'&&run&&!['cancelled','unstarted'].includes(run.phase))throw Error('请先核实是否已有账户，避免重复注册');
   if((await factoryExisting(db,pid)).has(supplierSites[site].host))throw Error('已有记录或该渠道已停用');
   if(queueOnly&&p.watch!==watch.revision)throw Error('推广设置已变化');
+  if(Object.hasOwn(markets,site)){
+    if(p.marketTerms!==site||p.mode==='register'&&(!teamContact(p.fields?.name)||p.fields?.company&&p.fields.company!=='Mewepak'))
+      throw Error('请使用单个平台授权并核对企业资料');
+    if(site==='suppliergo'&&p.mode==='login')throw Error('手机号登录需本人在平台验证');
+  }
   const profile=await cloudProfile(env,pid,p);
-  if(profile.password===env.ADMIN_TOKEN)throw Error('请使用该平台独立密码');
+  if(profile.password&&profile.password===env.ADMIN_TOKEN)throw Error('请使用该平台独立密码');
   const rev=crypto.randomUUID(),box=await cloudSeal(env,{site,project_id:pid,revision:rev},{profile,step:p.mode});
   const ok=await db.prepare(`INSERT INTO supplier_runs(project_id,site,revision,watch,mode,phase,expires,channel,vault)
     SELECT project_id,?,?,revision,?,'queued',datetime('now','+24 hours'),'cloud',? FROM factory_watch
@@ -486,7 +521,7 @@ async function cloudRun(env,pr,row){
       return {phase:'queued'};
     }
     if(out.state==='verify'){
-      if(!validLiveView(out.view)||!['gate','captcha','identity','email','contact','activation'].includes(out.kind)||
+      if(!validLiveView(out.view)||!['gate','captcha','identity','email','contact','activation','sms'].includes(out.kind)||
          !['register','login','afterRegister','afterLogin','product'].includes(out.next))return end('layout');
       const vault=await cloudSeal(env,row,{account:data.account||data.profile?.revision,profile:['afterLogin','product'].includes(out.next)?null:data.profile,step:out.next,view:out.view,session});
       const saved=await db.prepare(`UPDATE supplier_runs SET phase='verify',vault=?,notice=?,handoff_until=datetime('now','+220 seconds'),updated=CURRENT_TIMESTAMP
@@ -498,7 +533,8 @@ async function cloudRun(env,pr,row){
       if(sent)await db.prepare("UPDATE supplier_runs SET notice=notice||'-sent' WHERE revision=? AND phase='verify'").bind(rev).run();
       return {phase:'verify'};
     }
-    if(out.state!=='ready')return end(['existing','expired','fee','identity','image','fields','layout','loginFailed','origin','policy'].includes(out.state)?out.state:'uncertain');
+    if(site==='tradewheel'&&out.state==='ready')return end('port');
+    if(out.state!=='ready')return end(['existing','expired','fee','identity','image','fields','layout','loginFailed','origin','policy','port'].includes(out.state)?out.state:'uncertain');
     const signed=await db.prepare("UPDATE supplier_runs SET phase='signed',vault=NULL,handoff_until=NULL WHERE revision=? AND phase='running' AND expires>CURRENT_TIMESTAMP").bind(rev).run();
     if(!signed.meta.changes)return end('stopped');
     const scope={site,revision:rev,permission:true,confirm:true,target:pr.url,project_id:pid};
@@ -531,6 +567,7 @@ async function cloudDue(env){
   await db.prepare(`UPDATE supplier_setup SET contact=NULL,title=NULL,company=NULL,permission=NULL
     WHERE permission IS NOT NULL AND (approved_at IS NULL OR approved_at<datetime('now','-24 hours'))`).run();
   try{await sellerSetup(env)}catch{console.warn('Official seller profile sync deferred')}
+  try{await enqueueMarkets(env)}catch{console.warn('Market grant check deferred')}
   const next=await db.prepare("SELECT * FROM supplier_runs WHERE channel='cloud' AND phase='queued' AND expires>CURRENT_TIMESTAMP ORDER BY updated,site='exporthub' DESC LIMIT 1").first();
   if(!next||await browserGate(db))return;
   const pr=await db.prepare("SELECT * FROM projects WHERE id=? AND url=?").bind(next.project_id,factoryTarget).first();
@@ -544,7 +581,7 @@ async function supplierAction(env,pr,op,p,cloud=false){
     throw Error('仅支持正式站已授权的卖家任务，请勿发送密码或验证码');
   const cfg=supplierSites[site],watch=await readFactory(db,pr);
   const run=await db.prepare('SELECT *,expires>CURRENT_TIMESTAMP active FROM supplier_runs WHERE project_id=? AND site=?').bind(pid,site).first();
-  if(run?.channel==='cloud'&&!cloud&&op!=='seller-proof')throw Error('请使用云浏览器任务入口');
+  if((run?.channel==='cloud'||Object.hasOwn(markets,site))&&!cloud&&op!=='seller-proof')throw Error('请使用云浏览器任务入口');
   if(op==='seller-proof'){
     const page=supplierURL(site,p.url);
     if(!page||!run?.task_id||(p.revision&&p.revision!==run.revision))throw Error('请提供与本次投递对应的公开企业或产品详情页');
@@ -4661,7 +4698,7 @@ if(req.method==='GET'&&path==='/seller-alerts.js')return new Response('('+pushWo
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.48.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.49.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);

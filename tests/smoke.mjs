@@ -108,6 +108,7 @@ await import('./promotion.mjs');
 await import('./factory.mjs');
 await import('./sellers.mjs');
 await import('./cloud-sellers.mjs');
+await import('./market-sellers.mjs');
 await import('./submissions.mjs');
 await import('./curlship.mjs');
 await import('./listings.mjs');
