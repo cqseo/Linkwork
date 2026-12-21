@@ -700,8 +700,16 @@ async function walkthrough(){
   ui('factoryWatch').querySelectorAll('details').forEach(d=>d.open=true);
   expect(visible(ui('sellerFlow'))&&all('#sellerFlow .sellerCard').length===2,'two dedicated seller panels');
   for(const mode of all('#sellerFlow select')){mode.value='register';mode.dispatchEvent(new Event('change'))}
-  expect(!all('#sellerFlow input[type=password]').length&&all('#sellerFlow .sellerInputs:not([hidden])').length===2,'registration fields, no workbench password');
+  expect(all('#sellerFlow input[type=password]').length===2&&!ui('sellerFlow').textContent.includes('下载卖家助手')&&all('#sellerFlow .sellerInputs:not([hidden])').length===2,'two cloud forms with masked passwords, no plugin');
   await widthCheck('dedicated promotion page');
+  ui('factoryWatch').remove();
+  frame.contentWindow.drawFactory(ui('promotionPanel'),{enabled:true,seo:false,daily:8,checked:null,
+    profile:{description:'Packaging'},image:'https://example.org/photo.webp',snapshot:{},
+    sellers:{runs:[{site:'ec21',phase:'verify',channel:'cloud',live:1,handoff_until:'2026-12-22 00:08:30',notice:'captcha'}],
+      sites:{ec21:{name:'EC21'}},copy:{title:'Coffee pouch',description:'Sample',website:'https://mewepak.com/',image:'https://example.org/test.webp'}}},null);
+  expect(ui('sellerFlow').textContent.includes('打开云浏览器验证')&&ui('sellerFlow').textContent.includes('08:08:30')&&
+    !ui('sellerFlow').textContent.includes('live.browser.run'),'cloud handoff only after explicit click');
+  await widthCheck('verification on mobile');
   ui('factoryWatch').remove();
   all('[data-tab=overview]')[0].click();
   expect(visible(ui('promoConfigure'))&&ui('overviewPromotion').contains(ui('promotionPanel')),'inline panel retained');

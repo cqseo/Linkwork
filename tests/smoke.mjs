@@ -9,6 +9,7 @@ const stub=new vm.SyntheticModule(['default'],function(){this.setExport('default
 await mod.link(async spec=>{
     if(spec==='./data/prospects.mjs')return new vm.SourceTextModule(readFileSync('data/prospects.mjs','utf8'),{context:mod.context});
     if(spec==='./data/form-tools.mjs')return new vm.SourceTextModule(readFileSync('data/form-tools.mjs','utf8'),{context:mod.context});
+    if(spec==='./data/seller-cloud.mjs')return new vm.SourceTextModule(readFileSync('data/seller-cloud.mjs','utf8'),{context:mod.context});
     if(spec==='./data/account-book.mjs')return new vm.SourceTextModule(readFileSync('data/account-book.mjs','utf8'),{context:mod.context});
     if(spec==='./data/industry.mjs')return new vm.SourceTextModule(readFileSync('data/industry.mjs','utf8'),{context:mod.context});
     if(spec==='./data/community.mjs')return new vm.SourceTextModule(readFileSync('data/community.mjs','utf8'),{context:mod.context});
@@ -106,6 +107,7 @@ await import('./automation.mjs');
 await import('./promotion.mjs');
 await import('./factory.mjs');
 await import('./sellers.mjs');
+await import('./cloud-sellers.mjs');
 await import('./submissions.mjs');
 await import('./curlship.mjs');
 await import('./listings.mjs');

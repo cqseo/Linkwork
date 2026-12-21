@@ -70,13 +70,14 @@ export async function fixture(){
   const mod=new vm.SourceTextModule(read('worker.js'),{identifier:'worker.js',
     context:vm.createContext({Response,Request,URL,AbortSignal,TextEncoder,Blob,console,
       btoa,atob,TextDecoder,
-      crypto:{randomUUID,getRandomValues:a=>webcrypto.getRandomValues(a),subtle:{timingSafeEqual,digest:webcrypto.subtle.digest.bind(webcrypto.subtle),
+      crypto:{randomUUID,getRandomValues:a=>webcrypto.getRandomValues(a),subtle:{timingSafeEqual,generateKey:webcrypto.subtle.generateKey.bind(webcrypto.subtle),exportKey:webcrypto.subtle.exportKey.bind(webcrypto.subtle),sign:webcrypto.subtle.sign.bind(webcrypto.subtle),digest:webcrypto.subtle.digest.bind(webcrypto.subtle),
         importKey:webcrypto.subtle.importKey.bind(webcrypto.subtle),deriveKey:webcrypto.subtle.deriveKey.bind(webcrypto.subtle),
         encrypt:webcrypto.subtle.encrypt.bind(webcrypto.subtle),decrypt:webcrypto.subtle.decrypt.bind(webcrypto.subtle)}},fetch:offline,HTMLRewriter:FixtureRewriter})});
   const stub=new vm.SyntheticModule(['default'],function(){this.setExport('default',html)},{context:mod.context});
   await mod.link(async spec=>{
     if(spec==='./data/prospects.mjs')return new vm.SourceTextModule(read('data/prospects.mjs'),{context:mod.context});
     if(spec==='./data/form-tools.mjs')return new vm.SourceTextModule(read('data/form-tools.mjs'),{context:mod.context});
+    if(spec==='./data/seller-cloud.mjs')return new vm.SourceTextModule(read('data/seller-cloud.mjs'),{context:mod.context});
     if(spec==='./data/account-book.mjs')return new vm.SourceTextModule(read('data/account-book.mjs'),{context:mod.context});
     if(spec==='./data/industry.mjs')return new vm.SourceTextModule(read('data/industry.mjs'),{context:mod.context});
     if(spec==='./data/community.mjs')return new vm.SourceTextModule(read('data/community.mjs'),{context:mod.context});

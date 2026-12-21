@@ -1,3 +1,4 @@
+import {sellerBrowser,pushKeys,pushURL,sendNotice,pushWorker} from './data/seller-cloud.mjs';
 import {changeBook,readBook} from './data/account-book.mjs';
 import {industryAction,publicRequirement} from './data/industry.mjs';
 import {classify,describe,matchForm,helperArchive,helperRule,sellerFiles} from './data/form-tools.mjs';
@@ -103,8 +104,11 @@ const supplierCopy={
 async function supplierInfo(db,pid){
   try{
     const runs=(await db.prepare(`SELECT s.site,s.mode,s.phase,s.updated,s.expires<=CURRENT_TIMESTAMP expired,
+      s.channel,s.notice,s.handoff_until,s.handoff_until>CURRENT_TIMESTAMP live,
+      CASE WHEN s.channel='cloud' AND s.task_id IS NULL THEN s.revision END job,
       s.task_id,t.state FROM supplier_runs s LEFT JOIN tasks t ON s.task_id=t.id WHERE s.project_id=?`).bind(pid).all()).results;
-    return {sites:supplierSites,copy:supplierCopy,runs};
+    const push=await db.prepare('SELECT endpoint_box IS NOT NULL enabled FROM supplier_push WHERE project_id=?').bind(pid).first();
+    return {sites:supplierSites,copy:supplierCopy,runs,push:!!push?.enabled};
   }catch(e){if(/no such table: (?:main\.)?supplier_runs/i.test(String(e)))return null;throw e}
 }
 function supplierURL(site,raw){
@@ -117,13 +121,221 @@ function supplierURL(site,raw){
       !/^\/(?:member|admin|api|ot|login|signup|logout|account|user|auth|cart|payment)\//i.test(u.pathname))return u.href;
   }catch{}
 }
-async function supplierAction(env,pr,op,p){
+const cloudAlive=['queued','running','verify','signed','claiming'];
+const cloudEntry=async(db,id,site)=>db.prepare(`SELECT *,expires>CURRENT_TIMESTAMP active,
+  handoff_until>CURRENT_TIMESTAMP live FROM supplier_runs WHERE project_id=? AND site=?`).bind(id,site).first();
+async function cloudCipher(env,r){
+  return receiptCipher(env.ADMIN_TOKEN,r.project_id,r.revision,r.site,'supplier-cloud');
+}
+async function cloudSeal(env,r,value){
+  return JSON.stringify(await (await cloudCipher(env,r)).seal(r.site,JSON.stringify(value)));
+}
+async function cloudOpen(env,r){
+  const box=await (await cloudCipher(env,r)).open(JSON.parse(r.vault));
+  if(box.id!==r.site)throw Error('授权范围变化');
+  return JSON.parse(box.token);
+}
+function validLiveView(s){
+  try{
+    const u=new URL(s);
+    return u.origin==='https://live.browser.run'&&u.pathname==='/ui/view'&&!u.username&&!u.password&&
+      !u.hash&&u.searchParams.get('mode')==='tab'&&/^(?:wss:\/\/)?live\.browser\.run\//.test(u.searchParams.get('wss')||'');
+  }catch{return false}
+}
+async function cloudClose(env,session){
+  if(session?.sessionId)try{await env.BROWSER.closeSession(session.sessionId)}catch{}
+}
+async function pushControl(env,pid,op,endpoint){
+  const db=env.DB,cipher=await receiptCipher(env.ADMIN_TOKEN,pid,'notification',factoryTarget,'webpush');
+  const read=()=>db.prepare('SELECT * FROM supplier_push WHERE project_id=?').bind(pid).first();
+  let row=await read();
+  if(op==='push-key'){
+    if(!row){
+      const keys=await pushKeys();
+      await db.prepare('INSERT OR IGNORE INTO supplier_push(project_id,public_key,private_box) VALUES(?,?,?)')
+        .bind(pid,keys.publicKey,JSON.stringify(await cipher.seal('vapid',keys.privateKey))).run();
+      row=await read();
+    }
+    return {key:row.public_key};
+  }
+  if(!row)return {ok:false};
+  if(op==='push-off'){
+    await db.prepare('UPDATE supplier_push SET endpoint_box=NULL WHERE project_id=?').bind(pid).run();
+    return {ok:true};
+  }
+  if(op==='push-on'){
+    if(!pushURL(endpoint))throw Error('暂不支持该推送服务，请使用 Chrome 或 Firefox');
+    await db.prepare('UPDATE supplier_push SET endpoint_box=? WHERE project_id=?')
+      .bind(JSON.stringify(await cipher.seal('device',endpoint)),pid).run();
+    return {ok:true};
+  }
+  if(!row.endpoint_box)return {ok:false};
+  const dest=await cipher.open(JSON.parse(row.endpoint_box)),key=await cipher.open(JSON.parse(row.private_box));
+  return {ok:dest.id==='device'&&key.id==='vapid'&&await sendNotice(dest.token,key.token,row.public_key)};
+}
+function cloudProfile(p){
+  const f=p.fields,ec=p.site==='ec21',reg=p.mode==='register';
+  if(!['register','login'].includes(p.mode)||!f||typeof f!=='object'||p.unique!==true||p.policy!==true||p.publish!==true||
+    typeof f.password!=='string'||f.password.length<(reg?10:1)||f.password.length>128||/[\r\n\0]/.test(f.password))
+    throw Error('请核对账号、云端处理授权和本次发布许可');
+  const fields=['password',...(!reg?[]:ec?['company','name','title','area','phone','member']:['company','name','mobile'])];
+  if(Object.keys(f).some(k=>!fields.includes(k))||fields.some(k=>typeof f[k]!=='string'||!f[k].trim()||
+    k!=='password'&&(f[k].length>100||/[<>\x00-\x1f]/.test(f[k]))))throw Error('请填写必要的企业资料，不填写验证码');
+  if(reg&&(!/[a-z]/i.test(f.name)||!/[a-z]/i.test(f.company)||!p.terms||p.terms!==true||
+    (ec?(!['Mr','Ms'].includes(f.title)||!/^\d{2,5}$/.test(f.area)||!/^\d{5,12}$/.test(f.phone)||!/^[a-z][a-z0-9]{3,19}$/i.test(f.member)):!/^1\d{10}$/.test(f.mobile))))
+    throw Error('请核对英文资料、注册条款、称谓及电话');
+  return {...f,email:factoryContact.email};
+}
+async function cloudControl(env,pr,op,p){
+  const db=env.DB,pid=pr.id,site=p.site;
+  if(pr.url!==factoryTarget||researchOnly(env,pr.url)||p.permission!==true)throw Error('仅限已授权的 Mewepak 正式站');
+  if(['push-key','push-on','push-off'].includes(op))return pushControl(env,pid,op,p.endpoint);
+  if(op==='cloud-status')return supplierInfo(db,pid);
+  if(!Object.hasOwn(supplierSites,site))throw Error('平台不匹配');
+  const run=await cloudEntry(db,pid,site),watch=await readFactory(db,pr);
+  if(op==='cloud-cancel'){
+    const stopped=await db.prepare(`UPDATE supplier_runs SET phase=CASE WHEN phase='queued' THEN 'cancelled' ELSE 'stopped' END,
+      vault=NULL,handoff_until=NULL,updated=CURRENT_TIMESTAMP WHERE project_id=? AND site=? AND revision=? AND channel='cloud'
+      AND task_id IS NULL AND phase IN ('queued','verify','running','signed')`).bind(pid,site,p.revision||'').run();
+    if(!stopped.meta.changes)throw Error('任务状态已变化，请刷新');
+    if(run?.vault)try{await cloudClose(env,(await cloudOpen(env,run)).session)}catch{}
+    return {ok:true};
+  }
+  if(!watch?.enabled||run?.task_id)throw Error('推广暂停或已投递，请核对任务');
+  if(op==='cloud-view'||op==='cloud-resume'){
+    if(!run?.active||!run.live||run.phase!=='verify'||run.channel!=='cloud'||run.watch!==watch.revision||run.revision!==p.revision)
+      throw Error('验证窗口已过期或任务已变化，请刷新。不会重复开户。');
+    if(op==='cloud-view'){
+      const {view}=await cloudOpen(env,run);
+      if(!validLiveView(view))throw Error('云浏览器未返回受信任的验证页面');
+      return {view};
+    }
+    if(await browserGate(db))throw Error('云浏览器仍在限流，当前无法接续');
+    return cloudRun(env,pr,run);
+  }
+  if(op!=='cloud-start'||typeof env.BROWSER?.script!=='function')throw Error('云浏览器不可用');
+  if(run&&run.active&&cloudAlive.includes(run.phase)&&(run.phase!=='verify'||run.live))throw Error('已有任务，请勿重复启动');
+  if(p.mode==='register'&&run&&!['cancelled','unstarted'].includes(run.phase))throw Error('请先核实是否已有账户，避免重复注册');
+  if((await factoryExisting(db,pid)).has(supplierSites[site].host))throw Error('已有记录或该渠道已停用');
+  const profile=cloudProfile(p);
+  if(profile.password===env.ADMIN_TOKEN)throw Error('请使用该平台独立密码');
+  const rev=crypto.randomUUID(),box=await cloudSeal(env,{site,project_id:pid,revision:rev},{profile,step:p.mode});
+  const ok=await db.prepare(`INSERT INTO supplier_runs(project_id,site,revision,watch,mode,phase,expires,channel,vault)
+    SELECT project_id,?,?,revision,?,'queued',datetime('now','+24 hours'),'cloud',? FROM factory_watch
+    WHERE enabled=1 AND target=? AND project_id=? AND revision=?
+    AND EXISTS(SELECT 1 FROM project_automation WHERE project_id=? AND enabled=1)
+    ON CONFLICT(project_id,site) DO UPDATE SET channel='cloud',revision=excluded.revision,watch=excluded.watch,
+      phase='queued',mode=excluded.mode,vault=excluded.vault,expires=excluded.expires,updated=CURRENT_TIMESTAMP,
+      handoff_until=NULL,notice=NULL
+    WHERE supplier_runs.task_id IS NULL AND supplier_runs.revision=? AND supplier_runs.phase=?`)
+    .bind(site,rev,p.mode,box,pr.url,pid,watch.revision,pid,run?.revision||'',run?.phase||'').run();
+  if(!ok.meta.changes)throw Error('授权或任务已变化，请刷新');
+  if(await browserGate(db))return {phase:'queued'};
+  return cloudRun(env,pr,await cloudEntry(db,pid,site));
+}
+async function cloudRun(env,pr,row){
+  const db=env.DB,site=row.site,rev=row.revision,cfg=supplierSites[site],pid=pr.id;
+  if(!['queued','verify'].includes(row.phase)||researchOnly(env,pr.url)||pr.url!==factoryTarget)return {phase:'inactive'};
+  const lock=await db.prepare(`UPDATE supplier_runs SET phase='running',updated=CURRENT_TIMESTAMP,notice=NULL
+    WHERE project_id=? AND site=? AND revision=? AND phase=? AND channel='cloud' AND task_id IS NULL AND expires>CURRENT_TIMESTAMP
+    AND (phase='queued' OR handoff_until>CURRENT_TIMESTAMP)
+    AND EXISTS(SELECT 1 FROM factory_watch w JOIN project_automation j ON j.project_id=w.project_id
+      WHERE w.project_id=? AND w.enabled=1 AND w.target=? AND j.enabled=1 AND w.revision=supplier_runs.watch)
+    AND NOT EXISTS(SELECT 1 FROM supplier_runs x WHERE x.channel='cloud' AND x.project_id=? AND x.site<>?
+      AND (x.phase IN ('running','signed','claiming') OR (x.phase='verify' AND x.handoff_until>CURRENT_TIMESTAMP)))`)
+    .bind(pid,site,rev,row.phase,pid,pr.url,pid,site).run();
+  if(!lock.meta.changes)return {phase:'busy'};
+  let session=null,keep=false,claimed=false;
+  const end=async phase=>{
+    await db.prepare(`UPDATE supplier_runs SET phase=?,vault=NULL,handoff_until=NULL,updated=CURRENT_TIMESTAMP WHERE revision=?
+      AND phase IN ('running','signed','claiming','held') AND task_id IS NULL`).bind(phase,rev).run();
+    return {phase};
+  };
+  try{
+    const data=await cloudOpen(env,row);
+    session=data.session;
+    if(row.phase==='verify'&&(!session?.sessionId||!session?.targetId))return end('expired');
+    const call=async step=>{
+      const publishing=step==='publish';
+      const args={site,cfg,step,copy:supplierCopy,resume:!!session,profile:publishing||step==='product'?null:data.profile};
+      const code='async ({page,context})=>('+sellerBrowser.toString()+')({page,context},'+JSON.stringify(args)+')';
+      const response=await env.BROWSER.script(code,{library:'playwright',timeout:30000,...(session||{keepAlive:240000,recording:false})});
+      const sid=response.headers.get('cf-browser-session-id'),tid=response.headers.get('cf-browser-target-id');
+      if(response.status===429){
+        await deferBrowser(db,response);
+        if(!session&&!sid&&!publishing)return {state:'defer'};
+      }
+      if(!session&&sid)session={sessionId:sid,targetId:tid};
+      if(response.status===404&&row.phase==='verify'&&!publishing)return {state:'expired'};
+      if(!response.ok||!session?.sessionId||!session.targetId)throw Error('session');
+      const report=await response.json();
+      if(report.success!==true||!report.result)throw Error('response');
+      return report.result;
+    };
+    if((await factoryExisting(db,pid)).has(cfg.host))return end('existing');
+    if(!await db.prepare("SELECT 1 FROM supplier_runs WHERE revision=? AND phase='running' AND expires>CURRENT_TIMESTAMP").bind(rev).first())return end('stopped');
+    const out=await call(data.step);
+    if(out.state==='defer'){
+      await db.prepare("UPDATE supplier_runs SET phase='queued' WHERE revision=? AND phase='running'").bind(rev).run();
+      return {phase:'queued'};
+    }
+    if(out.state==='verify'){
+      if(!validLiveView(out.view)||!['gate','captcha','identity','email'].includes(out.kind)||
+         !['register','login','afterRegister','afterLogin','product'].includes(out.next))return end('layout');
+      const vault=await cloudSeal(env,row,{profile:['afterLogin','product'].includes(out.next)?null:data.profile,step:out.next,view:out.view,session});
+      const saved=await db.prepare(`UPDATE supplier_runs SET phase='verify',vault=?,notice=?,handoff_until=datetime('now','+220 seconds'),updated=CURRENT_TIMESTAMP
+        WHERE revision=? AND phase='running' AND expires>CURRENT_TIMESTAMP`).bind(vault,out.kind,rev).run();
+      if(!saved.meta.changes)return end('stopped');
+      keep=true;
+      let sent=false;
+      try{sent=(await pushControl(env,pid,'notify')).ok}catch{}
+      if(sent)await db.prepare("UPDATE supplier_runs SET notice=notice||'-sent' WHERE revision=? AND phase='verify'").bind(rev).run();
+      return {phase:'verify'};
+    }
+    if(out.state!=='ready')return end(['existing','expired','fee','identity','image','fields','layout','loginFailed','origin','policy'].includes(out.state)?out.state:'uncertain');
+    const signed=await db.prepare("UPDATE supplier_runs SET phase='signed',vault=NULL,handoff_until=NULL WHERE revision=? AND phase='running' AND expires>CURRENT_TIMESTAMP").bind(rev).run();
+    if(!signed.meta.changes)return end('stopped');
+    const scope={site,revision:rev,permission:true,confirm:true,target:pr.url,project_id:pid};
+    await supplierAction(env,pr,'seller-claim',scope,true);
+    claimed=true;
+    const reply=await call('publish');
+    if(reply.state==='accepted'){
+      if(supplierURL(site,reply.url)){
+        await supplierAction(env,pr,'seller-proof',{...scope,url:reply.url},true);
+        return {phase:'proof'};
+      }
+      await db.prepare("UPDATE supplier_runs SET phase='review',updated=CURRENT_TIMESTAMP WHERE revision=? AND phase='reserved'").bind(rev).run();
+      await db.prepare("UPDATE tasks SET detail='平台已接收，请在审核通过后登记公开网址' WHERE id=(SELECT task_id FROM supplier_runs WHERE revision=?)").bind(rev).run();
+      return {phase:'review'};
+    }
+    return {phase:'reserved'};
+  }catch{
+    if(claimed)return {phase:'reserved'};
+    const cur=await cloudEntry(db,pid,site);
+    if(cur?.phase==='held')return end('held');
+    return end('uncertain');
+  }finally{if(!keep)await cloudClose(env,session)}
+}
+async function cloudDue(env){
+  const db=env.DB;
+  await db.prepare(`UPDATE supplier_runs SET phase=CASE WHEN phase='queued' THEN 'unstarted' WHEN phase='verify' THEN 'expired' ELSE 'uncertain' END,
+    vault=NULL,handoff_until=NULL,updated=CURRENT_TIMESTAMP WHERE channel='cloud' AND task_id IS NULL AND
+    ((phase='verify' AND handoff_until<=CURRENT_TIMESTAMP) OR (phase IN ('queued','verify') AND expires<=CURRENT_TIMESTAMP)
+    OR (phase IN ('running','signed','claiming') AND updated<=datetime('now','-3 minutes')))`).run();
+  const next=await db.prepare("SELECT * FROM supplier_runs WHERE channel='cloud' AND phase='queued' AND expires>CURRENT_TIMESTAMP ORDER BY updated LIMIT 1").first();
+  if(!next||await browserGate(db))return;
+  const pr=await db.prepare("SELECT * FROM projects WHERE id=? AND url=?").bind(next.project_id,factoryTarget).first();
+  if(pr)await cloudRun(env,pr,next);
+}
+
+async function supplierAction(env,pr,op,p,cloud=false){
   const db=env.DB,pid=pr.id,site=p.site;
   if(pr.url!==factoryTarget||researchOnly(env,pr.url)||!Object.hasOwn(supplierSites,site)||p.permission!==true||
     Object.keys(p).some(k=>!['site','mode','project_id','target','confirm','permission','revision','phase','url','policy','unique'].includes(k)))
     throw Error('仅支持正式站已授权的卖家任务，请勿发送密码或验证码');
   const cfg=supplierSites[site],watch=await readFactory(db,pr);
   const run=await db.prepare('SELECT *,expires>CURRENT_TIMESTAMP active FROM supplier_runs WHERE project_id=? AND site=?').bind(pid,site).first();
+  if(run?.channel==='cloud'&&!cloud&&op!=='seller-proof')throw Error('请使用云浏览器任务入口');
   if(op==='seller-proof'){
     const page=supplierURL(site,p.url);
     if(!page||!run?.task_id||(p.revision&&p.revision!==run.revision))throw Error('请提供与本次投递对应的公开企业或产品详情页');
@@ -167,7 +379,7 @@ async function supplierAction(env,pr,op,p){
     if(!result.meta.changes)throw Error('任务已变更');
     return {ok:true};
   }
-  if(op!=='seller-claim'||!['login','product'].includes(run.mode)||run.phase!=='signed')throw Error('需要先确认登录和产品发布授权');
+  if(op!=='seller-claim'||(!cloud&&!['login','product'].includes(run.mode))||run.phase!=='signed')throw Error('需要先确认登录和产品发布授权');
   await guardChannel(db,cfg.product,pid);
   if((await factoryExisting(db,pid)).has(cfg.host))throw Error('已有任务、收录或入口限制');
   const claim=crypto.randomUUID();
@@ -3858,6 +4070,7 @@ async function promotionAction(env,op,p){
   const db=env.DB,pid=id(p.project_id);
   const pr=await db.prepare('SELECT * FROM projects WHERE id=?').bind(pid).first();
   if(!pr||pr.url!==p.target||p.confirm!==true)throw Error('请重新核对当前项目和授权');
+  if(op.startsWith('cloud-')||op.startsWith('push-'))return cloudControl(env,pr,op,p);
   if(op.startsWith('seller-'))return supplierAction(env,pr,op,p);
   if(op.startsWith('factory-')){
     if(pr.url!==factoryTarget||researchOnly(env,pr.url)||!['factory-run','factory-stop','factory-start'].includes(op)||p.permission!==true)throw Error('请核对正式站和授权');
@@ -4223,7 +4436,7 @@ async function enforceResearch(env,path,p){
 
 export default {async scheduled(event,env,ctx){
   if(event.cron==='*/5 * * * *'){
-    ctx.waitUntil(factoryCycle(env));
+    ctx.waitUntil(factoryCycle(env).finally(()=>cloudDue(env)));
     return;
   }
   ctx.waitUntil(runDue(env).then(()=>factoryCycle(env)).catch(e=>{if(!missingAutomation(e))throw e}));
@@ -4232,12 +4445,13 @@ export default {async scheduled(event,env,ctx){
     if(!/no such table: github_sync/i.test(String(e)))console.error('GitHub sync unavailable');
   }));
   ctx.waitUntil(monitorExchanges(env.DB));
-  ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env){const path=new URL(req.url).pathname;try{
-if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data: https://mewepak.com; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
+  ctx.waitUntil((async()=>{try{const settings=await env.DB.prepare('SELECT enabled FROM monitor_settings WHERE id=1').first();if(settings?.enabled)await monitorBatch(env,null,5)}catch(e){console.error('Linkwork monitor:',String(e).slice(0,300))}})())},async fetch(req,env,ctx){const path=new URL(req.url).pathname;try{
+if(req.method==='GET'&&path==='/')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src data: https://mewepak.com; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
+if(req.method==='GET'&&path==='/seller-alerts.js')return new Response('('+pushWorker.toString()+')()',{headers:{...headers,'Content-Type':'application/javascript; charset=utf-8'}});
 const feed=path.match(/^\/industry-feed\/([a-f0-9-]{36})\.xml$/);
 if(feed&&['GET','HEAD'].includes(req.method))return await readFeed(env.DB,feed[1],req.method==='HEAD');
 if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /industry-feed/\nDisallow: /\n',{headers});
-if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.45.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
+if(path==='/health'&&req.method==='GET')return json({ok:true,version:'0.46.0',database:Boolean(env.DB),authentication:Boolean(env.ADMIN_TOKEN)});
 if(!path.startsWith('/api/'))return json({error:'Not found'},404);
 if(req.method==='GET'&&path==='/api/friends')return await wordpressFeed(req,env.DB);
 if(!await authorized(req,env))return json({error:'需要管理员访问密钥'},401);
@@ -4326,7 +4540,12 @@ if(path==='/api/rssamp/withdraw'){
     id(p.task_id),id(p.project_id),rssEntry);
   return json({withdrawn:!!result.meta.changes});
 }
-if(path.startsWith('/api/promotion/'))return json(await promotionAction(env,path.slice('/api/promotion/'.length),p));
+if(path.startsWith('/api/promotion/')){
+  const op=path.slice('/api/promotion/'.length);
+  const action=promotionAction(env,op,p);
+  if(op==='cloud-start'||op==='cloud-resume')ctx?.waitUntil?.(action.catch(()=>{}));
+  return json(await action);
+}
 if(path.startsWith('/api/industry/')){
   try{return json(await industryAction(db,path.slice('/api/industry/'.length),p,{id,businessProfile,sourcePage,scan,auditExisting,qualityMap,hold,officialGuides,prospects,reviews,containsTopic,readBook,changeBook,listingSites,helperRule}))}
   catch(e){if(/no such table: (?:main\.)?company_profiles/.test(e.message))throw Error('请先安装 0020 企业资料表');if(/no such table: (?:main\.)?outreach_account/.test(e.message))throw Error('请先安装 0019 账号台账数据表');if(/no such table: (?:main\.)?outreach_/.test(e.message))throw Error('请先安装 0018 行业推广数据表');throw e}
